@@ -84,14 +84,25 @@ fn entry_size(header: &[u8]) -> usize {
     usize::from_str_radix(s.trim(), 8).unwrap_or(0)
 }
 
+/// iroh's `RelayUrl` appends a dot to the hostname, which the CSP treats as another host than
+/// 'self'; deserializing keeps the URL as it is.
+fn without_trailing_dot(relay_url: &RelayUrl) -> Result<RelayUrl> {
+    let mut url = (**relay_url).clone();
+    if let Some(host) = url.host_str().and_then(|h| h.strip_suffix('.')).map(str::to_owned) {
+        url.set_host(Some(&host))?;
+    }
+    Ok(serde_json::from_value(serde_json::Value::String(url.into()))?)
+}
+
 async fn receive(qr: &str, on_data: &Function, confirm: &Function) -> Result<()> {
     let BackupQr {
         auth_token,
         node_addr,
     } = parse_qr(qr)?;
-    let Some(relay_url) = node_addr.relay_url.clone() else {
+    let Some(relay_url) = &node_addr.relay_url else {
         bail!("the other device offers no relay, which a browser needs to connect");
     };
+    let relay_url = without_trailing_dot(relay_url)?;
     let endpoint = Endpoint::builder()
         .tls_x509()
         .relay_mode(RelayMode::Custom(relay_url.clone().into()))
@@ -215,7 +226,7 @@ async fn provide(
     progress: &Function,
     cancel: Promise,
 ) -> Result<()> {
-    let relay_url: RelayUrl = relay_url.parse().context("invalid iroh relay URL")?;
+    let relay_url = without_trailing_dot(&relay_url.parse().context("invalid iroh relay URL")?)?;
     let endpoint = Endpoint::builder()
         .tls_x509()
         .alpns(vec![BACKUP_ALPN.to_vec()])
@@ -284,6 +295,15 @@ mod tests {
         assert_eq!(parsed.node_addr, addr);
         assert!(parse_qr(&qr.replace("DCBACKUP5", "DCBACKUP9")).is_err());
         assert!(parse_qr("OPENPGP4FPR:abc").is_err());
+    }
+
+    #[test]
+    fn removes_trailing_dot_from_relay_host() {
+        let url: RelayUrl = "https://chat.example.org".parse().unwrap();
+        assert_eq!(url.host_str(), Some("chat.example.org."));
+        assert_eq!(without_trailing_dot(&url).unwrap().as_str(), "https://chat.example.org/");
+        let ip: RelayUrl = "http://127.0.0.1:3340".parse().unwrap();
+        assert_eq!(without_trailing_dot(&ip).unwrap(), ip);
     }
 
     #[test]

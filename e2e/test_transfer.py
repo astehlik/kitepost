@@ -11,13 +11,10 @@ from deltachat_rpc_client import DeltaChat, EventType
 from playwright.sync_api import expect
 
 from conftest import start_rpc
-from helpers import (INVITE, RELAY, RELAY_IP, addr_of, capture_clipboard, configure, open_chat, own_addr, set_passphrase, transport,
+from helpers import (INVITE, PORT, RELAY, RELAY_IP, addr_of, capture_clipboard, configure, open_chat, own_addr, set_passphrase, transport,
                      wait_event, wait_own_msg, wait_text, web_send)
 
-pytestmark = [
-    pytest.mark.local_relay,
-    pytest.mark.skipif(not os.environ.get("DC_RPC_SERVER"), reason="needs a patched core in DC_RPC_SERVER"),
-]
+needs_patched_core = pytest.mark.skipif(not os.environ.get("DC_RPC_SERVER"), reason="needs a patched core in DC_RPC_SERVER")
 
 
 @pytest.fixture
@@ -28,6 +25,8 @@ def patched_rpc():
     tmp.cleanup()
 
 
+@pytest.mark.local_relay
+@needs_patched_core
 def test_second_device_by_qr(page, patched_rpc):
     dc = DeltaChat(patched_rpc)
     phone = configure(dc.add_account(), "Alice Phone")
@@ -55,6 +54,8 @@ def test_second_device_by_qr(page, patched_rpc):
     assert wait_text(bob, "after the transfer").chat_id == bob_chat.id
 
 
+@pytest.mark.local_relay
+@needs_patched_core
 def test_second_device_from_the_web(page, patched_rpc):
     page.route("**/config.json", lambda route: route.fulfill(json={"handoffUrl": INVITE}))
     set_passphrase(page)
@@ -83,3 +84,20 @@ def test_second_device_from_the_web(page, patched_rpc):
         assert wait_own_msg(phone, "note from the browser").chat_id == saved.id
     finally:
         phone.stop_io()
+
+
+def test_relay_on_the_app_origin_passes_the_csp(page):
+    # Core puts the relay into the QR code as iroh's RelayUrl, which appends a dot to the hostname.
+    page.add_init_script("""
+        window.cspBlocked = [];
+        document.addEventListener('securitypolicyviolation', e => window.cspBlocked.push(e.blockedURI));
+    """)
+    origin = f"http://localhost:{PORT}"
+    node_id = "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+    qr = f'DCBACKUP5:token&{{"node_id":"{node_id}","relay_url":"http://localhost.:{PORT}/","direct_addresses":[]}}'
+    set_passphrase(page, f"{origin}/")
+    page.get_by_role("radio", name="I already use Delta Chat").check()
+    page.get_by_role("button", name="Scan QR from phone").click()
+    with page.expect_websocket(lambda ws: ws.url == f"ws://localhost:{PORT}/relay"):
+        page.get_by_label("QR code text").fill(qr)
+    assert page.evaluate("window.cspBlocked") == []
