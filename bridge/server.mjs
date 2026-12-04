@@ -13,6 +13,10 @@ const PORT = Number(process.env.PORT ?? 8080);
 const HOST = process.env.HOST ?? '127.0.0.1';
 const STATIC_DIR = process.env.STATIC_DIR === '' ? '' : resolve(process.env.STATIC_DIR ?? new URL('../web/dist', import.meta.url).pathname);
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
+// Like the app image's config.json, for running the client from the bridge in development.
+const APP_CONFIG = process.env.DEFAULT_RELAY !== undefined || process.env.HANDOFF_URL !== undefined
+  ? JSON.stringify({ defaultRelay: process.env.DEFAULT_RELAY ?? '', handoffUrl: process.env.HANDOFF_URL ?? '' })
+  : '';
 const ALLOWED_PORTS = new Set((process.env.ALLOWED_PORTS ?? '993,465').split(',').map(Number));
 const ALLOWED_HOSTS = (process.env.ALLOWED_HOSTS ?? '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS ?? '').split(',').map(s => s.trim()).filter(Boolean);
@@ -114,6 +118,11 @@ const server = createServer(async (req, res) => {
       return;
     }
     if (!STATIC_DIR) throw new Error('static serving disabled');
+    if (APP_CONFIG && url.pathname.endsWith('/config.json')) {
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...SECURITY_HEADERS });
+      res.end(APP_CONFIG);
+      return;
+    }
     let path = normalize(decodeURIComponent(url.pathname));
     if (path.endsWith('/')) path += 'index.html';
     const file = join(STATIC_DIR, path);

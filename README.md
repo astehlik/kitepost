@@ -213,6 +213,11 @@ and a screenshot in `work/test-results`; CI uploads them as the `e2e-results` ar
 `deltachat-rpc-server` built with the core patch from `docs/upstream` in `DC_RPC_SERVER`; the test
 relay advertises a plain-HTTP iroh relay on `127.0.0.1:3340` for it.
 
+To try the built client by hand, `scripts/dev-local.sh` serves `web/dist` on
+`http://127.0.0.1:8080` with the test relay as the default relay and the invite service for the
+phone handoff (`/admin` on port 8084).
+For this the bridge serves a `config.json` when `DEFAULT_RELAY` or `HANDOFF_URL` is set.
+
 Against a public relay, tests that need the local one are skipped:
 `RELAY=nine.testrun.org RELAY_IP= work/venv/bin/pytest e2e`.
 
