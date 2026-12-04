@@ -9,10 +9,10 @@ import { importKeypair, publicKeyInfo } from '../../wasm';
 import { startMain } from '../main/app';
 import { whileBusy } from '../lib/dom';
 import { scanQr } from '../overlays/scanner';
-import { field } from '../components/form';
 import { bridgeSettings, leaveSetupUrl } from './setup';
 import { message, bind } from './form';
 import { onboarding } from './state';
+import { Field } from '../components/Field';
 
 export function importView(store: Store, way: 'deltaChat' | 'otherBrowser') {
   const advanced = bridgeSettings();
@@ -116,8 +116,8 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser') {
     return <div class={cls}>
       <p>{t('way.otherBrowserText')}</p>
       <div class="import">
-        {field(t('transfer.pasteLabel'), <input type="text" spellcheck="false" autocomplete="off" placeholder="https://…/#transfer=…" {...bind(code)}
-          onKeydown={(ev: KeyboardEvent) => { if (ev.key === 'Enter') void take(); }} />)}
+        <Field label={t('transfer.pasteLabel')}><input type="text" spellcheck="false" autocomplete="off" placeholder="https://…/#transfer=…" {...bind(code)}
+          onKeydown={(ev: KeyboardEvent) => { if (ev.key === 'Enter') void take(); }} /></Field>
         {statusBox}
         <div class="row">
           <button type="button" class="primary" ref={takeButton} onClick={() => void take()}>{t('transfer.take')}</button>

@@ -4,8 +4,10 @@ import { formatAgo } from '../../lib/format';
 import { textDialog, busyClick, errorDialog } from '../../overlays/dialog';
 import { shareContactDialog } from '../../dialogs/contacts';
 import { Avatar } from '../../components/Avatar';
-import { field, section } from '../../components/form';
-import { clearChatSection, deleteChatSection, fingerprintRows, viewHeader, viewProps } from './parts';
+import { clearChatSection, deleteChatSection, fingerprintRows, viewProps } from './parts';
+import { ViewHeader } from './ViewHeader';
+import { Field } from '../../components/Field';
+import { Section } from '../../components/Section';
 
 /** Like Delta Chat's contact profile, in place of a chat. */
 export const ContactView = defineComponent({
@@ -38,7 +40,7 @@ export const ContactView = defineComponent({
       ]);
       const relays = [...new Set([c.addr, ...c.relays])];
       return <div class="settings contact">
-        {viewHeader(name, closeSaved)}
+        <ViewHeader title={name} onClose={closeSaved} />
         <div class="settings-body">
           <section>
             <div class="profile-head">
@@ -54,24 +56,27 @@ export const ContactView = defineComponent({
             </div>
           </section>
           <section>
-            {field(t('group.name'),
+            <Field label={t('group.name')} hint={t('contact.nicknameHint', { name: c.name || c.addr })}>
               <input type="text" maxlength="100" placeholder={c.name || c.addr} value={nickname.value}
-                onInput={(ev: Event) => { nickname.value = (ev.target as HTMLInputElement).value; }} onChange={saveNickname} />,
-              t('contact.nicknameHint', { name: c.name || c.addr }))}
+                onInput={(ev: Event) => { nickname.value = (ev.target as HTMLInputElement).value; }} onChange={saveNickname} /></Field>
           </section>
-          {section(t('contact.sharedChats'), shared.length
+          <Section title={t('contact.sharedChats')}>{shared.length
             ? <ul class="member-list">{shared.map(g => <li key={g.id}><button type="button" class="link" onClick={() => open(g.id)}>{client.chatTitle(g)}</button></li>)}</ul>
-            : <p>{t('contact.noSharedChats')}</p>)}
-          {section(t('e2e.title'), <p>{t(c.verified ? 'e2e.invite' : 'e2e.compare')}</p>, fingerprintRows(client, fp),
-            <h4>{t(relays.length > 1 ? 'contact.relays' : 'contact.relay')}</h4>,
-            <ul class="relays">{relays.map(r => <li key={r}>{r}</li>)}</ul>)}
-          {section(t(c.blocked ? 'contact.unblock' : 'contact.block'),
-            <p>{t(c.blocked ? 'contact.blockedText' : 'contact.blockText')}</p>,
-            <div class="row"><button class={c.blocked ? '' : 'danger'} onClick={confirmBlock}>{t(c.blocked ? 'contact.unblock' : 'contact.block')}</button></div>)}
+            : <p>{t('contact.noSharedChats')}</p>}
+          </Section>
+          <Section title={t('e2e.title')}><p>{t(c.verified ? 'e2e.invite' : 'e2e.compare')}</p>{fingerprintRows(client, fp)}
+            <h4>{t(relays.length > 1 ? 'contact.relays' : 'contact.relay')}</h4>
+            <ul class="relays">{relays.map(r => <li key={r}>{r}</li>)}</ul>
+          </Section>
+          <Section title={t(c.blocked ? 'contact.unblock' : 'contact.block')}>
+            <p>{t(c.blocked ? 'contact.blockedText' : 'contact.blockText')}</p>
+            <div class="row"><button class={c.blocked ? '' : 'danger'} onClick={confirmBlock}>{t(c.blocked ? 'contact.unblock' : 'contact.block')}</button></div>
+          </Section>
           {chat ? clearChatSection(client, chat) : null}
           {chat ? deleteChatSection(client, chat, t('chat.deleteKeepContact', { name }), close) : null}
-          {c.hidden ? null : section(t('contact.delete'), <p>{t('contact.deleteText')}</p>,
-            <div class="row"><button class="danger" onClick={confirmDelete}>{t('contact.delete')}</button></div>)}
+          {c.hidden ? null : <Section title={t('contact.delete')}><p>{t('contact.deleteText')}</p>
+            <div class="row"><button class="danger" onClick={confirmDelete}>{t('contact.delete')}</button></div>
+          </Section>}
         </div>
       </div>;
     };

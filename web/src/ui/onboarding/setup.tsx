@@ -9,11 +9,12 @@ import { createOnAnyRelay } from '../dialogs/relays';
 import { WAY_ICONS } from '../icons';
 import { screen } from './screen';
 import { randomAlnum } from '../lib/encoding';
-import { actionCard, field } from '../components/form';
 import { bind, formJob } from './form';
 import { importView } from './import';
 import { renderPhoneSetup, renderConnectPhone } from './phone';
 import { onboarding } from './state';
+import { ActionCard } from '../components/ActionCard';
+import { Field } from '../components/Field';
 
 type Way = keyof typeof WAY_ICONS;
 
@@ -47,7 +48,7 @@ export function renderAccountSetup(store: Store) {
   screen({ title: () => t('setup.title'), wide: true, focus: '.way-option' }, () => <nav class="ways" aria-label={t('way.legend')}>
     <p class="legend">{t('way.legend')}</p>
     <div class="way-grid">
-      {WAYS.map(way => actionCard(WAY_ICONS[way], t(`way.${way}`), t(`way.${way}Short`), () => renderWay(store, way)))}
+      {WAYS.map(way => <ActionCard icon={WAY_ICONS[way]} title={t(`way.${way}`)} text={t(`way.${way}Short`)} onClick={() => renderWay(store, way)} />)}
     </div>
   </nav>);
 }
@@ -60,7 +61,7 @@ export function bridgeSettings() {
     render: (...extra: unknown[]) => <details>
       <summary>{t('setup.advanced')}</summary>
       {extra}
-      {field(t('setup.bridge'), <input type="text" spellcheck="false" {...bind(bridge)} />, t('setup.bridgeHint'))}
+      <Field label={t('setup.bridge')} hint={t('setup.bridgeHint')}><input type="text" spellcheck="false" {...bind(bridge)} /></Field>
     </details>,
   };
 }
@@ -116,7 +117,7 @@ function profileForm(store: Store, way: 'new' | 'login') {
   });
 
   return () => {
-    const nameField = field(t('setup.displayName'), <input type="text" maxlength="100" placeholder={t('setup.yourName')} {...bind(name)} />);
+    const nameField = <Field label={t('setup.displayName')}><input type="text" maxlength="100" placeholder={t('setup.yourName')} {...bind(name)} /></Field>;
     const relayField = <label class="field">
       <span>{t('setup.relay')}</span>
       <input type="text" required={!!DEFAULT_RELAY} spellcheck="false" placeholder={DEFAULT_RELAY ? '' : t('setup.relayAutoPlaceholder')} {...bind(relay)} />
@@ -129,9 +130,9 @@ function profileForm(store: Store, way: 'new' | 'login') {
       {way === 'new' ? <p>{t('setup.newText')}</p> : fromInvite ? null : <p>{t('setup.existingHint')}</p>}
       {way === 'login'
         ? [
-          field(t('setup.email'), <input type="text" inputmode="email" spellcheck="false" placeholder="you@example.org" autocomplete="username"
-            required {...bind(addr)} />),
-          field(t('setup.password'), <input type="password" autocomplete="current-password" required {...bind(password)} />),
+          <Field label={t('setup.email')}><input type="text" inputmode="email" spellcheck="false" placeholder="you@example.org" autocomplete="username"
+            required {...bind(addr)} /></Field>,
+          <Field label={t('setup.password')}><input type="password" autocomplete="current-password" required {...bind(password)} /></Field>,
           nameField,
         ]
         : [nameField, DEFAULT_RELAY ? relayField : <p class="hint">{t('setup.relayAuto')}</p>]}

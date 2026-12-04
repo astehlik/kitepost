@@ -5,9 +5,9 @@ import { t } from '../../i18n';
 import { dialog } from '../overlays/dialog';
 import { Avatar } from '../components/Avatar';
 import { AvatarPicker } from '../components/AvatarPicker';
-import { field } from '../components/form';
 import { SearchList } from '../components/SearchList';
 import { inputValue } from '../lib/dom';
+import { Field } from '../components/Field';
 
 export function groupDialog(client: DcClient, open: (id: string) => void) {
   const name = ref('');
@@ -19,8 +19,8 @@ export function groupDialog(client: DcClient, open: (id: string) => void) {
   dialog(t('group.title'), () => <div class="new-group">
     <AvatarPicker preview={() => <Avatar name={name.value || t('group.default')} hueKey="new-group" image={image.value} />}
       current={() => image.value} set={async v => { image.value = v; }} />
-    {field(t('group.name'), <input type="text" maxlength="100" placeholder={t('group.namePlaceholder')} autofocus value={name.value}
-      onInput={(ev: Event) => { name.value = inputValue(ev); }} />)}
+    <Field label={t('group.name')}><input type="text" maxlength="100" placeholder={t('group.namePlaceholder')} autofocus value={name.value}
+      onInput={(ev: Event) => { name.value = inputValue(ev); }} /></Field>
     <div class="members">
       {contacts.map(c => <label class="check" key={c.fp}>
         <input type="checkbox" checked={chosen.has(c.fp)}

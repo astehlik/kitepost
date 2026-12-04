@@ -8,8 +8,8 @@ import { handoffBase } from '../lib/config';
 import { dialog } from '../overlays/dialog';
 import { QrCode } from '../components/QrCode';
 import { CopyButton } from '../components/CopyButton';
-import { field } from '../components/form';
 import { selectAll, inputValue } from '../lib/dom';
+import { Field } from '../components/Field';
 
 type Handoff = { step: 'preparing' | 'fetched' | 'expired' | 'failed' } | { step: 'uploading'; percent: number }
   | { step: 'shown'; url: string } | { step: 'tooLarge'; size: number; max: number };
@@ -203,12 +203,12 @@ const Transfer = defineComponent({
             {url ? <CopyButton label={t('transfer.copyLink')} text={() => url} /> : null}
             <CopyButton label={t('transfer.copyCode')} text={() => code.value} />
           </div>
-          {field(t('transfer.instance'), <input type="text" inputmode="url" spellcheck="false" value={base.value}
+          <Field label={t('transfer.instance')} hint={t('transfer.instanceHint')}><input type="text" inputmode="url" spellcheck="false" value={base.value}
             onInput={(ev: Event) => {
               base.value = inputValue(ev);
               const u = link();
               if (code.value && u) remember(u);
-            }} />, t('transfer.instanceHint'))}
+            }} /></Field>
           <p class="warning callout" hidden={!url || instanceOf(url) === instanceOf(own)}>{t('transfer.foreign')}</p>
           <p class="error" hidden={!code.value || !!url}>{t('transfer.badBase')}</p>
         </div>

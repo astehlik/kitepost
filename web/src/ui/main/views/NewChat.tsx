@@ -8,7 +8,8 @@ import { listenForItemMenu, showMenu } from '../../overlays/menu';
 import { IconButton } from '../../components/IconButton';
 import { Avatar } from '../../components/Avatar';
 import { SearchList, type ListRow } from '../../components/SearchList';
-import { viewHeader, viewProps } from './parts';
+import { viewProps } from './parts';
+import { ViewHeader } from './ViewHeader';
 
 /** Like Delta Chat's "New chat" screen: new contact and new group, then the contacts. */
 export const NewChatView = defineComponent({
@@ -52,7 +53,7 @@ export const NewChatView = defineComponent({
         };
       });
       return <div class="settings new-chat">
-        {viewHeader(t('nav.newChat'), props.close)}
+        <ViewHeader title={t('nav.newChat')} onClose={props.close} />
         <SearchList label={t('contacts.search')} rows={rows} empty={t('contacts.empty')} withList={withMenu}
           lead={[
             action('add-contact', ICONS.addContact, t('nav.addContact'), () => joinDialog(client, open)),

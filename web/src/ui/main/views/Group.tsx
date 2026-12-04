@@ -7,9 +7,10 @@ import { chatAvatarKey } from '../../lib/avatar';
 import { IconButton } from '../../components/IconButton';
 import { Avatar } from '../../components/Avatar';
 import { AvatarPicker } from '../../components/AvatarPicker';
-import { section } from '../../components/form';
 import { SearchList, type ListRow } from '../../components/SearchList';
-import { clearChatSection, deleteChatSection, viewHeader, viewProps } from './parts';
+import { clearChatSection, deleteChatSection, viewProps } from './parts';
+import { ViewHeader } from './ViewHeader';
+import { Section } from '../../components/Section';
 
 /** Like Delta Chat's group profile, in place of the chat; Saved messages use it too. */
 export const GroupView = defineComponent({
@@ -59,15 +60,17 @@ export const GroupView = defineComponent({
       const active = chat.type === 'group' && !chat.left;
       const title = client.chatTitle(chat);
       return <div class="settings chat-info">
-        {viewHeader(title, props.close)}
+        <ViewHeader title={title} onClose={props.close} />
         <div class="settings-body">
-          {active ? section(t('group.avatar'),
+          {active ? <Section title={t('group.avatar')}>
             <AvatarPicker preview={() => <Avatar name={title} hueKey={chatAvatarKey(client, chat)} image={image()} />}
-              current={image} set={v => client.setGroupAvatar(chatId, v)} />) : null}
+              current={image} set={v => client.setGroupAvatar(chatId, v)} />
+          </Section> : null}
           {active ? members() : null}
-          {section(t('e2e.title'), <p>{t(chat.type === 'self' ? 'e2e.self' : 'e2e.group')}</p>)}
-          {active ? section(t('group.leave'), <p>{t('group.leaveText')}</p>,
-            <div class="row"><button class="danger" onClick={confirmLeave}>{t('group.leave')}</button></div>) : null}
+          <Section title={t('e2e.title')}><p>{t(chat.type === 'self' ? 'e2e.self' : 'e2e.group')}</p></Section>
+          {active ? <Section title={t('group.leave')}><p>{t('group.leaveText')}</p>
+            <div class="row"><button class="danger" onClick={confirmLeave}>{t('group.leave')}</button></div>
+          </Section> : null}
           {clearChatSection(client, chat)}
           {chat.type === 'self' ? null : deleteChatSection(client, chat, active ? t('chat.deleteKeepGroup') : '', props.deleted)}
         </div>

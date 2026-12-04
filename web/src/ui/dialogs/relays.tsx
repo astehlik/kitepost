@@ -6,8 +6,8 @@ import { ImapClient } from '../../net/imap';
 import { DEFAULT_RELAY } from '../lib/config';
 import { dialog } from '../overlays/dialog';
 import { randomAlnum } from '../lib/encoding';
-import { field } from '../components/form';
 import { inputValue } from '../lib/dom';
+import { Field } from '../components/Field';
 
 /** A new random address on the first candidate relay that answers through the bridge. */
 export function createOnAnyRelay<T>(bridgeUrl: string, hosts: readonly string[], use: (host: string) => Promise<T>) {
@@ -22,8 +22,8 @@ export function editRelayDialog(client: DcClient, addr: string) {
   const first = addr === client.config.addr;
   dialog(t('relays.editTitle', { addr }), () => <div>
     <p>{t('relays.editText')}</p>
-    {field(t('setup.password'), <input type="password" autocomplete="new-password" autofocus value={password.value}
-      onInput={(ev: Event) => { password.value = inputValue(ev); }} />)}
+    <Field label={t('setup.password')}><input type="password" autocomplete="new-password" autofocus value={password.value}
+      onInput={(ev: Event) => { password.value = inputValue(ev); }} /></Field>
     {first ? <p class="hint">{t('relays.editFirst')}</p> : null}
   </div>, [
     { label: t('cancel') },
@@ -49,8 +49,8 @@ export function addRelayDialog(client: DcClient) {
       </label>
     </div>
     <div class="existing" hidden={!form.existing}>
-      {field(t('setup.email'), <input type="text" inputmode="email" spellcheck="false" placeholder="you@example.org" autocomplete="off" {...bind('addr')} />)}
-      {field(t('setup.password'), <input type="password" autocomplete="new-password" {...bind('password')} />)}
+      <Field label={t('setup.email')}><input type="text" inputmode="email" spellcheck="false" placeholder="you@example.org" autocomplete="off" {...bind('addr')} /></Field>
+      <Field label={t('setup.password')}><input type="password" autocomplete="new-password" {...bind('password')} /></Field>
     </div>
   </div>, [
     { label: t('cancel') },

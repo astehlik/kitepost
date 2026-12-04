@@ -3,11 +3,11 @@ import { t } from '../../i18n';
 import { Store } from '../../store';
 import { textDialog } from '../overlays/dialog';
 import { screen } from './screen';
-import { field } from '../components/form';
 import { formJob, passwordManagerUsername, bind, rememberField } from './form';
 import { openStore } from './boot';
 import { renderAccountSetup } from './setup';
 import { onboarding } from './state';
+import { Field } from '../components/Field';
 
 export function renderUnlock() {
   const pass = ref('');
@@ -23,8 +23,8 @@ export function renderUnlock() {
     await openStore(store);
   })}>
     {passwordManagerUsername()}
-    {field(t('passphrase.label'), <input type="password" id="current-password" name="current-password" autocomplete="current-password"
-      required autofocus {...bind(pass)} />)}
+    <Field label={t('passphrase.label')}><input type="password" id="current-password" name="current-password" autocomplete="current-password"
+      required autofocus {...bind(pass)} /></Field>
     {rememberField(remember)}
     {form.errorLine()}
     <button class="primary" type="submit">{t('unlock.button')}</button>
@@ -46,10 +46,10 @@ export function renderPassphraseSetup() {
     <p>{t('welcome.text')}</p>
     {onboarding.transfer ? <p class="notice">{t('transfer.welcome')}</p> : null}
     {passwordManagerUsername()}
-    {field(t('passphrase.label'), <input type="password" id="new-password" name="new-password" autocomplete="new-password"
-      minlength="10" required autofocus {...bind(pass)} />, t('passphrase.hint'))}
-    {field(t('passphrase.repeat'), <input type="password" id="confirm-password" name="confirm-password" autocomplete="new-password"
-      required {...bind(pass2)} />)}
+    <Field label={t('passphrase.label')} hint={t('passphrase.hint')}><input type="password" id="new-password" name="new-password" autocomplete="new-password"
+      minlength="10" required autofocus {...bind(pass)} /></Field>
+    <Field label={t('passphrase.repeat')}><input type="password" id="confirm-password" name="confirm-password" autocomplete="new-password"
+      required {...bind(pass2)} /></Field>
     {rememberField(remember)}
     {form.errorLine()}
     <button class="primary" type="submit">{t('continue')}</button>

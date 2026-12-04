@@ -13,8 +13,11 @@ import { askNotifications, notificationState } from '../../lib/notifications';
 import { IconButton } from '../../components/IconButton';
 import { Avatar } from '../../components/Avatar';
 import { AvatarPicker } from '../../components/AvatarPicker';
-import { actionCard, field, section } from '../../components/form';
-import { viewHeader, viewProps } from './parts';
+import { viewProps } from './parts';
+import { Section } from '../../components/Section';
+import { ViewHeader } from './ViewHeader';
+import { Field } from '../../components/Field';
+import { ActionCard } from '../../components/ActionCard';
 
 const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
 
@@ -58,14 +61,15 @@ export const SettingsView = defineComponent({
         { label: t('cancel') },
         { label: t('relays.remove'), primary: true, onClick: () => client.removeRelay(a) },
       ]);
-      return section(t('settings.relays'),
-        <p>{t('relays.hint')}</p>,
+      return <Section title={t('settings.relays')}>
+        <p>{t('relays.hint')}</p>
         <ul class="relays">{addrs.map(a => <li key={a}>
           <span>{a}</span>
           {<IconButton class="icon-button" d={ICONS.edit} label={t('relays.edit')} onClick={() => editRelayDialog(client, a)} />}
           {addrs.length > 1 ? <IconButton class="icon-button" d={ICONS.trash} label={t('relays.remove')} onClick={() => remove(a)} /> : null}
-        </li>)}</ul>,
-        addrs.length < MAX_RELAYS ? <div class="row"><button type="button" onClick={() => addRelayDialog(client)}>{t('relays.add')}</button></div> : null);
+        </li>)}</ul>
+        {addrs.length < MAX_RELAYS ? <div class="row"><button type="button" onClick={() => addRelayDialog(client)}>{t('relays.add')}</button></div> : null}
+      </Section>;
     }
 
     return () => {
@@ -73,56 +77,61 @@ export const SettingsView = defineComponent({
       const { config } = client;
       const example = new Date();
       return <div class="settings">
-        {viewHeader(t('settings.title'), props.close)}
+        <ViewHeader title={t('settings.title')} onClose={props.close} />
         <div class="settings-body">
-          {section(t('settings.profile'),
+          <Section title={t('settings.profile')}>
             <div class="field">
               <span>{t('profile.avatar')}</span>
               <AvatarPicker preview={() => <Avatar name={config.displayName || t('me')} hueKey={config.addr} image={config.avatar} />}
                 current={() => config.avatar} set={v => client.setAvatar(v)} />
               <small class="hint">{t('profile.avatarHint')}</small>
-            </div>,
-            field(t('setup.displayName'), <input type="text" maxlength="100" value={name.value}
+            </div>
+            <Field label={t('setup.displayName')}><input type="text" maxlength="100" value={name.value}
               onInput={(ev: Event) => { name.value = (ev.target as HTMLInputElement).value; }}
-              onChange={() => save(() => client.setDisplayName(name.value))} />),
+              onChange={() => save(() => client.setDisplayName(name.value))} /></Field>
             <div class="profile-info">
               <small>{t('profile.address', { addr: config.addr })}</small>
               <small>{t('profile.fingerprint', { fp: formatFingerprint(config.fingerprint) })}</small>
-            </div>)}
+            </div>
+          </Section>
           {relays()}
-          {section(t('settings.appearance'),
-            field(t('language'), <select aria-label={t('language')} onChange={(ev: Event) => { setLanguage(selected(ev) as Lang); rebuild(); }}>
+          <Section title={t('settings.appearance')}>
+            <Field label={t('language')}><select aria-label={t('language')} onChange={(ev: Event) => { setLanguage(selected(ev) as Lang); rebuild(); }}>
               {Object.entries(LANGUAGES).map(([code, label]) => <option value={code} selected={code === getLanguage()}>{label}</option>)}
-            </select>),
-            field(t('settings.theme'), <select onChange={(ev: Event) => setTheme(selected(ev) as Theme)}>
+            </select></Field>
+            <Field label={t('settings.theme')}><select onChange={(ev: Event) => setTheme(selected(ev) as Theme)}>
               {THEMES.map(v => <option value={v} selected={getTheme() === v}>{t(`theme.${v}`)}</option>)}
-            </select>),
-            field(t('profile.dateFormat'), <select onChange={(ev: Event) => { setDateLocale(selected(ev) as DateLocale); rebuild(); }}>
+            </select></Field>
+            <Field label={t('profile.dateFormat')}><select onChange={(ev: Event) => { setDateLocale(selected(ev) as DateLocale); rebuild(); }}>
               {DATE_LOCALES.map(l => <option value={l} selected={getDateLocale() === l}>
                 {`${t(`date.${l}`)} – ${example.toLocaleString(dateLocale(l), { dateStyle: 'short', timeStyle: 'short' })}`}
               </option>)}
-            </select>))}
-          {section(t('settings.chats'),
-            check(client.readReceipts, on => save(() => client.setReadReceipts(on)), t('profile.readReceipts'), t('profile.readReceiptsHint')),
-            field(t('profile.notify'), <select onChange={(ev: Event) => save(() => client.setNotifyDetails(selected(ev) as 'all' | 'sender' | 'none'))}>
+            </select></Field>
+          </Section>
+          <Section title={t('settings.chats')}>
+            {check(client.readReceipts, on => save(() => client.setReadReceipts(on)), t('profile.readReceipts'), t('profile.readReceiptsHint'))}
+            <Field label={t('profile.notify')} hint={t('profile.notifyHint')}><select onChange={(ev: Event) => save(() => client.setNotifyDetails(selected(ev) as 'all' | 'sender' | 'none'))}>
               {(['all', 'sender', 'none'] as const).map(v => <option value={v} selected={client.notifyDetails === v}>
                 {t(v === 'all' ? 'profile.notifyAll' : v === 'sender' ? 'profile.notifySender' : 'profile.notifyNone')}
               </option>)}
-            </select>, t('profile.notifyHint')),
-            permission(),
-            <div class="row"><button onClick={() => blockedDialog(client)}>{t('contact.blockedTitle')}</button></div>)}
-          {section(t('settings.devices'),
-            config.secured ? null : <p class="warning callout">{t('backup.unsecured')}</p>,
+            </select></Field>
+            {permission()}
+            <div class="row"><button onClick={() => blockedDialog(client)}>{t('contact.blockedTitle')}</button></div>
+          </Section>
+          <Section title={t('settings.devices')}>
+            {config.secured ? null : <p class="warning callout">{t('backup.unsecured')}</p>}
             <div class="way-grid">
-              {canHandoff ? actionCard(WAY_ICONS.deltaChat, t('profile.phone'), t('devices.phoneText'), () => phoneDialog(client)) : null}
-              {actionCard(WAY_ICONS.otherBrowser, t('transfer.button'), t('devices.transferText'), () => transferDialog(client))}
-              {actionCard(EXPORT_ICON, t('profile.export'), t('devices.exportText'), () => exportDialog(client))}
-            </div>)}
-          {section(t('settings.browser'),
-            check(remembered.value, on => { remembered.value = on; save(() => client.setRemembered(on)); }, t('remember.label'), t('remember.hint')),
+              {canHandoff ? <ActionCard icon={WAY_ICONS.deltaChat} title={t('profile.phone')} text={t('devices.phoneText')} onClick={() => phoneDialog(client)} /> : null}
+              <ActionCard icon={WAY_ICONS.otherBrowser} title={t('transfer.button')} text={t('devices.transferText')} onClick={() => transferDialog(client)} />
+              <ActionCard icon={EXPORT_ICON} title={t('profile.export')} text={t('devices.exportText')} onClick={() => exportDialog(client)} />
+            </div>
+          </Section>
+          <Section title={t('settings.browser')}>
+            {check(remembered.value, on => { remembered.value = on; save(() => client.setRemembered(on)); }, t('remember.label'), t('remember.hint'))}
             <div class="row">
               <button onClick={busyClick(async () => { await client.setRemembered(false); location.reload(); })}>{t('profile.lock')}</button>
-            </div>)}
+            </div>
+          </Section>
         </div>
       </div>;
     };
