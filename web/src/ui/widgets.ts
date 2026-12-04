@@ -154,14 +154,6 @@ export function iconButton(d: string, label: string, onclick: (ev: Event) => voi
   return b;
 }
 
-/** Letter avatar with a stable color per address, like Delta Chat's. */
-export function avatar(name: string, key: string, content?: Node, image?: string) {
-  const el = h('span', { class: 'avatar', 'aria-hidden': 'true' },
-    image ? h('img', { src: image, alt: '' }) : content ?? h('span', {}, ([...name.trim()][0] ?? '?').toUpperCase()));
-  el.style.background = `hsl(${avatarHue(key)} 42% 42%)`;
-  return el;
-}
-
 export const NOTIFY_LATER = 'kitepost-notify-later';
 
 export function notificationState(): NotificationPermission | 'unsupported' {
@@ -237,39 +229,6 @@ export function attachmentKind(mime: string): string {
 
 export const chatImage = (client: DcClient, chat: Chat) =>
   chat.type === 'single' ? client.contacts.get(chat.contact ?? '')?.avatar : chat.avatar;
-
-export function chatAvatar(client: DcClient, chat: Chat) {
-  if (chat.type === 'self') return avatar('', 'self', icon(ICONS.star));
-  const contact = chat.type === 'single' ? client.contacts.get(chat.contact ?? '') : undefined;
-  const el = avatar(client.chatTitle(chat), chatAvatarKey(client, chat), undefined, chatImage(client, chat));
-  if (contact && client.freshness(contact) === 'recent') el.classList.add('seen');
-  return el;
-}
-
-/** A row clicks, checks a box that the caller keeps across refreshes, or, with neither, only shows; `extra` follows it, e.g. a remove button. */
-export type ListRow = { name: string; sub?: string; badge: Element; onclick?: (ev: Event) => void; check?: HTMLInputElement; extra?: Element | null; attrs?: Record<string, string> };
-
-/** A search field over a list of contacts or chats, filtering by name and address; `lead` rows show only without a query. */
-export function searchList(o: { label: string; rows: () => ListRow[]; lead?: () => ListRow[]; empty: () => string; class?: string }) {
-  const search = h('input', { type: 'search', placeholder: o.label, 'aria-label': o.label });
-  const list = h('ul', { class: `chatlist contacts ${o.class ?? ''}`.trim() });
-  const item = (r: ListRow) => {
-    const content = [r.check ?? null, r.badge, h('div', { class: 'item' }, h('strong', {}, r.name), r.sub ? h('small', {}, r.sub) : null)];
-    const main = r.check ? h('label', {}, ...content)
-      : r.onclick ? h('button', { type: 'button', onclick: r.onclick }, ...content)
-      : h('div', {}, ...content);
-    return h('li', r.attrs ?? {}, main, r.extra ?? null);
-  };
-  function refresh() {
-    const q = search.value.trim().toLowerCase();
-    const rows = o.rows().filter(r => !q || r.name.toLowerCase().includes(q) || !!r.sub?.toLowerCase().includes(q));
-    list.replaceChildren(...(q ? [] : o.lead?.() ?? []).map(item), ...rows.map(item));
-    if (!rows.length) list.append(h('li', { class: 'empty' }, q ? t('contacts.noMatch') : o.empty()));
-  }
-  search.addEventListener('input', refresh);
-  refresh();
-  return { search: h('div', { class: 'search' }, search), input: search, list, refresh };
-}
 
 export const mediaFiles = new WeakMap<Element, { blob: Blob; name: string }>();
 
@@ -356,21 +315,4 @@ export async function avatarFromFile(file: File): Promise<string> {
     }
   }
   throw new Error(t('profile.avatarInvalid'));
-}
-
-export function avatarPicker(preview: () => Element, current: () => string | undefined, set: (dataUrl: string | undefined) => Promise<unknown>): Element {
-  const picture = h('input', { type: 'file', accept: 'image/*', hidden: true, 'aria-label': t('profile.avatarChoose') });
-  const row = h('div', { class: 'avatar-row' });
-  const render = () => row.replaceChildren(preview(),
-    h('div', { class: 'row' },
-      h('button', { type: 'button', onclick: () => picture.click() }, t('profile.avatarChoose')),
-      current() ? h('button', { type: 'button', onclick: busyClick(async () => { await set(undefined); render(); }) }, t('profile.avatarRemove')) : null),
-    picture);
-  picture.addEventListener('change', () => {
-    const file = picture.files?.[0];
-    picture.value = '';
-    if (file) void avatarFromFile(file).then(set).then(render).catch(errorDialog);
-  });
-  render();
-  return row;
 }

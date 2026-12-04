@@ -1,3 +1,4 @@
+import { createApp, type VNodeChild } from 'vue';
 import { getLanguage } from '../i18n';
 type Child = Node | string | false | null | undefined;
 type Attrs = Record<string, string | boolean | ((ev: Event) => void) | undefined>;
@@ -41,7 +42,7 @@ export function flashLabel(button: HTMLButtonElement, text: string) {
   button.dataset.timer = String(setTimeout(() => { button.textContent = label; delete button.dataset.label; }, 2500));
 }
 
-type DialogAction = { label: string; primary?: boolean; onClick?: (button: HTMLButtonElement) => boolean | void | Promise<boolean | void> };
+export type DialogAction = { label: string; primary?: boolean; onClick?: (button: HTMLButtonElement) => boolean | void | Promise<boolean | void> };
 
 export function dialog(title: string, body: Node, actions: DialogAction[]) {
   const dlg = h('dialog', { class: 'dialog' });
@@ -74,6 +75,16 @@ export function dialog(title: string, body: Node, actions: DialogAction[]) {
   dlg.addEventListener('close', () => dlg.remove());
   document.body.append(dlg);
   dlg.showModal();
+  return dlg;
+}
+
+/** Like dialog(), with a body that Vue renders until the dialog closes; `autofocus` picks the focused field. */
+export function vueDialog(title: string, body: () => VNodeChild, actions: DialogAction[]) {
+  const el = h('div', {});
+  const app = createApp({ render: body });
+  app.mount(el);
+  const dlg = dialog(title, el, actions);
+  dlg.addEventListener('close', () => app.unmount());
   return dlg;
 }
 

@@ -75,13 +75,15 @@ export const AvatarPicker = defineComponent({
   },
 });
 
-/** A row clicks or, without `onClick`, only shows; `extra` follows it, e.g. a remove button. */
+/** A row clicks, toggles a checkbox, or, with neither, only shows; `extra` follows it, e.g. a remove button. */
 export interface ListRow {
   key: string;
   name: string;
   sub?: string;
   badge: VNode;
-  onClick?: () => void;
+  onClick?: (ev: MouseEvent) => void;
+  checked?: boolean;
+  onCheck?: (on: boolean) => void;
   extra?: VNode | null;
   attrs?: Record<string, string>;
 }
@@ -94,6 +96,8 @@ export const SearchList = defineComponent({
     lead: Array as PropType<ListRow[]>,
     empty: { type: String, required: true },
     listClass: String,
+    autofocus: Boolean,
+    hideSearch: Boolean,
     /** Called with the list once it is mounted, e.g. to add a context menu. */
     withList: Function as PropType<(list: HTMLElement) => void>,
   },
@@ -103,8 +107,11 @@ export const SearchList = defineComponent({
     onMounted(() => props.withList?.(list.value!));
     const item = (r: ListRow) => {
       const content = [r.badge, <div class="item"><strong>{r.name}</strong>{r.sub ? <small>{r.sub}</small> : null}</div>];
+      const check = r.onCheck;
       return <li key={r.key} {...r.attrs}>
-        {r.onClick ? <button type="button" onClick={r.onClick}>{content}</button> : <div>{content}</div>}
+        {check
+          ? <label><input type="checkbox" checked={r.checked} onChange={(ev: Event) => check((ev.target as HTMLInputElement).checked)} />{content}</label>
+          : r.onClick ? <button type="button" onClick={r.onClick}>{content}</button> : <div>{content}</div>}
         {r.extra ?? null}
       </li>;
     };
@@ -112,10 +119,10 @@ export const SearchList = defineComponent({
       const q = query.value.trim().toLowerCase();
       const rows = props.rows.filter(r => !q || r.name.toLowerCase().includes(q) || !!r.sub?.toLowerCase().includes(q));
       return <>
-        <div class="search">
-          <input type="search" placeholder={props.label} aria-label={props.label} value={query.value}
+        {props.hideSearch ? null : <div class="search">
+          <input type="search" placeholder={props.label} aria-label={props.label} value={query.value} autofocus={props.autofocus}
             onInput={(ev: Event) => { query.value = (ev.target as HTMLInputElement).value; }} />
-        </div>
+        </div>}
         <ul class={`chatlist contacts ${props.listClass ?? ''}`.trim()} ref={list}>
           {(q ? [] : props.lead ?? []).map(item)}
           {rows.map(item)}

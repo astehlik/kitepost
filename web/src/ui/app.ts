@@ -14,7 +14,7 @@ import { popover } from './emoji';
 import { scanQr } from './scanner';
 import { mountChatPane, type ChatPaneApi } from './chat/ChatPane';
 import { mountSidebar } from './sidebar/Sidebar';
-import type { Component } from 'vue';
+import { createApp, type Component } from 'vue';
 import { ContactView } from './views/Contact';
 import { GroupView } from './views/Group';
 import { NewChatView } from './views/NewChat';
@@ -25,7 +25,7 @@ import { ICONS, WAY_ICONS } from './icons';
 import { checkForUpdate } from './update';
 import { DEFAULT_BRIDGE, DEFAULT_RELAY, canHandoff, handoffBase, loadRuntimeConfig, setCanHandoff } from './config';
 import { INLINE_IMAGE_TYPES, askNotifications, attachmentKind, attachmentSummary, avatarImage, busyClick, chatAvatarKey, chatImage, confirmLink, errorBox, errorDialog, field, icon, languageSelect, lightbox, listenForItemMenu, mediaFiles, notificationState, notifyLater, openReactions, passwordManagerUsername, playableVideo, randomAlnum, rememberField, root, setNotifyLater, showError, showMenu, vcardOf } from './widgets';
-import { createOnAnyRelay, exportDialog, phoneDialog, phoneSetup, showInvite } from './dialogs';
+import { createOnAnyRelay, exportDialog, phoneDialog, PhoneSetup, showInvite } from './dialogs';
 
 async function openStore(store: Store) {
   const client = await DcClient.load(store);
@@ -391,13 +391,14 @@ async function renderConnectPhone(client: DcClient) {
 }
 
 function renderPhoneSetup(client: DcClient) {
-  const polling = new AbortController();
-  const setup = phoneSetup(client, polling.signal);
-  const leave = (next: () => unknown) => () => { polling.abort(); void next(); };
+  const setup = h('div', {});
+  const app = createApp(PhoneSetup, { client });
+  app.mount(setup);
+  const leave = (next: () => unknown) => () => { app.unmount(); void next(); };
   const render = () => screen(t('phone.title'), render,
     setup,
     h('button', { class: 'primary', onclick: leave(() => client.config.secured ? startMain(client) : renderBackupReminder(client)) }, t('continue')),
-    h('p', {}, h('button', { type: 'button', class: 'link', onclick: busyClick(() => { polling.abort(); return renderConnectPhone(client); }) }, t('phone.otherProfile'))));
+    h('p', {}, h('button', { type: 'button', class: 'link', onclick: busyClick(() => { app.unmount(); return renderConnectPhone(client); }) }, t('phone.otherProfile'))));
   render();
 }
 
