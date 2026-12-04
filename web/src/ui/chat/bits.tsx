@@ -1,4 +1,3 @@
-import { defineComponent, onMounted, onUpdated, ref, type PropType } from 'vue';
 import type { Message } from '../../dc/types';
 import { t } from '../../i18n';
 import { whileBusy } from '../dom';
@@ -25,15 +24,3 @@ export function MetaMark({ d, label }: { d: string; label: string }) {
 /** A click handler that keeps its button busy while `job` runs and reports failures. */
 export const busyClick = (job: () => Promise<unknown>, report: (e: unknown) => void) => (ev: MouseEvent) =>
   void whileBusy(ev.currentTarget as HTMLButtonElement, job).catch(report);
-
-/** Shows a node built outside Vue, e.g. an avatar of the rest of the app. */
-export const DomNode = defineComponent({
-  props: { node: { type: Object as PropType<Node>, required: true } },
-  setup(props) {
-    const el = ref<HTMLElement>();
-    const put = () => el.value?.replaceChildren(props.node);
-    onMounted(put);
-    onUpdated(put);
-    return () => <span class="slot" ref={el} />;
-  },
-});

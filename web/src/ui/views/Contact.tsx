@@ -1,9 +1,10 @@
 import { defineComponent, ref, type PropType } from 'vue';
 import { t } from '../../i18n';
+import { Avatar } from '../avatar';
 import { dialog, formatAgo, h } from '../dom';
 import { shareContactDialog } from '../dialogs';
 import { busyClick, errorDialog } from '../widgets';
-import { Avatar, clearChatSection, deleteChatSection, field, fingerprintRows, section, viewHeader, viewProps } from './parts';
+import { clearChatSection, deleteChatSection, field, fingerprintRows, section, viewHeader, viewProps } from './parts';
 
 /** Like Delta Chat's contact profile, in place of a chat. */
 export const ContactView = defineComponent({

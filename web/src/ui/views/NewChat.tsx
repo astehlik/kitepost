@@ -1,10 +1,11 @@
 import { defineComponent, type PropType } from 'vue';
 import { t } from '../../i18n';
+import { Avatar } from '../avatar';
 import { dialog, h } from '../dom';
 import { groupDialog, joinDialog } from '../dialogs';
 import { ICONS } from '../icons';
 import { listenForItemMenu, showMenu } from '../widgets';
-import { Avatar, iconButton, SearchList, viewHeader, viewProps, type ListRow } from './parts';
+import { iconButton, SearchList, viewHeader, viewProps, type ListRow } from './parts';
 
 /** Like Delta Chat's "New chat" screen: new contact and new group, then the contacts. */
 export const NewChatView = defineComponent({
@@ -34,7 +35,7 @@ export const NewChatView = defineComponent({
         [t('contact.delete'), ICONS.trash, () => confirmDelete(fp)]);
     });
     const action = (key: string, d: string, name: string, onClick: () => void): ListRow =>
-      ({ key, name, badge: <Avatar name="" hueKey="action" icon={d} />, onClick });
+      ({ key, name, badge: <Avatar name="" hueKey="action" icon={d} action />, onClick });
 
     return () => {
       void props.rev.value;

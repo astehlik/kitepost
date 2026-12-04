@@ -4,7 +4,8 @@ import type { Chat, Message } from '../../dc/types';
 import { t } from '../../i18n';
 import { formatAgo } from '../dom';
 import { ICONS } from '../icons';
-import { busyClick, DomNode, Icon, IconButton } from './bits';
+import { chatAvatar } from '../avatar';
+import { busyClick, Icon, IconButton } from './bits';
 import { Composer, type ComposerApi } from './Composer';
 import type { ChatHost } from './host';
 import { MessageItem } from './Message';
@@ -177,7 +178,7 @@ const ChatPane = defineComponent({
       const settings = () => host.openChatSettings(chat);
       return <header class="chathead">
         <button class="back" onClick={host.close}>‹</button>
-        <DomNode node={host.chatAvatar(chat)} />
+        {chatAvatar(client, chat)}
         <button type="button" class="who" title={t('chat.settings')} onClick={settings}>
           <strong>{client.chatTitle(chat)}</strong>
           {subtitle ? <small>{subtitle}</small> : null}

@@ -6,7 +6,6 @@ import { receiveBackup } from '../dc/transfer';
 import { parseTransfer, transferRelayHost } from '../dc/transfer-link';
 import { byChatOrder, type Chat, type Message } from '../dc/types';
 import { t } from '../i18n';
-import { avatarDataUrl } from '../dc/avatar';
 import type { VcardContact } from '../dc/vcard';
 import { Store } from '../store';
 import { importKeypair, publicKeyInfo, qrSvg } from '../wasm';
@@ -25,7 +24,7 @@ import type { ChatHost, MsgAction } from './chat/host';
 import { ICONS, WAY_ICONS } from './icons';
 import { checkForUpdate } from './update';
 import { DEFAULT_BRIDGE, DEFAULT_RELAY, canHandoff, handoffBase, loadRuntimeConfig, setCanHandoff } from './config';
-import { INLINE_IMAGE_TYPES, askNotifications, attachmentKind, attachmentSummary, avatar, avatarImage, busyClick, chatAvatar, chatAvatarKey, chatImage, confirmLink, errorBox, errorDialog, field, icon, languageSelect, lightbox, listenForItemMenu, mediaFiles, notificationState, notifyLater, openReactions, passwordManagerUsername, playableVideo, randomAlnum, rememberField, root, setNotifyLater, showError, showMenu, vcardOf } from './widgets';
+import { INLINE_IMAGE_TYPES, askNotifications, attachmentKind, attachmentSummary, avatarImage, busyClick, chatAvatarKey, chatImage, confirmLink, errorBox, errorDialog, field, icon, languageSelect, lightbox, listenForItemMenu, mediaFiles, notificationState, notifyLater, openReactions, passwordManagerUsername, playableVideo, randomAlnum, rememberField, root, setNotifyLater, showError, showMenu, vcardOf } from './widgets';
 import { createOnAnyRelay, exportDialog, phoneDialog, phoneSetup, showInvite } from './dialogs';
 
 async function openStore(store: Store) {
@@ -460,8 +459,6 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
     notifyLater: setNotifyLater,
     phoneDialog: () => phoneDialog(client),
     exportDialog: () => exportDialog(client),
-    selfAvatar: name => avatar(name, client.config.addr, undefined, client.config.avatar),
-    chatAvatar: chat => chatAvatar(client, chat),
     attachmentSummary,
     listenForChatMenu: list => listenForChatMenu(list),
     errorDialog,
@@ -643,8 +640,6 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
     timerDialog: chat => timerDialog(chat),
     showInvite: chat => showInvite(client, chat.id),
     savedInfo: () => savedInfo(),
-    chatAvatar: chat => chatAvatar(client, chat),
-    cardAvatar: card => avatar(card.name || card.addr, card.addr, undefined, card.photo ? avatarDataUrl(card.photo) : undefined),
     actions: (chat, msgs) => messageActions(chat, msgs),
     openMenu: (chat, m, anchor, at, byKeyboard) => openMenu(chat, m, anchor, at, byKeyboard),
     openReactedBy: (anchor, m, remove) => openReactedBy(anchor, m, remove),

@@ -1,10 +1,11 @@
 import { defineComponent, type PropType } from 'vue';
 import { t } from '../../i18n';
+import { Avatar } from '../avatar';
 import { dialog, h } from '../dom';
 import { addMembersDialog } from '../dialogs';
 import { ICONS } from '../icons';
 import { chatAvatarKey } from '../widgets';
-import { Avatar, AvatarPicker, clearChatSection, deleteChatSection, iconButton, SearchList, section, viewHeader, viewProps, type ListRow } from './parts';
+import { AvatarPicker, clearChatSection, deleteChatSection, iconButton, SearchList, section, viewHeader, viewProps, type ListRow } from './parts';
 
 /** Like Delta Chat's group profile, in place of the chat; Saved messages use it too. */
 export const GroupView = defineComponent({

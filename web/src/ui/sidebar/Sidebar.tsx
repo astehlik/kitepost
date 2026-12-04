@@ -3,7 +3,8 @@ import type { DcClient } from '../../dc/client';
 import type { AttachmentData } from '../../wasm';
 import type { Chat } from '../../dc/types';
 import { t } from '../../i18n';
-import { busyClick, DomNode, Icon, MetaMark } from '../chat/bits';
+import { Avatar, chatAvatar } from '../avatar';
+import { busyClick, Icon, MetaMark } from '../chat/bits';
 import { ICONS } from '../icons';
 
 export interface SidebarHost {
@@ -19,8 +20,6 @@ export interface SidebarHost {
   notifyLater(): void;
   phoneDialog(): void;
   exportDialog(): void;
-  selfAvatar(name: string): Element;
-  chatAvatar(chat: Chat): Element;
   attachmentSummary(a: AttachmentData | undefined): string;
   /** Adds the pin/archive menu to the chat list. */
   listenForChatMenu(list: HTMLElement): void;
@@ -66,7 +65,7 @@ const Sidebar = defineComponent({
       const status = client.status;
       return <header class="profile">
         <div class="me">
-          <DomNode node={host.selfAvatar(name)} />
+          <Avatar name={name} hueKey={client.config.addr} image={client.config.avatar} />
           <span class="who"><strong>{name}</strong></span>
         </div>
         <span class={status === 'connected' ? 'status ok' : 'status'} title={status}>
@@ -113,7 +112,7 @@ const Sidebar = defineComponent({
         : last ? `${last.from === 'self' && !last.info ? t('list.mePrefix') : ''}${last.text || host.attachmentSummary(last.attachments[0])}`
         : chat.type === 'self' ? t('chat.savedSubtitle') : '';
       return <li key={chat.id} class={chat.id === current ? 'active' : ''} data-chat={chat.id} onClick={() => host.open(chat.id)}>
-        <DomNode node={host.chatAvatar(chat)} />
+        {chatAvatar(client, chat)}
         <div class="item">
           <div class="row">
             <strong>{client.chatTitle(chat) || '…'}</strong>

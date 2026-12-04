@@ -1,12 +1,13 @@
 import { defineComponent, ref, watch, type PropType } from 'vue';
 import { MAX_RELAYS } from '../../dc/client';
 import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../../i18n';
+import { Avatar } from '../avatar';
 import { canHandoff } from '../config';
 import { addRelayDialog, blockedDialog, editRelayDialog, exportDialog, phoneDialog, transferDialog } from '../dialogs';
 import { DATE_LOCALES, dateLocale, dialog, getDateLocale, getTheme, h, setDateLocale, setTheme, THEMES, type DateLocale, type Theme } from '../dom';
 import { EXPORT_ICON, ICONS, WAY_ICONS } from '../icons';
 import { askNotifications, busyClick, errorDialog, formatFingerprint, notificationState } from '../widgets';
-import { actionCard, Avatar, AvatarPicker, field, iconButton, section, viewHeader, viewProps } from './parts';
+import { actionCard, AvatarPicker, field, iconButton, section, viewHeader, viewProps } from './parts';
 
 const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
 

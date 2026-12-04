@@ -5,7 +5,7 @@ import { t } from '../../i18n';
 import { Icon } from '../chat/bits';
 import { dialog, h } from '../dom';
 import { ICONS } from '../icons';
-import { avatarFromFile, avatarHue, busyClick, errorDialog, formatFingerprint } from '../widgets';
+import { avatarFromFile, busyClick, errorDialog, formatFingerprint } from '../widgets';
 
 export type Rev = { value: number };
 
@@ -45,13 +45,6 @@ export const actionCard = (d: string, title: string, text: string, onClick: () =
     <span class="way-text"><strong>{title}</strong><small>{text}</small></span>
     <Icon d="m9 6 6 6-6 6" />
   </button>;
-
-/** Letter avatar with a stable color per `hueKey`, like Delta Chat's; `icon` avatars take their color from the stylesheet. */
-export function Avatar({ name, hueKey, image, icon }: { name: string; hueKey: string; image?: string; icon?: string }) {
-  return <span class={icon ? 'avatar action' : 'avatar'} aria-hidden="true" style={icon ? undefined : { background: `hsl(${avatarHue(hueKey)} 42% 42%)` }}>
-    {image ? <img src={image} alt="" /> : icon ? <Icon d={icon} /> : <span>{([...name.trim()][0] ?? '?').toUpperCase()}</span>}
-  </span>;
-}
 
 export const AvatarPicker = defineComponent({
   props: {

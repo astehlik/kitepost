@@ -6,7 +6,9 @@ import { base64ToBlob, formatTime } from '../dom';
 import { ICONS } from '../icons';
 import { splitLinks } from '../links';
 import { sendErrorKind } from '../send-error';
-import { DomNode, Icon, IconButton, MetaMark, StateMark } from './bits';
+import { avatarDataUrl } from '../../dc/avatar';
+import { Avatar } from '../avatar';
+import { Icon, IconButton, MetaMark, StateMark } from './bits';
 import type { ChatHost } from './host';
 
 type ObjectUrl = { url: string; blob: Blob };
@@ -61,7 +63,7 @@ export const MessageItem = defineComponent({
         const name = card.name || card.addr;
         return <div class="attachment">
           <button type="button" class="vcard" title={t('contacts.chatWith', { name })} onClick={() => host.openCard(card)}>
-            <DomNode node={host.cardAvatar(card)} />
+            <Avatar name={name} hueKey={card.addr} image={card.photo ? avatarDataUrl(card.photo) : undefined} />
             <span class="names"><strong>{name}</strong><small>{card.addr}</small></span>
           </button>
         </div>;

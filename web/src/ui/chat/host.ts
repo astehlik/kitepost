@@ -13,8 +13,6 @@ export interface ChatHost {
   timerDialog(chat: Chat): void;
   showInvite(chat: Chat): Promise<unknown>;
   savedInfo(): void;
-  chatAvatar(chat: Chat): Element;
-  cardAvatar(card: VcardContact): Element;
   /** Android's message actions: all for one message, those that make sense for several. */
   actions(chat: Chat, msgs: Message[]): MsgAction[];
   openMenu(chat: Chat, m: Message, anchor: HTMLElement, at?: DOMRect, byKeyboard?: boolean): void;
