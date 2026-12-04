@@ -6,7 +6,7 @@ import pytest
 from deltachat_rpc_client import DeltaChat, EventType
 from playwright.sync_api import expect
 
-from helpers import (INVITE, RELAY, RELAY_IP, addr_of, new_chat, open_chat, own_addr, set_passphrase, transport, wait_event,
+from helpers import (INVITE, RELAY, RELAY_IP, addr_of, new_chat, open_chat, own_addr, set_passphrase, submit_new_profile, transport, wait_event,
                      wait_own_msg, wait_text, web_send)
 
 pytestmark = pytest.mark.local_relay
@@ -20,9 +20,7 @@ def page(page):
 
 def create_web_profile_without_code(page):
     set_passphrase(page)
-    page.locator(".field", has_text="Display name").locator("input").fill("Webby")
-    page.locator(".field", has_text="Chatmail relay").locator("input").fill(RELAY)
-    page.get_by_role("button", name="Create profile").click()
+    submit_new_profile(page)
     expect(page.get_by_role("heading", name="Use it on your phone too")).to_be_visible()
 
 

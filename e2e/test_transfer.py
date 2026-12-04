@@ -1,17 +1,18 @@
-"""Delta Chat's "Add second device" between the web client and core over the relay's iroh relay.
+"""Delta Chat's "Add second device" over the relay's iroh relay, between browsers and with core.
 
-Needs a deltachat-rpc-server with docs/upstream/0003-backup-transfer-relay.patch in
-DC_RPC_SERVER and the `iroh` service of e2e/relay.
+The tests with core need a deltachat-rpc-server with docs/upstream/0003-backup-transfer-relay.patch
+in DC_RPC_SERVER; all need the `iroh` service of e2e/relay.
 """
 
 import os
+import re
 
 import pytest
 from deltachat_rpc_client import DeltaChat, EventType
 from playwright.sync_api import expect
 
 from conftest import start_rpc
-from helpers import (INVITE, PORT, RELAY, RELAY_IP, addr_of, capture_clipboard, configure, open_chat, own_addr, set_passphrase, transport,
+from helpers import (INVITE, PASSPHRASE, PORT, RELAY, RELAY_IP, URL, addr_of, capture_clipboard, configure, open_chat, own_addr, reload_and_unlock, set_passphrase, submit_new_profile, transport,
                      wait_event, wait_own_msg, wait_text, web_send)
 
 needs_patched_core = pytest.mark.skipif(not os.environ.get("DC_RPC_SERVER"), reason="needs a patched core in DC_RPC_SERVER")
@@ -42,7 +43,7 @@ def test_second_device_by_qr(page, patched_rpc):
 
     # Headless Chromium has no camera, so the code is pasted.
     set_passphrase(page)
-    page.get_by_role("radio", name="I already use Delta Chat").check()
+    page.get_by_role("button", name="I already use Delta Chat").click()
     page.get_by_role("button", name="Scan QR from phone").click()
     page.get_by_label("QR code text").fill(qr)
     expect(page.locator(".status.ok")).to_be_visible()
@@ -59,9 +60,7 @@ def test_second_device_by_qr(page, patched_rpc):
 def test_second_device_from_the_web(page, patched_rpc):
     page.route("**/config.json", lambda route: route.fulfill(json={"handoffUrl": INVITE}))
     set_passphrase(page)
-    page.locator(".field", has_text="Display name").locator("input").fill("Webby")
-    page.locator(".field", has_text="Chatmail relay").locator("input").fill(RELAY)
-    page.get_by_role("button", name="Create profile").click()
+    submit_new_profile(page)
     capture_clipboard(page)
     page.get_by_role("button", name="Show the code for “Add as second device”").click()
     page.get_by_role("button", name="Copy code").click()
@@ -96,8 +95,85 @@ def test_relay_on_the_app_origin_passes_the_csp(page):
     node_id = "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
     qr = f'DCBACKUP5:token&{{"node_id":"{node_id}","relay_url":"http://localhost.:{PORT}/","direct_addresses":[]}}'
     set_passphrase(page, f"{origin}/")
-    page.get_by_role("radio", name="I already use Delta Chat").check()
+    page.get_by_role("button", name="I already use Delta Chat").click()
     page.get_by_role("button", name="Scan QR from phone").click()
     with page.expect_websocket(lambda ws: ws.url == f"ws://localhost:{PORT}/relay"):
         page.get_by_label("QR code text").fill(qr)
     assert page.evaluate("window.cspBlocked") == []
+
+
+def offer_transfer(page):
+    """Creates a profile and opens the transfer dialog; returns the dialog."""
+    set_passphrase(page)
+    submit_new_profile(page)
+    page.get_by_role("button", name="Continue").click()
+    page.get_by_role("button", name="Settings").first.click()
+    page.get_by_role("button", name="Transfer to another device").click()
+    dialog = page.locator("dialog")
+    expect(dialog.get_by_label("Transfer link")).to_have_value(re.compile(r"#transfer=DCBACKUP"))
+    return dialog
+
+
+@pytest.mark.local_relay
+def test_transfer_between_browsers_by_link(page, browser):
+    dialog = offer_transfer(page)
+    link = dialog.get_by_label("Transfer link").input_value()
+    assert link.startswith(URL + "#transfer="), link
+    addr = page.locator(".profile-info small", has_text="Address:").inner_text()
+
+    other = browser.new_context().new_page()
+    other.goto(link)
+    expect(other.locator(".notice")).to_contain_text("takes over your profile")
+    other.locator('input[type="password"]').nth(0).fill(PASSPHRASE)
+    other.locator('input[type="password"]').nth(1).fill(PASSPHRASE)
+    other.get_by_role("button", name="Continue").click()
+    expect(other.locator(".chatlist")).to_be_visible()
+    expect(dialog.locator(".ok")).to_have_text("✓ The other device has your profile.")
+    other.get_by_role("button", name="Settings").first.click()
+    expect(other.locator(".profile-info small", has_text="Address:")).to_have_text(addr)
+
+
+@pytest.mark.local_relay
+def test_transfer_by_code_to_another_instance(page, browser):
+    dialog = offer_transfer(page)
+    instance = dialog.locator(".field", has_text="Kitepost address").locator("input")
+    expect(instance).to_have_value(URL)
+    expect(dialog.locator(".warning")).to_be_hidden()
+    instance.fill("http://kitepost.example.org/app/")
+    expect(dialog.locator(".transfer-code .error")).to_contain_text("https://")
+    instance.fill("https://kitepost.example.org/app")
+    expect(dialog.get_by_label("Transfer link")).to_have_value(re.compile(r"^https://kitepost\.example\.org/app/#transfer=DCBACKUP"))
+    expect(dialog.locator(".warning")).to_contain_text("operator you trust")
+    capture_clipboard(page)
+    dialog.get_by_role("button", name="Copy code only").click()
+    code = page.wait_for_function("window.copied").json_value()
+    assert code.startswith("DCBACKUP"), code
+
+    other = browser.new_context().new_page()
+    set_passphrase(other)
+    other.get_by_role("button", name="I already use Kitepost in another browser").click()
+    field = other.get_by_label("Link or code from the other browser")
+    field.fill("https://i.delta.chat/#nothing")
+    other.get_by_role("button", name="Take over profile").click()
+    expect(other.locator(".way .error")).to_contain_text("not a transfer link")
+    field.fill(code)
+    other.get_by_role("button", name="Take over profile").click()
+    expect(other.locator(".chatlist")).to_be_visible()
+    expect(dialog.locator(".ok")).to_be_visible()
+
+    reload_and_unlock(page)
+    page.get_by_role("button", name="Settings").first.click()
+    page.get_by_role("button", name="Transfer to another device").click()
+    expect(page.locator("dialog").locator(".field", has_text="Kitepost address").locator("input")).to_have_value(
+        "https://kitepost.example.org/app")
+
+
+def test_transfer_link_in_a_browser_with_a_profile(page):
+    set_passphrase(page)
+    submit_new_profile(page)
+    page.get_by_role("button", name="Continue").click()
+    page.goto(URL + "?reload#transfer=DCBACKUP5%3Ax")
+    page.locator('input[type="password"]').fill(PASSPHRASE)
+    page.get_by_role("button", name="Unlock").click()
+    expect(page.locator("dialog")).to_contain_text("already has a profile")
+    expect(page.locator(".chatlist")).to_be_visible()

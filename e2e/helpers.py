@@ -139,12 +139,25 @@ def reload_and_unlock(page: Page, stay_unlocked=False):
     expect(page.locator(".chatlist")).to_be_visible()
 
 
+def import_backup(page: Page, path, way="I already use Delta Chat"):
+    """Imports a backup file from the start page."""
+    page.get_by_role("button", name=way).click()
+    page.locator('.way input[type="file"]').set_input_files(path)
+
+
+def submit_new_profile(page: Page, name="Webby"):
+    """Creates a new profile on the test relay from the start page."""
+    page.get_by_role("button", name="Create a new profile").click()
+    page.locator(".field", has_text="Display name").locator("input").fill(name)
+    page.locator("summary", has_text="Advanced").click()
+    page.locator(".field", has_text="Chatmail relay").locator("input").fill(RELAY)
+    page.get_by_role("button", name="Create profile").click()
+
+
 def create_profile(page: Page, phone, name="Webby"):
     """Creates a web profile and connects it to `phone` via the QR code shown after setup."""
     set_passphrase(page)
-    page.locator(".field", has_text="Display name").locator("input").fill(name)
-    page.locator(".field", has_text="Chatmail relay").locator("input").fill(RELAY)
-    page.get_by_role("button", name="Create profile").click()
+    submit_new_profile(page, name)
     expect(page.get_by_role("heading", name="Connect your phone")).to_be_visible()
     phone.secure_join(page.get_by_label("Invite link").input_value())
     wait_event(phone, EventType.SECUREJOIN_JOINER_PROGRESS, lambda e: e.progress == 1000)

@@ -5,7 +5,7 @@ from pathlib import Path
 from deltachat_rpc_client import DeltaChat, EventType
 from playwright.sync_api import expect
 
-from helpers import PNG, RELAY_IP, addr_of, message_action, new_chat, open_chat, open_profile, own_state, set_nickname, set_passphrase, solid_png, transport, wait_event, wait_own_msg, wait_text, web_send
+from helpers import PNG, RELAY_IP, addr_of, import_backup, message_action, new_chat, open_chat, open_profile, own_state, set_nickname, set_passphrase, solid_png, transport, wait_event, wait_own_msg, wait_text, web_send
 
 
 def test_export_restores_in_core(web, dora, rpc, make_account, tmp_path):
@@ -142,7 +142,7 @@ def test_nicknames_sync_between_browsers(web, dora, browser, tmp_path):
 
     other = browser.new_context().new_page()
     set_passphrase(other)
-    other.locator('.import input[type="file"]').set_input_files(str(backup))
+    import_backup(other, str(backup), "I already use Kitepost in another browser")
     expect(other.locator(".status.ok")).to_be_visible()
     other_entry = other.locator(".chatlist li[data-chat] strong", has_text="Dora")
     expect(other_entry).to_have_text("Dora")

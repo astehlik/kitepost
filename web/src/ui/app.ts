@@ -1,11 +1,14 @@
+import { NoRelayReachable, onFirstWorkingRelay, RELAY_CANDIDATES } from '../dc/autorelay';
 import { fileReader, readBackup } from '../dc/backup';
 import { canDeleteForAll, canResend, DcClient, formatDuration, MAX_RELAYS, pinnable, savable } from '../dc/client';
 import { createHandoff, handoffAvailable, handoffState, HandoffTooLarge } from '../dc/handoff';
-import { looksLikeBackupQr, provideBackup, receiveBackup } from '../dc/transfer';
+import { provideBackup, receiveBackup } from '../dc/transfer';
+import { instanceOf, parseTransfer, transferLink, transferRelayHost } from '../dc/transfer-link';
 import { byChatOrder, type Chat, type Message } from '../dc/types';
 import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../i18n';
 import { avatarDataUrl } from '../dc/avatar';
 import { isVcard, parseVcard, type VcardContact } from '../dc/vcard';
+import { ImapClient } from '../net/imap';
 import { Store } from '../store';
 import { importKeypair, publicKeyInfo, qrSvg, type AttachmentData } from '../wasm';
 import { applyTheme, base64ToBlob, blobToBase64, clear, DATE_LOCALES, dateLocale, dialog, flashLabel, formatAgo, formatDateTime, formatTime, getDateLocale, getTheme, setDateLocale, setTheme, THEMES, type DateLocale, type Theme, h, trustedSvg, whileBusy } from './dom';
@@ -18,7 +21,7 @@ import { chatScroll, type ChatScroll } from './chat-scroll';
 import { checkForUpdate } from './update';
 
 // Relative so the client works under any subdirectory, e.g. /app/ -> /bridge.
-let DEFAULT_RELAY = 'nine.testrun.org';
+let DEFAULT_RELAY = '';
 let DEFAULT_BRIDGE = '../bridge';
 let HANDOFF_URL = '../join/';
 const MAX_UPLOAD = 10 * 1024 * 1024;
@@ -73,8 +76,12 @@ function rememberField() {
 
 async function openStore(store: Store) {
   const client = await DcClient.load(store);
-  if (client) startMain(client);
-  else renderAccountSetup(store);
+  if (!client) return renderAccountSetup(store);
+  startMain(client);
+  if (pendingTransfer) {
+    pendingTransfer = undefined;
+    dialog(t('transfer.title'), h('p', {}, t('transfer.hasProfile')), [{ label: t('ok'), primary: true }]);
+  }
 }
 
 function languageSelect(onChange: () => void) {
@@ -123,10 +130,19 @@ function takeLoginFromUrl(): Login | undefined {
 }
 
 let pendingLogin: Login | undefined;
+let pendingTransfer: string | undefined;
+
+function takeTransferFromUrl(): string | undefined {
+  if (!location.hash.includes('transfer=')) return undefined;
+  const code = parseTransfer(location.hash);
+  history.replaceState(null, '', location.pathname + location.search);
+  return code;
+}
 
 export async function boot() {
   applyTheme();
   pendingLogin = takeLoginFromUrl();
+  pendingTransfer = takeTransferFromUrl();
   await loadRuntimeConfig();
   if (!(await Store.exists())) return renderPassphraseSetup();
   const remembered = await Store.unlockRemembered();
@@ -138,7 +154,7 @@ export async function boot() {
 function screen(title: string, rerender: () => void, ...content: Node[]) {
   clear(root());
   root().append(h('main', { class: 'onboarding' },
-    h('div', { class: 'card' }, h('h1', {}, title), ...content,
+    h('div', { class: 'card' }, h('img', { class: 'card-logo', src: './icon.svg', alt: '' }), h('h1', {}, title), ...content,
       h('div', { class: 'card-footer' }, languageSelect(rerender)))));
 }
 
@@ -206,6 +222,7 @@ function renderPassphraseSetup() {
     },
   },
   h('p', {}, t('welcome.text')),
+  pendingTransfer ? h('p', { class: 'notice' }, t('transfer.welcome')) : null,
   passwordManagerUsername(),
   field(t('passphrase.label'), pass, t('passphrase.hint')),
   field(t('passphrase.repeat'), pass2),
@@ -216,124 +233,239 @@ function renderPassphraseSetup() {
   pass.focus();
 }
 
+type Way = 'new' | 'deltaChat' | 'otherBrowser' | 'login';
+const WAYS: Way[] = ['new', 'deltaChat', 'otherBrowser', 'login'];
+
+/** The chosen way lives in the URL, so a reload or the browser's back button keeps the step. */
+function wayFromUrl(): Way | undefined {
+  const m = /^#setup=(\w+)$/.exec(location.hash);
+  return m && (WAYS as string[]).includes(m[1]) ? m[1] as Way : undefined;
+}
+
+function showWayInUrl(way?: Way) {
+  if (wayFromUrl() === way) return;
+  history.pushState(null, '', location.pathname + location.search + (way ? `#setup=${way}` : ''));
+}
+
+const leaveSetupUrl = () => history.replaceState(null, '', location.pathname + location.search);
+
+let setupStore: Store | undefined;
+addEventListener('popstate', () => {
+  if (setupStore && document.querySelector('.onboarding')) renderAccountSetup(setupStore);
+});
+const WAY_ICONS: Record<Way, string> = {
+  new: 'M15 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20M8.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19 8v6M22 11h-6',
+  deltaChat: 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',
+  otherBrowser: 'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 9h18M6 6.5h.01M9 6.5h.01',
+  login: 'M15.5 7.5 19 4M21 2l-9.6 9.6M14 7l3 3M7.5 21a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11z',
+};
+const wayBadge = (way: Way) => h('span', { class: 'way-icon' }, icon(WAY_ICONS[way]));
+const EXPORT_ICON = 'M12 3v12M7 10l5 5 5-5M5 21h14';
+
+/** A large button with an icon and a short explanation, as on the setup page. */
+function actionCard(iconPath: string, title: string, text: string, onclick: () => void) {
+  return h('button', { type: 'button', class: 'way-option', onclick },
+    h('span', { class: 'way-icon' }, icon(iconPath)),
+    h('span', { class: 'way-text' }, h('strong', {}, title), h('small', {}, text)),
+    icon('m9 6 6 6-6 6'));
+}
+
+/** First step: the ways to start, each explained, before anything is asked. */
 function renderAccountSetup(store: Store) {
+  // An invite or transfer link already decides the way.
+  setupStore = store;
+  if (pendingLogin) return renderWay(store, 'login');
+  if (pendingTransfer) return renderWay(store, 'otherBrowser');
+  const chosen = wayFromUrl();
+  if (chosen) return renderWay(store, chosen);
+  const options = WAYS.map(way => actionCard(WAY_ICONS[way], t(`way.${way}`), t(`way.${way}Short`), () => renderWay(store, way)));
+  screen(t('setup.title'), () => renderAccountSetup(store),
+    h('nav', { class: 'ways', 'aria-label': t('way.legend') }, h('p', { class: 'legend' }, t('way.legend')), h('div', { class: 'way-grid' }, ...options)));
+  root().querySelector('.card')!.classList.add('wide');
+  (options[0] as HTMLButtonElement).focus();
+}
+
+function bridgeSettings(...extra: Node[]) {
+  const input = h('input', { type: 'text', value: DEFAULT_BRIDGE, spellcheck: 'false' });
+  const el = h('details', {}, h('summary', {}, t('setup.advanced')), ...extra, field(t('setup.bridge'), input, t('setup.bridgeHint')));
+  return { el, url: () => input.value.trim() || DEFAULT_BRIDGE };
+}
+
+/** Second step: what the chosen way needs. */
+function renderWay(store: Store, way: Way) {
+  const fromInvite = !!pendingLogin;
+  const back = fromInvite ? null : h('button', { type: 'button', class: 'link way-back', onclick: () => { showWayInUrl(); renderAccountSetup(store); } }, t('setup.back'));
+  if (!fromInvite) showWayInUrl(way);
+  const content = way === 'new' || way === 'login' ? profileForm(store, way) : importView(store, way);
+  screen(t(`way.${way}`), () => renderWay(store, way), content);
+  root().querySelector('.card-logo')!.replaceWith(wayBadge(way));
+  if (back) root().querySelector('.card')!.prepend(back);
+  content.querySelector<HTMLElement>('input:not([type=hidden]):not([readonly]), button')?.focus();
+}
+
+/** A new random address on the first candidate relay that answers through the bridge. */
+function createOnAnyRelay<T>(bridgeUrl: string, hosts: readonly string[], use: (host: string) => Promise<T>) {
+  const probe = async (host: string) => { (await ImapClient.connect(bridgeUrl, host, 993, 10_000)).close(); };
+  return onFirstWorkingRelay(hosts, probe, use)
+    .catch(e => { throw e instanceof NoRelayReachable ? new Error(t('setup.noRelay')) : e; });
+}
+
+const finishSetup = async (client: DcClient) => {
+  pendingLogin = undefined;
+  setupStore = undefined;
+  leaveSetupUrl();
+  if (await handoffAvailable(handoffBase(), client.config.addr)) renderPhoneSetup(client);
+  else await renderConnectPhone(client);
+};
+
+function profileForm(store: Store, way: 'new' | 'login') {
   const name = h('input', { type: 'text', maxlength: '100', placeholder: t('setup.yourName') });
-  const relay = h('input', { type: 'text', value: DEFAULT_RELAY, required: true, spellcheck: 'false' });
-  const existing = h('input', { type: 'checkbox' });
-  const addr = h('input', { type: 'text', inputmode: 'email', spellcheck: 'false', placeholder: 'you@example.org', autocomplete: 'username' });
-  const password = h('input', { type: 'password', autocomplete: 'current-password' });
-  const bridge = h('input', { type: 'text', value: DEFAULT_BRIDGE, spellcheck: 'false' });
-  const existingFields = h('div', { hidden: true }, field(t('setup.email'), addr), field(t('setup.password'), password));
-  const relayField = field(t('setup.relay'), relay, t('setup.relayHint'));
-  existing.addEventListener('change', () => {
-    existingFields.hidden = !existing.checked;
-    relayField.hidden = existing.checked;
-  });
+  const addr = h('input', { type: 'text', inputmode: 'email', spellcheck: 'false', placeholder: 'you@example.org', autocomplete: 'username', required: true });
+  const password = h('input', { type: 'password', autocomplete: 'current-password', required: true });
+  const relay = h('input', { type: 'text', value: DEFAULT_RELAY, required: !!DEFAULT_RELAY, spellcheck: 'false', placeholder: DEFAULT_RELAY ? '' : t('setup.relayAutoPlaceholder') });
+  const relayList = h('a', { href: 'https://chatmail.at/relays', target: '_blank', rel: 'noopener noreferrer' }, t('setup.relayList'));
+  const relayField = h('label', { class: 'field' }, h('span', {}, t('setup.relay')), relay,
+    h('small', {}, DEFAULT_RELAY ? t('setup.relayHint') : t('setup.relayHintAuto'), ' ', relayList));
+  const fromInvite = !!pendingLogin;
   if (pendingLogin) {
-    existing.checked = true;
     addr.value = pendingLogin.addr;
     password.value = pendingLogin.password;
-    existingFields.hidden = false;
-    relayField.hidden = true;
-    pendingLogin = undefined;
   }
+  const advanced = bridgeSettings(...(way === 'new' && !DEFAULT_RELAY ? [relayField] : []));
+  const status = h('p', { class: 'hint', hidden: true });
+  const say = (text: string) => { status.textContent = text; status.hidden = false; };
   const err = errorBox();
-  const submit = h('button', { class: 'primary', type: 'submit' }, t('setup.create'));
+  const submit = h('button', { class: 'primary', type: 'submit' }, t(way === 'new' ? 'setup.create' : 'setup.login'));
+  const setup = (params: { addr: string; password: string }) =>
+    DcClient.setup(store, { ...params, displayName: name.value, bridgeUrl: advanced.url() });
+  const createOn = (host: string) => {
+    say(t('setup.creatingOn', { host }));
+    return setup({ addr: `${randomAlnum(9)}@${host}`, password: randomAlnum(22) });
+  };
+  const createAutomatically = () => {
+    say(t('setup.searchingRelay'));
+    return createOnAnyRelay(advanced.url(), RELAY_CANDIDATES, createOn);
+  };
   const form = h('form', {
     onsubmit: async (ev: Event) => {
       ev.preventDefault();
+      err.hidden = true;
       form.classList.add('busy');
       await whileBusy(submit, async () => {
-        const params = existing.checked
-          ? { addr: addr.value, password: password.value }
-          : { addr: `${randomAlnum(9)}@${relay.value.trim().toLowerCase()}`, password: randomAlnum(22) };
-        const client = await DcClient.setup(store, { ...params, displayName: name.value, bridgeUrl: bridge.value.trim() || DEFAULT_BRIDGE });
-        if (await handoffAvailable(handoffBase(), client.config.addr)) renderPhoneSetup(client);
-        else await renderConnectPhone(client);
+        const host = relay.value.trim().toLowerCase();
+        const client = way === 'login' ? await setup({ addr: addr.value, password: password.value })
+          : host ? await createOn(host) : await createAutomatically();
+        await finishSetup(client);
       }).catch(e => showError(err, e));
+      status.hidden = true;
       form.classList.remove('busy');
     },
   },
-  field(t('setup.displayName'), name),
-  relayField,
-  h('div', {}, h('label', { class: 'check' }, existing, t('setup.existing')), h('small', { class: 'hint' }, t('setup.existingHint'))),
-  existingFields,
-  h('details', {}, h('summary', {}, t('setup.advanced')), field(t('setup.bridge'), bridge, t('setup.bridgeHint'))),
+  way === 'new' ? h('p', {}, t('setup.newText')) : fromInvite ? null : h('p', {}, t('setup.existingHint')),
+  ...(way === 'login' ? [field(t('setup.email'), addr), field(t('setup.password'), password), field(t('setup.displayName'), name)]
+    : [field(t('setup.displayName'), name), DEFAULT_RELAY ? relayField : h('p', { class: 'hint' }, t('setup.relayAuto'))]),
+  advanced.el,
+  status,
   err,
   submit);
+  return form;
+}
 
+function importView(store: Store, way: 'deltaChat' | 'otherBrowser') {
+  const advanced = bridgeSettings();
   const backup = h('input', { type: 'file', accept: '.tar,application/x-tar', hidden: true });
   const importStatus = h('p', { class: 'hint', hidden: true });
   const importErr = errorBox();
-  const bridgeUrl = () => bridge.value.trim() || DEFAULT_BRIDGE;
   const say = (text: string) => { importStatus.textContent = text; };
   const importFrom = async (blob: Blob) => {
     const profile = await readBackup(fileReader(blob), blob.size, importKeypair, publicKeyInfo, say);
     say(t('import.signingIn', { addr: profile.addr }));
-    return DcClient.importBackup(store, profile, bridgeUrl());
+    return DcClient.importBackup(store, profile, advanced.url()).catch(e => {
+      throw new Error(t('import.loginFailed', { host: profile.host, error: e instanceof Error ? e.message : String(e) }));
+    });
   };
+  const receiveFrom = async (code: string) => {
+    let client: DcClient | undefined;
+    let received = false;
+    say(t(way === 'deltaChat' ? 'import.connecting' : 'transfer.connecting'));
+    try {
+      await receiveBackup(code, (got, total) => {
+        received = true;
+        say(t('import.receiving', { percent: total ? Math.min(100, Math.round((got / total) * 100)) : 0 }));
+      }, async blob => { client = await importFrom(blob); });
+    } catch (e) {
+      if (received) throw e;
+      console.warn('transfer failed', e);
+      throw new Error(t('transfer.unreachable', { host: transferRelayHost(code) ?? '?' }));
+    }
+    return client;
+  };
+  let view: HTMLElement;
   const busy = async (button: HTMLButtonElement, job: () => Promise<DcClient | undefined>) => {
     importErr.hidden = true;
     importStatus.hidden = false;
-    importBox.classList.add('busy');
+    view.classList.add('busy');
     try {
       const client = await whileBusy(button, job);
-      if (client) startMain(client);
-      else importStatus.hidden = true;
+      if (client) {
+        pendingTransfer = undefined;
+        setupStore = undefined;
+        leaveSetupUrl();
+        startMain(client);
+      } else importStatus.hidden = true;
     } catch (e) {
       importStatus.hidden = true;
       showError(importErr, e);
     } finally {
-      importBox.classList.remove('busy');
+      view.classList.remove('busy');
     }
   };
-  const importButton = h('button', { type: 'button', class: 'primary', onclick: () => backup.click() }, t('import.file'));
+  const importButton = h('button', { type: 'button', class: way === 'deltaChat' ? 'primary' : '', onclick: () => backup.click() }, t('import.file'));
   const scanButton = h('button', {
     type: 'button',
     onclick: () => busy(scanButton, async () => {
-      const qr = await scanQr(t('import.scanTitle'), t('import.scanHint'), looksLikeBackupQr);
-      if (!qr) return undefined;
-      let client: DcClient | undefined;
-      say(t('import.connecting'));
-      await receiveBackup(qr, (got, total) => say(t('import.receiving', { percent: total ? Math.min(100, Math.round((got / total) * 100)) : 0 })), async blob => {
-        client = await importFrom(blob);
-      });
-      return client;
+      const qr = way === 'deltaChat'
+        ? await scanQr(t('import.scanTitle'), t('import.scanHint'), text => !!parseTransfer(text))
+        : await scanQr(t('transfer.scanTitle'), t('transfer.scanHint'), text => !!parseTransfer(text));
+      return qr ? receiveFrom(parseTransfer(qr)!) : undefined;
     }),
-  }, t('import.scan'));
-  const scanNote = h('small', { class: 'hint' }, t('import.scanNote'));
-  const importBox = h('div', { class: 'import' }, importStatus, importErr, h('div', { class: 'row' }, importButton, scanButton), scanNote, backup);
+  }, t(way === 'deltaChat' ? 'import.scan' : 'transfer.scan'));
   backup.addEventListener('change', () => {
     const file = backup.files?.[0];
     backup.value = '';
     if (file) void busy(importButton, () => importFrom(file));
   });
+  const steps = h('ol', { class: 'steps' },
+    h('li', {}, t(`way.${way}Export`)), h('li', {}, t('way.transfer')), h('li', {}, t('way.importHere')));
+  const oneKey = h('p', { class: 'hint' }, t('way.oneKey'));
+  const status = h('div', { class: 'import-status' }, importStatus, importErr);
 
-  // The two ways to an existing profile only differ in where the backup comes from.
-  const restoreWay = (text: string, exportStep: string) => {
-    const steps = h('ol', { class: 'steps' },
-      h('li', {}, exportStep), h('li', {}, t('way.transfer')), h('li', {}, t('way.importHere')));
-    return h('div', { class: 'way', hidden: true }, h('p', {}, text), steps, h('p', { class: 'hint' }, t('way.oneKey')));
-  };
-  const ways = {
-    new: h('div', { class: 'way' }, form),
-    deltaChat: restoreWay(t('way.deltaChatText'), t('way.deltaChatExport')),
-    otherBrowser: restoreWay(t('way.otherBrowserText'), t('way.otherBrowserExport')),
-  };
-  ways.deltaChat.append(importBox);
-  const choice = h('fieldset', { class: 'ways' }, h('legend', {}, t('way.legend')),
-    ...(['new', 'deltaChat', 'otherBrowser'] as const).map(key => h('label', {},
-      h('input', { type: 'radio', name: 'way', value: key, checked: key === 'new', onchange: () => show(key) }),
-      t(`way.${key}`))));
-  const show = (key: keyof typeof ways) => {
-    for (const [k, el] of Object.entries(ways)) el.hidden = k !== key;
-    if (key !== 'new') ways[key].append(importBox);
-    scanButton.hidden = scanNote.hidden = key !== 'deltaChat';
-  };
-  // An invite link brings a new address, so there is nothing to choose.
-  const fromInvite = existing.checked;
-  screen(t('setup.title'), () => renderAccountSetup(store), ...(fromInvite ? [form] : [choice, ...Object.values(ways)]));
-  name.focus();
+  if (way === 'deltaChat') {
+    return view = h('div', { class: 'way' }, h('p', {}, t('way.deltaChatText')), steps, oneKey,
+      h('div', { class: 'import' }, status, h('div', { class: 'row' }, importButton, scanButton),
+        h('small', { class: 'hint' }, t('import.scanNote')), backup), advanced.el);
+  }
+
+  const code = h('input', { type: 'text', spellcheck: 'false', autocomplete: 'off', placeholder: 'https://…/#transfer=…' });
+  const takeButton = h('button', { type: 'button', class: 'primary' }, t('transfer.take'));
+  const take = () => busy(takeButton, async () => {
+    const parsed = parseTransfer(code.value);
+    if (!parsed) throw new Error(t('transfer.invalid'));
+    return receiveFrom(parsed);
+  });
+  takeButton.addEventListener('click', () => void take());
+  code.addEventListener('keydown', ev => { if (ev.key === 'Enter') void take(); });
+  view = h('div', { class: 'way' }, h('p', {}, t('way.otherBrowserText')),
+    h('div', { class: 'import' }, field(t('transfer.pasteLabel'), code), status, h('div', { class: 'row' }, takeButton, scanButton)),
+    oneKey,
+    h('details', { class: 'fallback' }, h('summary', {}, t('transfer.orFile')), steps, h('div', { class: 'row' }, importButton), backup),
+    advanced.el);
+  if (pendingTransfer) {
+    code.value = pendingTransfer;
+    pendingTransfer = undefined;
+    setTimeout(() => void take());
+  }
+  return view;
 }
 
 async function renderConnectPhone(client: DcClient) {
@@ -463,6 +595,84 @@ function renderBackupReminder(client: DcClient) {
     h('button', { class: 'primary', onclick: () => exportDialog(client, () => startMain(client)) }, t('profile.export')),
     h('p', {}, h('button', { type: 'button', class: 'link', onclick: () => startMain(client) }, t('backup.later'))));
   render();
+}
+
+const TRANSFER_BASE = 'kitepost.transferBase';
+
+/** Offers the profile to another Kitepost, or a patched Delta Chat, through the relay's iroh relay. */
+function transferDialog(client: DcClient) {
+  const stop = new AbortController();
+  const own = new URL('./', location.href).href;
+  const base = h('input', { type: 'text', inputmode: 'url', spellcheck: 'false', value: localStorage.getItem(TRANSFER_BASE) ?? own });
+  const qr = h('div', { class: 'qr' });
+  const link = h('input', { type: 'text', readonly: true, 'aria-label': t('transfer.link'), onfocus: (e: Event) => (e.target as HTMLInputElement).select() });
+  const foreign = h('p', { class: 'warning callout', hidden: true }, t('transfer.foreign'));
+  const badBase = h('p', { class: 'error', hidden: true }, t('transfer.badBase'));
+  let code = '';
+  const copy = (label: string, text: () => string): HTMLButtonElement => {
+    const button: HTMLButtonElement = h('button', {
+      type: 'button', onclick: () => navigator.clipboard.writeText(text()).then(() => flashLabel(button, t('invite.copied')), () => {}),
+    }, label);
+    return button;
+  };
+  const copyLink = copy(t('transfer.copyLink'), () => link.value);
+  const codeBox = h('div', { class: 'transfer-code', hidden: true }, qr, link,
+    h('div', { class: 'row' }, copyLink, copy(t('transfer.copyCode'), () => code)),
+    field(t('transfer.instance'), base, t('transfer.instanceHint')), foreign, badBase);
+  const update = () => {
+    let url: string;
+    try {
+      url = transferLink(base.value.trim(), code);
+    } catch {
+      badBase.hidden = false;
+      qr.hidden = link.hidden = copyLink.hidden = foreign.hidden = true;
+      return;
+    }
+    badBase.hidden = true;
+    qr.hidden = link.hidden = copyLink.hidden = false;
+    qr.replaceChildren(trustedSvg(qrSvg(url)));
+    link.value = url;
+    const isOwn = instanceOf(url) === instanceOf(own);
+    foreign.hidden = isOwn;
+    if (isOwn) localStorage.removeItem(TRANSFER_BASE);
+    else localStorage.setItem(TRANSFER_BASE, base.value.trim());
+  };
+  base.addEventListener('input', () => { if (code) update(); });
+  const status = h('p', { class: 'hint' }, t('phone.preparing'));
+  const start = async () => {
+    status.className = 'hint';
+    status.textContent = t('phone.preparing');
+    try {
+      const relayUrl = await client.irohRelay().catch(() => undefined);
+      if (!relayUrl) {
+        status.textContent = t('transfer.unsupported');
+        return;
+      }
+      const { blob } = await client.exportBackup();
+      await provideBackup(relayUrl, blob, c => {
+        code = c;
+        codeBox.hidden = false;
+        update();
+        status.textContent = t('transfer.waiting');
+      }, (sent, total) => { status.textContent = t('phone.sending', { percent: Math.round((sent / total) * 100) }); }, stop.signal);
+      if (stop.signal.aborted) return;
+      void client.markSecured();
+      codeBox.hidden = true;
+      status.className = 'ok';
+      status.textContent = t('transfer.done');
+    } catch (e) {
+      if (stop.signal.aborted) return;
+      console.warn('transfer failed', e);
+      codeBox.hidden = true;
+      status.className = 'error';
+      status.textContent = t('transfer.failed');
+      status.after(h('button', { type: 'button', onclick: (ev: Event) => { (ev.currentTarget as Element).remove(); void start(); } }, t('phone.newCode')));
+    }
+  };
+  const dlg = dialog(t('transfer.title'), h('div', { class: 'invite transfer' }, h('p', {}, t('transfer.text')), codeBox, status),
+    [{ label: t('close'), primary: true }]);
+  dlg.addEventListener('close', () => stop.abort());
+  void start();
 }
 
 function phoneDialog(client: DcClient) {
@@ -1682,11 +1892,11 @@ function editRelayDialog(client: DcClient, addr: string) {
 
 /** Like the setup: a new random address on a chatmail relay, or the login of an existing address. */
 function addRelayDialog(client: DcClient) {
-  const relay = h('input', { type: 'text', spellcheck: 'false', placeholder: DEFAULT_RELAY });
+  const relay = h('input', { type: 'text', spellcheck: 'false', placeholder: DEFAULT_RELAY || t('setup.relayAutoPlaceholder') });
   const existing = h('input', { type: 'checkbox' });
   const addr = h('input', { type: 'text', inputmode: 'email', spellcheck: 'false', placeholder: 'you@example.org', autocomplete: 'off' });
   const password = h('input', { type: 'password', autocomplete: 'new-password' });
-  const relayField = field(t('setup.relay'), relay, t('setup.relayHint'));
+  const relayField = field(t('setup.relay'), relay, DEFAULT_RELAY ? t('setup.relayHint') : t('setup.relayHintAuto'));
   const existingFields = h('div', { class: 'existing', hidden: true }, field(t('setup.email'), addr), field(t('setup.password'), password));
   existing.addEventListener('change', () => {
     existingFields.hidden = !existing.checked;
@@ -1698,10 +1908,17 @@ function addRelayDialog(client: DcClient) {
     {
       label: t('relays.add'), primary: true, onClick: () => existing.checked
         ? client.addRelay(addr.value, password.value)
-        : client.addRelay(`${randomAlnum(9)}@${relay.value.trim().toLowerCase() || DEFAULT_RELAY}`, randomAlnum(22)),
+        : addNewRelay(client, relay.value.trim().toLowerCase() || DEFAULT_RELAY),
     },
   ]);
   relay.focus();
+}
+
+function addNewRelay(client: DcClient, host: string) {
+  const add = (h: string) => client.addRelay(`${randomAlnum(9)}@${h}`, randomAlnum(22));
+  if (host) return add(host);
+  const used = new Set(client.selfAddrs().map(a => a.split('@')[1]));
+  return createOnAnyRelay(client.config.bridgeUrl, RELAY_CANDIDATES.filter(c => !used.has(c)), add);
 }
 
 function joinDialog(client: DcClient, open: (id: string) => void) {
@@ -2212,10 +2429,11 @@ function settingsView(client: DcClient, rebuild: () => void, close: () => void):
         permission,
         h('div', { class: 'row' }, h('button', { onclick: () => blockedDialog(client) }, t('contact.blockedTitle')))),
       section(t('settings.devices'),
-        client.config.secured ? null : h('p', { class: 'warning' }, t('backup.unsecured')),
-        h('div', { class: 'row' },
-          canHandoff ? h('button', { onclick: () => phoneDialog(client) }, t('profile.phone')) : null,
-          h('button', { onclick: () => exportDialog(client) }, t('profile.export')))),
+        client.config.secured ? null : h('p', { class: 'warning callout' }, t('backup.unsecured')),
+        h('div', { class: 'way-grid' },
+          canHandoff ? actionCard(WAY_ICONS.deltaChat, t('profile.phone'), t('devices.phoneText'), () => phoneDialog(client)) : null,
+          actionCard(WAY_ICONS.otherBrowser, t('transfer.button'), t('devices.transferText'), () => transferDialog(client)),
+          actionCard(EXPORT_ICON, t('profile.export'), t('devices.exportText'), () => exportDialog(client)))),
       section(t('settings.browser'),
         remember.el,
         h('div', { class: 'row' },

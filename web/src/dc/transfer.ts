@@ -13,10 +13,6 @@ function load(): Promise<TransferModule> {
   return mod;
 }
 
-export function looksLikeBackupQr(text: string): boolean {
-  return /^\s*DCBACKUP\d+:/i.test(text);
-}
-
 /**
  * Downloads the backup offered by the QR code and passes it to `importBackup`. The other
  * device only reports success if the import succeeded.

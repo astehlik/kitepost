@@ -11,7 +11,7 @@ from deltachat_rpc_client import EventType
 from deltachat_rpc_client.const import MessageState
 from playwright.sync_api import expect
 
-from helpers import open_chat_info, EVENT_TIMEOUT, PNG, addr_of, mailbox_size, message_action, open_chat, open_profile, own_addr, own_state, set_nickname, set_passphrase, solid_png, wait_event, wait_own_msg, wait_text, web_send
+from helpers import open_chat_info, EVENT_TIMEOUT, PNG, addr_of, import_backup, mailbox_size, message_action, open_chat, open_profile, own_addr, own_state, set_nickname, set_passphrase, solid_png, wait_event, wait_own_msg, wait_text, web_send
 
 
 @pytest.fixture
@@ -58,7 +58,7 @@ def imported(page, make_account, tmp_path):
     phone.start_io()
 
     set_passphrase(page)
-    page.locator('.import input[type="file"]').set_input_files(str(next(backup_dir.glob("*.tar"))))
+    import_backup(page, str(next(backup_dir.glob("*.tar"))))
     expect(page.locator(".status.ok")).to_be_visible()
     return SimpleNamespace(page=page, phone=phone, bob=bob, phone_bob=phone_bob, bob_chat=bob_chat,
                            phone_saved=phone_saved, bob_group=bob_group, reply=reply)
@@ -438,7 +438,7 @@ def test_pins_from_before_kitepost_knew_them_are_repaired(page, make_account, tm
             tar.add(f, arcname=str(f.relative_to(tmp_path / "old")), recursive=False)
 
     set_passphrase(page)
-    page.locator('.import input[type="file"]').set_input_files(str(old))
+    import_backup(page, str(old))
     expect(page.locator(".status.ok")).to_be_visible()
     page.locator(".chatlist li[data-chat]", has_text="Bob").click()
     expect(page.locator(".msg.in", has_text="pin me later").get_by_role("img", name="Pinned")).to_be_visible()
@@ -458,7 +458,7 @@ def test_nicknames_are_imported(page, make_account, tmp_path):
     phone.start_io()
 
     set_passphrase(page)
-    page.locator('.import input[type="file"]').set_input_files(str(next(tmp_path.glob("*.tar"))))
+    import_backup(page, str(next(tmp_path.glob("*.tar"))))
     expect(page.locator(".status.ok")).to_be_visible()
     open_chat(page, "Bobby")
     bob.get_contact_by_addr(addr_of(phone)).create_chat().send_text("hello after the import")

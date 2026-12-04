@@ -29,6 +29,12 @@ sees ciphertext.
   they only transfer on the local network, which browsers cannot reach, see
   `docs/upstream/0003-backup-transfer-relay.patch`. The code is only offered when the relay
   announces an iroh relay.
+- **Another browser:** Settings → "Transfer to another device" offers the profile through the
+  relay's iroh relay, like *Add as second device*. The link opens Kitepost with the code in the
+  fragment; the address in it can point to another Kitepost instance, whose CSP must allow the
+  iroh relay and whose bridge must reach the profile's relay. The other browser can also paste the
+  code under "I already use Kitepost in another browser". Both browsers stay open until the
+  transfer is complete.
 - **Moving the profile to a phone:** Profile → "Export backup" writes a backup that Delta Chat
   imports with "Restore from backup". Its database starts from `web/src/dc/backup-schema.sql`, a
   fresh profile of the pinned Delta Chat core; core migrates it on import. After updating
@@ -209,9 +215,9 @@ number for `e2e/run-local.sh`.
 Each test aborts after 90 seconds. Failed tests leave a Playwright trace (`playwright show-trace`)
 and a screenshot in `work/test-results`; CI uploads them as the `e2e-results` artifact.
 
-`e2e/test_transfer.py` needs a
+The tests with Delta Chat core in `e2e/test_transfer.py` need a
 `deltachat-rpc-server` built with the core patch from `docs/upstream` in `DC_RPC_SERVER`; the test
-relay advertises a plain-HTTP iroh relay on `127.0.0.1:3340` for it.
+relay advertises a plain-HTTP iroh relay on `127.0.0.1:3340` for them.
 
 To try the built client by hand, `scripts/dev-local.sh` serves `web/dist` on
 `http://127.0.0.1:8080` with the test relay as the default relay and the invite service for the

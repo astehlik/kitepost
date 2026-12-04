@@ -23,8 +23,8 @@ export class ImapClient {
 
   private constructor(private sock: TlsSocket) {}
 
-  static async connect(bridgeUrl: string, host: string, port = 993): Promise<ImapClient> {
-    const client = new ImapClient(await TlsSocket.connect(bridgeUrl, host, port));
+  static async connect(bridgeUrl: string, host: string, port = 993, timeoutMs?: number): Promise<ImapClient> {
+    const client = new ImapClient(await TlsSocket.connect(bridgeUrl, host, port, timeoutMs));
     const greeting = await client.readResponse();
     if (!/^\* (OK|PREAUTH)/i.test(greeting.line)) {
       client.close();

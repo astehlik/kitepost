@@ -26,7 +26,7 @@ RUN pnpm run build
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine
 ENV BRIDGE_URL=../bridge \
-    DEFAULT_RELAY=nine.testrun.org \
+    DEFAULT_RELAY= \
     HANDOFF_URL=../join/ \
     CONNECT_SRC=""
 COPY docker/app/default.conf.template /etc/nginx/templates/default.conf.template

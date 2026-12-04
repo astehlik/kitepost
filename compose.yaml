@@ -23,7 +23,7 @@ services:
     build: { context: ., dockerfile: docker/app/Dockerfile }
     environment:
       BRIDGE_URL: ${BRIDGE_URL:-../bridge}
-      DEFAULT_RELAY: ${DEFAULT_RELAY:-nine.testrun.org}
+      DEFAULT_RELAY: ${DEFAULT_RELAY:-}
       HANDOFF_URL: ${HANDOFF_URL:-../join/}
       CONNECT_SRC: ${CONNECT_SRC:-}
     tmpfs: ["/tmp", "/etc/nginx/conf.d:uid=101,gid=101,mode=0755"]

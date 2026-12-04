@@ -4,7 +4,7 @@ import time
 from deltachat_rpc_client import DeltaChat, EventType
 from playwright.sync_api import expect
 
-from helpers import EVENT_TIMEOUT, RELAY, URL, addr_of, close_view, new_chat, open_profile, mailbox_size, open_chat, relay_exec, reload_and_unlock, set_passphrase, transport, wait_event, wait_text, web_send
+from helpers import EVENT_TIMEOUT, RELAY, URL, addr_of, close_view, import_backup, new_chat, open_profile, mailbox_size, open_chat, relay_exec, reload_and_unlock, set_passphrase, transport, wait_event, wait_text, web_send
 
 
 def add_relay(acc):
@@ -51,7 +51,7 @@ def test_relays_from_the_backup(page, make_account, rpc, tmp_path):
     only_on_second_relay(bob, phone, first, second, "only on the second relay")
 
     set_passphrase(page)
-    page.locator('.import input[type="file"]').set_input_files(str(next(tmp_path.glob("*.tar"))))
+    import_backup(page, str(next(tmp_path.glob("*.tar"))))
     expect(page.locator(".status.ok")).to_be_visible()
     open_chat(page, "Bob")
     expect(page.locator(".msg.in", has_text="only on the second relay")).to_be_visible()
@@ -80,7 +80,7 @@ def test_relays_from_the_phone(page, make_account, tmp_path):
     phone.export_backup(str(tmp_path), "")
     phone.start_io()
     set_passphrase(page)
-    page.locator('.import input[type="file"]').set_input_files(str(next(tmp_path.glob("*.tar"))))
+    import_backup(page, str(next(tmp_path.glob("*.tar"))))
     expect(page.locator(".status.ok")).to_be_visible()
 
     second = add_relay(phone)
@@ -112,7 +112,7 @@ def test_sending_relay_removed_on_the_phone(page, make_account, tmp_path):
     phone.export_backup(str(tmp_path), "")
     phone.start_io()
     set_passphrase(page)
-    page.locator('.import input[type="file"]').set_input_files(str(next(tmp_path.glob("*.tar"))))
+    import_backup(page, str(next(tmp_path.glob("*.tar"))))
     expect(page.locator(".status.ok")).to_be_visible()
 
     phone.delete_transport(first)
@@ -135,7 +135,7 @@ def imported_with_two_relays(page, make_account, tmp_path, second_relay=True):
     phone.export_backup(str(tmp_path), "")
     phone.start_io()
     set_passphrase(page)
-    page.locator('.import input[type="file"]').set_input_files(str(next(tmp_path.glob("*.tar"))))
+    import_backup(page, str(next(tmp_path.glob("*.tar"))))
     expect(page.locator(".status.ok")).to_be_visible()
     return phone, bob, first, second
 

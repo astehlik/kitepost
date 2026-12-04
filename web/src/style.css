@@ -318,19 +318,45 @@ button[aria-busy="true"]::after { content: ''; display: inline-block; width: .85
   .msg { max-width: 88%; }
 }
 .card .import { margin-top: 1rem; }
+.card .import > .field { margin-bottom: .9rem; }
 .card .import .hint, .card .way .hint, .card form .hint { color: var(--muted); font-size: .85rem; }
-.ways { border: none; padding: 0; margin: 0 0 1.2rem; display: grid; gap: .4rem; }
-.ways legend { font-weight: 600; margin-bottom: .5rem; padding: 0; }
-.ways label { display: flex; align-items: center; gap: .6rem; padding: .6rem .8rem; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
-.ways input { width: auto; flex: none; margin: 0; }
-.ways label:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
-.way .steps { padding-left: 1.3rem; }
-.way .steps li { margin-bottom: .35rem; }
+.ways { display: grid; gap: .5rem; }
+.ways .legend { font-weight: 600; margin: 0 0 .3rem; }
+.way-option { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .8rem; text-align: start; padding: .75rem .9rem; border: 1px solid var(--border); border-radius: 10px; background: none; color: inherit; font: inherit; cursor: pointer; white-space: normal; }
+.way-option:hover, .way-option:focus-visible { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.way-text { display: grid; gap: .2rem; }
+.way-grid { display: grid; gap: .5rem; }
+.card.wide { width: min(780px, 100%); }
+@media (min-width: 700px) {
+  .card.wide { padding: 2rem; }
+  .wide .way-grid { grid-template-columns: 1fr 1fr; gap: 1.1rem; margin-top: .4rem; }
+  .wide .way-grid .way-option { grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; align-items: start; gap: 1rem; padding: 1.3rem 1.4rem; border-radius: 14px; }
+  .wide .way-grid .way-icon { grid-area: 1 / 1; width: 52px; height: 52px; }
+  .wide .way-grid .way-icon svg { width: 26px; height: 26px; }
+  .wide .way-grid .way-option > svg { grid-area: 1 / 2; align-self: center; }
+  .wide .way-grid .way-text { grid-area: 2 / 1 / 3 / -1; gap: .35rem; }
+  .wide .way-grid .way-option strong { font-size: 1.05rem; }
+}
+.way-option small { color: var(--muted); font-size: .85rem; line-height: 1.35; }
+.way-option > svg { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
+.way-option:hover > svg, .way-option:focus-visible > svg { stroke: var(--accent); transform: translateX(2px); }
+.way-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.way-icon svg { width: 22px; height: 22px; fill: none; stroke: var(--accent); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.card > .way-icon { width: 56px; height: 56px; margin-bottom: .8rem; }
+.card > .way-icon svg { width: 28px; height: 28px; }
+.card-logo { display: block; width: 48px; height: 48px; margin-bottom: .8rem; }
+.way-back { display: block; margin-bottom: .6rem; font-size: .9rem; color: var(--muted); }
+.way-back::before { content: '← ' / ''; }
+.card details .field { margin-top: .6rem; }
+.way .steps { list-style: none; padding: 0; counter-reset: step; display: grid; gap: .6rem; }
+.way .steps li { counter-increment: step; display: grid; grid-template-columns: 1.6rem 1fr; gap: .6rem; align-items: start; }
+.way .steps li::before { content: counter(step); display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--accent); color: var(--accent-text); font-size: .8rem; font-weight: 600; }
 .card .import .row { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: .5rem; }
 .scanner .viewfinder { background: #000; border-radius: 10px; overflow: hidden; aspect-ratio: 1; max-width: 320px; margin: 0 auto .75rem; }
 .scanner video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .scanner input { width: 100%; }
 .warning { color: var(--danger); font-weight: 600; }
+.warning.callout { font-weight: 500; padding: .7rem .9rem; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent); background: color-mix(in srgb, var(--danger) 8%, transparent); }
 .remember .hint { display: block; margin: .2rem 0 0 1.6rem; color: var(--muted); font-size: .8rem; }
 .grow { position: relative; }
 .msg { position: relative; }
@@ -406,3 +432,8 @@ button.emoji.more { font-size: 1.1rem; color: var(--muted); }
 .emoji-suggest li.active { background: var(--bg); color: var(--text); }
 /* Hidden from view and screen readers, but still visible to password managers. */
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.notice { padding: .6rem .8rem; border-radius: 10px; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.transfer-code:not([hidden]) { display: grid; gap: .6rem; }
+.transfer-code .qr { margin-bottom: 0; }
+.card details.fallback { margin: 1rem 0; }
+.card details.fallback .steps { margin-top: .8rem; }

@@ -7,7 +7,7 @@ import pytest
 from deltachat_rpc_client import DeltaChat
 from playwright.sync_api import expect
 
-from helpers import ADMIN_TOKEN, INVITE, INVITE_APP_URL, RELAY, URL, own_addr, relay_exec, set_passphrase, transport
+from helpers import ADMIN_TOKEN, INVITE, INVITE_APP_URL, RELAY, URL, own_addr, relay_exec, set_passphrase, submit_new_profile, transport
 
 pytestmark = pytest.mark.local_relay
 
@@ -49,8 +49,7 @@ def redeem(page, link):
 @pytest.mark.exclusive
 def test_open_registration_is_closed(page, registration_closed):
     set_passphrase(page)
-    page.locator(".field", has_text="Chatmail relay").locator("input").fill(RELAY)
-    page.get_by_role("button", name="Create profile").click()
+    submit_new_profile(page)
     expect(page.locator("form .error")).to_contain_text("failed")
 
 
@@ -119,8 +118,8 @@ def test_web_client_logs_in_from_invite(admin, context):
     set_passphrase(web, web_link)
     expect(web.locator(".field", has_text="E-mail address").locator("input")).to_have_value(addr)
     expect(web.locator(".field", has_text="Chatmail relay")).to_be_hidden()
-    expect(web.get_by_role("radio")).to_have_count(0)
-    web.get_by_role("button", name="Create profile").click()
+    expect(web.get_by_role("button", name="Back", exact=True)).to_have_count(0)
+    web.get_by_role("button", name="Log in").click()
     expect(web.get_by_role("heading", name="Use it on your phone too")).to_be_visible()
     expect(web.locator(".phone-setup svg")).to_be_visible()
     web.get_by_role("button", name="Continue").click()
@@ -194,7 +193,7 @@ def test_second_key_on_the_same_address_is_reported(admin, context, rpc):
     web_link = friend.get_by_role("link", name="Continue in the browser").get_attribute("href")
     web = context.new_page()
     set_passphrase(web, URL + web_link.removeprefix(INVITE_APP_URL))
-    web.get_by_role("button", name="Create profile").click()
+    web.get_by_role("button", name="Log in").click()
     web.get_by_role("button", name="Continue").click()
     expect(web.locator(".status.ok")).to_be_visible()
     warning = web.locator(".key-warning")
