@@ -16,6 +16,7 @@ import { emojiPicker, popover } from './emoji';
 import { scanQr } from './scanner';
 import { sendErrorKind } from './send-error';
 import { mountChatPane, type ChatPaneApi } from './chat/ChatPane';
+import { mountSidebar } from './sidebar/Sidebar';
 import type { ChatHost, MsgAction } from './chat/host';
 import { ICONS } from './icons';
 import { checkForUpdate } from './update';
@@ -704,11 +705,6 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
   // Like core's send_edit_request(): own text messages only.
   const canEdit = (chat: Chat, m: Message) => m.from === 'self' && !m.info && !!m.text && m.id.includes('@') && !chat.left;
 
-  const status = h('span', { class: 'status' });
-  const chatList = h('ul', { class: 'chatlist' });
-  let showArchived = false;
-  listenForChatMenu();
-  listenForChatOpen();
   const pane = h('section', { class: 'pane' });
   const droppable = (ev: DragEvent) => {
     const chat = current ? client.chats.get(current) : undefined;
@@ -726,94 +722,30 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
     ev.preventDefault();
     chatPane?.attach([...ev.dataTransfer?.files ?? []]);
   });
-  const me = h('div', { class: 'me' });
-  const keyWarning = h('div', { class: 'key-warning', role: 'alert', hidden: true });
-  const notifyBar = h('div', { class: 'notify-bar', hidden: true });
-  const edit = h('button', {
-    class: 'icon-button', title: t('nav.settings'), 'aria-label': t('nav.settings'),
-    onclick: () => { view = 'settings'; current = undefined; renderAll(); },
-  });
-  edit.append(icon(ICONS.settings));
-  const sidebar = h('aside', { class: 'sidebar' },
-    h('header', { class: 'profile' }, me, status, edit),
-    keyWarning,
-    notifyBar,
-    h('nav', { class: 'nav-actions' },
-      action(ICONS.qr, t('nav.myInvite'), busyClick(() => showInvite(client))),
-      action(ICONS.newChat, t('nav.newChat'), () => { view = 'newChat'; current = undefined; renderAll(); })),
-    chatList);
-
-  function renderNotifyBar() {
-    notifyBar.hidden = notificationState() !== 'default' || notifyLater();
-    notifyBar.replaceChildren(...notifyBar.hidden ? [] : [
-      h('p', {}, t('notify.ask')),
-      h('div', { class: 'row' },
-        h('button', { class: 'primary', onclick: busyClick(askNotifications) }, t('notify.enable')),
-        h('button', { onclick: () => { setNotifyLater(); renderNotifyBar(); } }, t('notify.later')))]);
-  }
-
-  window.addEventListener('notify-permission', renderNotifyBar, { signal });
-
-  function renderProfile() {
-    renderNotifyBar();
-    keyWarning.hidden = !client.foreignKeyWarning;
-    keyWarning.replaceChildren(...keyWarning.hidden ? [] : [
-      h('p', {}, `${t('key.warning')} ${t(canHandoff ? 'key.replacePhone' : 'key.replaceBackup')}`),
-      h('div', { class: 'row' },
-        canHandoff
-          ? h('button', { class: 'primary', onclick: () => phoneDialog(client) }, t('profile.phone'))
-          : h('button', { class: 'primary', onclick: () => exportDialog(client) }, t('profile.export')),
-        h('button', { onclick: busyClick(() => client.hideForeignKeyWarning()) }, t('key.hide')))]);
-    const unsecured = !client.config.secured;
-    edit.classList.toggle('attention', unsecured);
-    const label = unsecured ? `${t('nav.settings')} – ${t('backup.attention')}` : t('nav.settings');
-    edit.title = label;
-    edit.setAttribute('aria-label', label);
-    const name = client.config.displayName || t('me');
-    me.replaceChildren(avatar(name, client.config.addr, undefined, client.config.avatar),
-      h('span', { class: 'who' }, h('strong', {}, name)));
-  }
+  const sidebarEl = h('aside', { class: 'sidebar' });
   clear(root());
-  root().append(h('div', { class: 'layout' }, sidebar, pane));
-
-  function renderStatus() {
-    status.textContent = t(client.status === 'connected' ? 'status.online' : client.status === 'connecting' ? 'status.connecting' : 'status.offline');
-    status.title = client.status;
-    status.className = `status ${client.status === 'connected' ? 'ok' : ''}`;
-  }
-
-  function renderList() {
-    clear(chatList);
-    const chats = client.sortedChats();
-    const archived = chats.filter(c => c.visibility === 'archived');
-    if (!archived.length) showArchived = false;
-    const unread = chats.reduce((n, c) => n + c.unread, 0);
-    if (showArchived) {
-      chatList.append(h('li', { class: 'archive-link', title: t('list.back'), onclick: () => { showArchived = false; renderList(); } },
-        icon(ICONS.back), h('strong', {}, t('list.archived'))));
-    }
-    for (const chat of showArchived ? archived : chats.filter(c => c.visibility !== 'archived')) {
-      const msgs = client.messages.get(chat.id) ?? [];
-      const last = msgs[msgs.length - 1];
-      chatList.append(h('li', { class: chat.id === current ? 'active' : '', 'data-chat': chat.id, onclick: () => open(chat.id) },
-        chatAvatar(client, chat),
-        h('div', { class: 'item' },
-          h('div', { class: 'row' },
-            h('strong', {}, client.chatTitle(chat) || '…'),
-            chat.visibility === 'pinned' ? metaMark(ICONS.pin, 'mark.pinnedChat') : null,
-            chat.unread ? h('span', { class: 'badge' }, String(chat.unread)) : null),
-          h('small', {}, chat.isRequest ? t('list.request') : last ? `${last.from === 'self' && !last.info ? t('list.mePrefix') : ''}${last.text || attachmentSummary(last.attachments[0])}` : chat.type === 'self' ? t('chat.savedSubtitle') : ''))));
-    }
-    if (!showArchived && archived.length) {
-      const archivedUnread = archived.reduce((n, c) => n + c.unread, 0);
-      chatList.append(h('li', { class: 'archive-link', onclick: () => { showArchived = true; renderList(); } },
-        icon(ICONS.archive), h('strong', {}, t('list.archived')),
-        h('span', { class: 'count' }, String(archived.length)),
-        archivedUnread ? h('span', { class: 'badge' }, String(archivedUnread)) : null));
-    }
-    if (!chatList.children.length) chatList.append(h('li', { class: 'empty' }, t('list.empty')));
-    document.title = unread ? `(${unread}) Kitepost` : 'Kitepost';
-  }
+  root().append(h('div', { class: 'layout' }, sidebarEl, pane));
+  const sidebar = mountSidebar(sidebarEl, {
+    client,
+    current: () => current,
+    canHandoff: () => canHandoff,
+    notifyAsk: () => notificationState() === 'default' && !notifyLater(),
+    open: chatId => open(chatId),
+    openSettings: () => { view = 'settings'; current = undefined; renderAll(); },
+    newChat: () => { view = 'newChat'; current = undefined; renderAll(); },
+    showInvite: () => showInvite(client),
+    askNotifications,
+    notifyLater: setNotifyLater,
+    phoneDialog: () => phoneDialog(client),
+    exportDialog: () => exportDialog(client),
+    selfAvatar: name => avatar(name, client.config.addr, undefined, client.config.avatar),
+    chatAvatar: chat => chatAvatar(client, chat),
+    attachmentSummary,
+    listenForChatMenu: list => listenForChatMenu(list),
+    errorDialog,
+  });
+  window.addEventListener('notify-permission', () => sidebar.refresh(), { signal });
+  signal.addEventListener('abort', () => sidebar.unmount());
 
 
   const authorName = (from: string) => from === 'self' ? t('me') : client.contactName(from);
@@ -955,7 +887,7 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
   }
 
   /** Pin and archive like Delta Chat's chatlist menu: right click, or a long press on touch screens. */
-  function listenForChatMenu() {
+  function listenForChatMenu(chatList: HTMLElement) {
     listenForItemMenu(chatList, 'li[data-chat]', (li, at) => {
       const chat = client.chats.get(li.dataset.chat!);
       if (!chat) return;
@@ -967,17 +899,6 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
     });
   }
 
-  /** Browsers fire no click when renderList() replaced the pressed row before the release, e.g. for a new message. */
-  function listenForChatOpen() {
-    const rowOf = (target: EventTarget | null) => (target as Element | null)?.closest<HTMLElement>('li[data-chat]');
-    let pressed: HTMLElement | undefined;
-    chatList.addEventListener('pointerdown', ev => { pressed = ev.button === 0 ? rowOf(ev.target) ?? undefined : undefined; });
-    chatList.addEventListener('pointerup', ev => {
-      const chat = rowOf(ev.target)?.dataset.chat;
-      if (chat && pressed && !pressed.isConnected && chat === pressed.dataset.chat) open(chat);
-      pressed = undefined;
-    });
-  }
 
 
 
@@ -1137,10 +1058,8 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
 
   function renderAll() {
     root().querySelector('.layout')?.classList.toggle('chat-open', !!current || !!view);
-    renderProfile();
-    renderList();
+    sidebar.refresh();
     renderPane();
-    renderStatus();
   }
 
   let connected = false;
@@ -1149,14 +1068,13 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
     if (what === 'status') {
       if (client.status === 'connected' && !connected) void checkForUpdate();
       connected = client.status === 'connected';
-      return renderStatus();
+      return sidebar.refresh();
     }
-    renderList();
-    if (what === 'config') renderProfile();
+    sidebar.refresh();
     if (what === 'chats' || what === 'contacts' || what === `messages:${current}` || what === 'config') renderPane();
   }, { signal });
   // "Last seen" and the green dot age without any event.
-  const tick = setInterval(() => { renderList(); renderPane(); }, 60_000);
+  const tick = setInterval(() => { sidebar.refresh(); renderPane(); }, 60_000);
   signal.addEventListener('abort', () => clearInterval(tick));
   client.addEventListener('incoming', ev => {
     const d = (ev as CustomEvent<Incoming>).detail;
@@ -1224,12 +1142,6 @@ function openReactions(anchor: HTMLElement, react: (emoji: string) => void) {
 
 
 
-function metaMark(d: string, key: 'mark.pinned' | 'mark.pinnedChat' | 'mark.ephemeral'): Element {
-  const label = t(key);
-  const mark = h('span', { class: 'mark', role: 'img', 'aria-label': label, title: label });
-  mark.append(icon(d));
-  return mark;
-}
 
 
 function icon(d: string): SVGSVGElement {
@@ -1298,11 +1210,6 @@ function iconButton(d: string, label: string, onclick: (ev: Event) => void): HTM
   return b;
 }
 
-function action(d: string, label: string, onclick: (ev: Event) => void) {
-  const b = h('button', { onclick }, h('span', {}, label));
-  b.prepend(icon(d));
-  return b;
-}
 
 /** Letter avatar with a stable color per address, like Delta Chat's. */
 function avatar(name: string, key: string, content?: Node, image?: string) {

@@ -139,6 +139,8 @@ button[aria-busy="true"]::after { content: ''; display: inline-block; width: .85
 .chatlist { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
 .chatlist li { display: flex; align-items: center; gap: .7rem; padding: .6rem .9rem; border-bottom: 1px solid var(--border); cursor: pointer; }
 .chatlist .item { flex: 1; min-width: 0; }
+/* Redrawn on every change; a press on the replaced node would end in no click. */
+.chatlist li .avatar { pointer-events: none; }
 .chatlist li.active, .chatlist li:hover { background: var(--bg); }
 .chatlist li.empty { color: var(--muted); cursor: default; }
 .chatlist .row .mark { display: inline-flex; margin-left: auto; color: var(--muted); }
