@@ -3,8 +3,10 @@ import type { Chat, Message } from '../dc/types';
 import { t } from '../i18n';
 import { isVcard, parseVcard, type VcardContact } from '../dc/vcard';
 import type { AttachmentData } from '../wasm';
-import { blobToBase64, dialog, h, whileBusy } from './dom';
-import { emojiPicker, popover } from './emoji';
+import { nextTick, ref } from 'vue';
+import { blobToBase64, dialog, popover, showModal, whileBusy } from './dom';
+import { EmojiPicker } from './components/EmojiPicker';
+import { Icon, IconButton } from './components/Icon';
 import { sendErrorKind } from './send-error';
 import { ICONS } from './icons';
 
@@ -38,7 +40,7 @@ export function randomAlnum(n: number): string {
 export function errorDialog(e: unknown) {
   const raw = e instanceof Error ? e.message : String(e);
   const kind = sendErrorKind(raw);
-  dialog(t('error.title'), h('div', {}, h('p', {}, kind ? t(`sendError.${kind}`) : raw), kind ? h('p', { class: 'error-detail' }, raw) : null),
+  dialog(t('error.title'), () => [<p>{kind ? t(`sendError.${kind}`) : raw}</p>, kind ? <p class="error-detail">{raw}</p> : null],
     [{ label: t('ok'), primary: true }]);
 }
 
@@ -49,22 +51,12 @@ export const busyClick = (job: () => Promise<unknown>) => (ev: Event) =>
 const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 
 export function openReactions(anchor: HTMLElement, react: (emoji: string) => void) {
-  const box = h('div', { class: 'quick-reactions' });
-  const close = popover(anchor, box);
+  const more = ref(false);
   const choose = (emoji: string) => { close(); react(emoji); };
-  box.append(...QUICK_REACTIONS.map(e => h('button', { type: 'button', class: 'emoji', onclick: () => choose(e) }, e)),
-    h('button', { type: 'button', class: 'emoji more', title: t('emoji.more'), 'aria-label': t('emoji.more'), onclick: () => box.replaceChildren(emojiPicker(choose)) }, '＋'));
-}
-
-export function icon(d: string): SVGSVGElement {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS(ns, 'path');
-  path.setAttribute('d', d);
-  svg.append(path);
-  return svg;
+  const close = popover(anchor, () => more.value ? <EmojiPicker onPick={choose} /> : <div class="quick-reactions">
+    {QUICK_REACTIONS.map(e => <button type="button" class="emoji" onClick={() => choose(e)}>{e}</button>)}
+    <button type="button" class="emoji more" title={t('emoji.more')} aria-label={t('emoji.more')} onClick={() => { more.value = true; }}>＋</button>
+  </div>);
 }
 
 /** Calls `show` on a right-click or, on touch screens, a long press on an item of `list`. */
@@ -110,20 +102,9 @@ export type MenuItem = [label: string, d: string, run: () => unknown];
 
 /** A menu at `at`, or below `anchor`; `focus` puts the focus on its first item, e.g. when opened by keyboard. */
 export function showMenu(anchor: HTMLElement, items: (MenuItem | null)[], o: { at?: DOMRect; focus?: boolean } = {}) {
-  const box = h('div', { class: 'menu', role: 'menu' }, ...items.map(i => {
-    if (!i) return null;
-    const b = h('button', { type: 'button', role: 'menuitem', onclick: () => { close(); i[2](); } }, h('span', {}, i[0]));
-    b.prepend(icon(i[1]));
-    return b;
-  }));
-  const close = popover(anchor, box, o.at);
-  if (o.focus) box.querySelector('button')?.focus();
-}
-
-function iconButton(d: string, label: string, onclick: (ev: Event) => void): HTMLButtonElement {
-  const b = h('button', { type: 'button', title: label, 'aria-label': label, onclick });
-  b.append(icon(d));
-  return b;
+  const close = popover(anchor, () => <div class="menu" role="menu">
+    {items.map(i => i ? <button type="button" role="menuitem" onClick={() => { close(); i[2](); }}><Icon d={i[1]} /><span>{i[0]}</span></button> : null)}
+  </div>, { at: o.at, focus: o.focus ? 'button' : undefined });
 }
 
 const NOTIFY_LATER = 'kitepost-notify-later';
@@ -167,7 +148,7 @@ export const avatarHue = (key: string) => {
 
 /** The letter avatar as an image, for notifications. */
 export function avatarImage(name: string, key: string): string {
-  const canvas = h('canvas', { width: '96', height: '96' });
+  const canvas = Object.assign(document.createElement('canvas'), { width: 96, height: 96 });
   const ctx = canvas.getContext('2d')!;
   ctx.fillStyle = `hsl(${avatarHue(key)} 42% 42%)`;
   ctx.arc(48, 48, 48, 0, 2 * Math.PI);
@@ -212,61 +193,51 @@ export function lightbox(opener: HTMLElement) {
   const items = [...(opener.closest('.messages') ?? document).querySelectorAll<HTMLElement>('.attachment .image > :is(img, video)')];
   let index = Math.max(0, items.findIndex(el => opener.contains(el)));
   // An own URL, because a redrawn message revokes those of its old node.
-  let url = '';
-  const img = h('img', { alt: '' });
-  const video = h('video', { controls: true, playsinline: true });
-  const name = h('span', { class: 'name' });
-  const save = h('a', { class: 'icon-button', title: t('image.download'), 'aria-label': t('image.download') }, icon(ICONS.download));
+  const shown = ref<{ url: string; name: string; video: boolean }>();
+  const video = ref<HTMLVideoElement>();
   const step = (d: number) => items.length > 1 && show(index + d);
-  const prev = iconButton(ICONS.back, t('image.previous'), () => step(-1));
-  const next = iconButton(ICONS.forward, t('image.next'), () => step(1));
-  const close = iconButton(ICONS.close, t('close'), () => dlg.close());
-  const dlg = h('dialog', { class: 'lightbox', 'aria-label': t('image.title') },
-    h('div', { class: 'bar' }, name, save, close), prev, img, video, next);
-  for (const b of [prev, next, close]) b.classList.add('icon-button');
-  prev.classList.add('prev');
-  next.classList.add('next');
-  prev.hidden = next.hidden = items.length < 2;
   function show(i: number) {
     index = (i + items.length) % items.length;
     const file = mediaFiles.get(items[index]);
     if (!file) return;
-    const isVideo = items[index] instanceof HTMLVideoElement;
-    video.pause();
-    URL.revokeObjectURL(url);
-    url = URL.createObjectURL(file.blob);
-    img.hidden = isVideo;
-    video.hidden = !isVideo;
-    if (isVideo) {
-      video.src = url;
-      img.removeAttribute('src');
-      video.play().catch(() => undefined);
-    } else {
-      img.src = url;
-      video.removeAttribute('src');
-      video.load();
-    }
-    save.href = url;
-    img.alt = name.textContent = save.download = file.name;
+    video.value?.pause();
+    if (shown.value) URL.revokeObjectURL(shown.value.url);
+    shown.value = { url: URL.createObjectURL(file.blob), name: file.name, video: items[index] instanceof HTMLVideoElement };
+    void nextTick(() => {
+      if (shown.value?.video) video.value?.play().catch(() => undefined);
+      else video.value?.load();
+    });
   }
+  show(index);
+  const dlg = showModal({
+    class: 'lightbox', label: t('image.title'),
+    onClose: () => { video.value?.pause(); if (shown.value) URL.revokeObjectURL(shown.value.url); opener.focus(); },
+  }, () => {
+    const f = shown.value;
+    return [
+      <div class="bar">
+        <span class="name">{f?.name}</span>
+        <a class="icon-button" href={f?.url} download={f?.name} title={t('image.download')} aria-label={t('image.download')}><Icon d={ICONS.download} /></a>
+        <IconButton class="icon-button close" d={ICONS.close} label={t('close')} onClick={() => dlg.close()} />
+      </div>,
+      items.length > 1 ? <IconButton class="icon-button prev" d={ICONS.back} label={t('image.previous')} onClick={() => step(-1)} /> : null,
+      <img alt={f?.name ?? ''} src={f && !f.video ? f.url : undefined} hidden={!f || f.video} />,
+      <video ref={video} controls playsinline src={f?.video ? f.url : undefined} hidden={!f?.video} />,
+      items.length > 1 ? <IconButton class="icon-button next" d={ICONS.forward} label={t('image.next')} onClick={() => step(1)} /> : null,
+    ];
+  });
   dlg.addEventListener('click', ev => { if (ev.target === dlg) dlg.close(); });
   dlg.addEventListener('keydown', ev => {
-    if (ev.target === video) return;
+    if (ev.target === video.value) return;
     if (ev.key === 'ArrowLeft') step(-1);
     else if (ev.key === 'ArrowRight') step(1);
   });
-  dlg.addEventListener('close', () => { video.pause(); URL.revokeObjectURL(url); dlg.remove(); opener.focus(); });
-  document.body.append(dlg);
-  dlg.showModal();
-  close.focus();
-  show(index);
+  dlg.querySelector<HTMLElement>('.close')?.focus();
 }
 
 /** Shows where a link that can imitate another address really leads, like Delta Chat Desktop. */
 export function confirmLink(href: string) {
-  dialog(t('link.title'), h('div', {},
-    h('p', {}, t('link.suspicious', { host: new URL(href).hostname })),
-    h('code', { class: 'link-target' }, href)), [
+  dialog(t('link.title'), () => [<p>{t('link.suspicious', { host: new URL(href).hostname })}</p>, <code class="link-target">{href}</code>], [
     { label: t('cancel') },
     { label: t('link.open'), primary: true, onClick: () => { window.open(href, '_blank', 'noopener,noreferrer'); } },
   ]);
@@ -282,7 +253,7 @@ export async function avatarFromFile(file: File): Promise<string> {
   const side = Math.min(bitmap.width, bitmap.height);
   for (const size of [512, 384, 256]) {
     const px = Math.min(size, side);
-    const canvas = h('canvas', { width: String(px), height: String(px) });
+    const canvas = Object.assign(document.createElement('canvas'), { width: px, height: px });
     canvas.getContext('2d')!.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, px, px);
     for (const quality of [0.85, 0.7, 0.55]) {
       const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));

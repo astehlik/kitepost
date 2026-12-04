@@ -2,8 +2,9 @@ import { defineComponent, onMounted, ref, shallowRef, type PropType } from 'vue'
 import type { Message } from '../../dc/types';
 import { t } from '../../i18n';
 import type { AttachmentData } from '../../wasm';
-import { blobToBase64, textDialog } from '../dom';
-import { attachEmojiCompletion, emojiPicker, insertAtCursor, popover } from '../emoji';
+import { blobToBase64, insertAtCursor, popover, textDialog } from '../dom';
+import { EmojiPicker } from '../components/EmojiPicker';
+import { EmojiSuggest } from '../components/EmojiSuggest';
 import { pastedFiles, pasteIncomplete } from '../paste';
 import type { ChatHost } from './host';
 import { authorName, errorDialog } from '../widgets';
@@ -29,7 +30,6 @@ export const Composer = defineComponent({
     const { client } = host;
     const input = ref<HTMLTextAreaElement>();
     const file = ref<HTMLInputElement>();
-    const grow = ref<HTMLElement>();
     const attachments = shallowRef<AttachmentData[]>([]);
     /** What the next message replies to or which message it edits. */
     const context = shallowRef<{ kind: 'reply' | 'edit'; m: Message }>();
@@ -124,7 +124,7 @@ export const Composer = defineComponent({
     }
 
     function pickEmoji(ev: MouseEvent) {
-      const close = popover(ev.currentTarget as HTMLElement, emojiPicker(emoji => { close(); insertAtCursor(input.value!, emoji); }));
+      const close = popover(ev.currentTarget as HTMLElement, () => <EmojiPicker onPick={emoji => { close(); insertAtCursor(input.value!, emoji); }} />);
     }
 
     function onFiles() {
@@ -134,8 +134,7 @@ export const Composer = defineComponent({
     }
 
     onMounted(() => {
-      // Before the Enter handler, so that Enter picks a suggestion instead of sending.
-      attachEmojiCompletion(input.value!, grow.value!);
+      // After EmojiSuggest's handler, which mounts first, so that Enter picks a suggestion instead of sending.
       input.value!.addEventListener('keydown', onKeydown);
     });
     props.onReady({ reply: m => setContext('reply', m), edit: m => setContext('edit', m), attach });
@@ -146,7 +145,7 @@ export const Composer = defineComponent({
       const cancel = t(c?.kind === 'edit' ? 'chat.editCancel' : 'chat.replyCancel');
       return <footer class="composer">
         <button class="icon" type="button" title={t('chat.emoji')} aria-label={t('chat.emoji')} disabled={left} onClick={pickEmoji}>😊</button>
-        <div class="grow" ref={grow}>
+        <div class="grow">
           <div class="reply" hidden={!c}>
             {c ? [
               <div>
@@ -161,6 +160,7 @@ export const Composer = defineComponent({
               onClick={() => { attachments.value = attachments.value.filter(x => x !== a); input.value!.focus(); }}>{`📎 ${a.filename} ✕`}</button>)}
           </div>
           <textarea ref={input} rows={1} placeholder={left ? t('chat.notMember') : t('chat.message')} disabled={left} onPaste={onPaste} />
+          <EmojiSuggest input={() => input.value!} />
         </div>
         <button class="icon" title={t('chat.attach')} aria-label={t('chat.attach')} disabled={left} onClick={() => file.value!.click()}>📎</button>
         <input type="file" multiple hidden ref={file} onChange={onFiles} />

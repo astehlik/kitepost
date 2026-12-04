@@ -8,7 +8,7 @@ import type { Chat } from '../dc/types';
 import { t } from '../i18n';
 import { ImapClient } from '../net/imap';
 import { DEFAULT_RELAY, handoffBase } from './config';
-import { flashLabel, h, vueDialog, textDialog } from './dom';
+import { dialog, textDialog } from './dom';
 import { busyClick, randomAlnum } from './widgets';
 import { Avatar, AvatarPicker, chatAvatar } from './components/Avatar';
 import { QrCode } from './components/QrCode';
@@ -236,41 +236,49 @@ const Transfer = defineComponent({
 });
 
 export function transferDialog(client: DcClient) {
-  vueDialog(t('transfer.title'), () => <Transfer client={client} />, [{ label: t('close'), primary: true }]);
+  dialog(t('transfer.title'), () => <Transfer client={client} />, [{ label: t('close'), primary: true }]);
 }
 
 export function phoneDialog(client: DcClient) {
-  vueDialog(t('profile.phone'), () => <div class="invite"><PhoneSetup client={client} /></div>, [{ label: t('close'), primary: true }]);
+  dialog(t('profile.phone'), () => <div class="invite"><PhoneSetup client={client} /></div>, [{ label: t('close'), primary: true }]);
 }
 
 export async function showInvite(client: DcClient, chatId?: string) {
   const link = await client.inviteLink(chatId);
-  const dlg = vueDialog(t(chatId ? 'invite.groupTitle' : 'invite.myTitle'), () => <div class="invite">
+  const copied = ref<string>();
+  let timer: number | undefined;
+  const flash = (text: string) => {
+    copied.value = text;
+    clearTimeout(timer);
+    timer = window.setTimeout(() => { copied.value = undefined; }, 2500);
+  };
+  const dlg = dialog(t(chatId ? 'invite.groupTitle' : 'invite.myTitle'), () => <div class="invite">
     <p>{t(chatId ? 'invite.groupText' : 'invite.myText')}</p>
     <QrCode text={link} />
     <input type="text" readonly value={link} aria-label={t('invite.link')} onFocus={selectAll} />
   </div>, [
     {
-      label: t('invite.copy'), onClick: async button => {
+      label: () => copied.value ?? t('invite.copy'), onClick: async () => {
         try {
           await navigator.clipboard.writeText(link);
-          flashLabel(button, t('invite.copied'));
+          flash(t('invite.copied'));
         } catch {
           dlg.querySelector('input')?.select();
-          flashLabel(button, t('invite.copyFailed'));
+          flash(t('invite.copyFailed'));
         }
         return false;
       },
     },
     { label: t('close'), primary: true },
   ]);
+  dlg.addEventListener('close', () => clearTimeout(timer));
 }
 
 /** Like Delta Chat's "Edit relay", for the password only. */
 export function editRelayDialog(client: DcClient, addr: string) {
   const password = ref('');
   const first = addr === client.config.addr;
-  vueDialog(t('relays.editTitle', { addr }), () => <div>
+  dialog(t('relays.editTitle', { addr }), () => <div>
     <p>{t('relays.editText')}</p>
     {field(t('setup.password'), <input type="password" autocomplete="new-password" autofocus value={password.value}
       onInput={(ev: Event) => { password.value = inputValue(ev); }} />)}
@@ -285,7 +293,7 @@ export function editRelayDialog(client: DcClient, addr: string) {
 export function addRelayDialog(client: DcClient) {
   const form = reactive({ relay: '', existing: false, addr: '', password: '' });
   const bind = (key: 'relay' | 'addr' | 'password') => ({ value: form[key], onInput: (ev: Event) => { form[key] = inputValue(ev); } });
-  vueDialog(t('relays.add'), () => <div>
+  dialog(t('relays.add'), () => <div>
     <p>{t('relays.addText')}</p>
     <label class="field" hidden={form.existing}>
       <span>{t('setup.relay')}</span>
@@ -321,7 +329,7 @@ function addNewRelay(client: DcClient, host: string) {
 
 export function joinDialog(client: DcClient, open: (id: string) => void) {
   const link = ref('');
-  vueDialog(t('join.title'), () => <div>
+  dialog(t('join.title'), () => <div>
     <p>{t('join.text')}</p>
     <textarea rows={3} placeholder="https://i.delta.chat/#…" spellcheck="false" autofocus value={link.value}
       onInput={(ev: Event) => { link.value = inputValue(ev); }} />
@@ -338,7 +346,7 @@ export function groupDialog(client: DcClient, open: (id: string) => void) {
   const contacts = [...client.contacts.values()]
     .filter(c => c.publicKey && !c.blocked && !c.hidden)
     .map(c => ({ fp: c.fingerprint, label: client.contactName(c.fingerprint) }));
-  vueDialog(t('group.title'), () => <div class="new-group">
+  dialog(t('group.title'), () => <div class="new-group">
     <AvatarPicker preview={() => <Avatar name={name.value || t('group.default')} hueKey="new-group" image={image.value} />}
       current={() => image.value} set={async v => { image.value = v; }} />
     {field(t('group.name'), <input type="text" maxlength="100" placeholder={t('group.namePlaceholder')} autofocus value={name.value}
@@ -383,7 +391,7 @@ export function shareContactDialog(client: DcClient, fp: string, open: (id: stri
       };
     }),
   ];
-  const dlg = vueDialog(t('contact.shareTitle', { name: client.contactName(fp) }), () => <div class="share">
+  const dlg = dialog(t('contact.shareTitle', { name: client.contactName(fp) }), () => <div class="share">
     <SearchList label={t('chat.search')} listClass="pick" rows={rows()} empty={t('contact.shareEmpty')} autofocus />
   </div>, [{ label: t('cancel') }]);
 }
@@ -395,7 +403,7 @@ export function blockedDialog(client: DcClient) {
     { label: t('cancel') },
     { label: t('contact.unblock'), primary: true, onClick: async () => { await client.setBlocked(fp, false); changed.value++; } },
   ]);
-  vueDialog(t('contact.blockedTitle'), () => {
+  dialog(t('contact.blockedTitle'), () => {
     void changed.value;
     const blocked = client.blockedContacts();
     return <ul class="member-list">
@@ -411,7 +419,7 @@ export function blockedDialog(client: DcClient) {
 export function addMembersDialog(client: DcClient, chat: Chat) {
   const candidates = client.knownContacts().filter(c => !chat.members.includes(c.fingerprint));
   const chosen = reactive(new Set<string>());
-  vueDialog(t('group.add'), () => <div class="share">
+  dialog(t('group.add'), () => <div class="share">
     <SearchList label={t('contacts.search')} listClass="pick" empty={t('group.noMoreContacts')} autofocus hideSearch={!candidates.length}
       rows={candidates.map(c => {
         const name = client.contactName(c.fingerprint);
@@ -431,7 +439,7 @@ export function addMembersDialog(client: DcClient, chat: Chat) {
 }
 
 export function exportDialog(client: DcClient, done?: () => void) {
-  vueDialog(t('export.title'), () => <div>
+  dialog(t('export.title'), () => <div>
     <p>{t('export.text')}</p>
     <p class="warning">{t('export.warning')}</p>
   </div>, [
@@ -440,7 +448,7 @@ export function exportDialog(client: DcClient, done?: () => void) {
       label: t('export.download'), primary: true, onClick: async () => {
         const { blob, filename } = await client.exportBackup();
         const url = URL.createObjectURL(blob);
-        h('a', { href: url, download: filename }).click();
+        Object.assign(document.createElement('a'), { href: url, download: filename }).click();
         setTimeout(() => URL.revokeObjectURL(url), 60_000);
         await client.markSecured();
         done?.();
@@ -455,7 +463,7 @@ export function timerDialog(client: DcClient, chat: Chat) {
   const choices = [0, 300, 1800, 3600, 86_400, 604_800, 3_024_000, 31_536_000];
   if (!choices.includes(current)) choices.push(current);
   let chosen = current;
-  vueDialog(t('timer.title'), () => <div>
+  dialog(t('timer.title'), () => <div>
     <p>{t('timer.text')}</p>
     <select aria-label={t('timer.title')} onChange={(ev: Event) => { chosen = Number((ev.target as HTMLSelectElement).value); }}>
       {choices.sort((a, b) => a - b).map(s => <option value={String(s)} selected={s === current}>{s ? formatDuration(s) : t('timer.off')}</option>)}

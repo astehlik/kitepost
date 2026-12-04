@@ -3,11 +3,11 @@ import { handoffAvailable } from '../dc/handoff';
 import { byChatOrder, type Chat, type Message } from '../dc/types';
 import { t } from '../i18n';
 import type { VcardContact } from '../dc/vcard';
-import type { Component, VNodeChild } from 'vue';
-import { clear, formatDateTime, h, textDialog, vueDialog, whileBusy } from './dom';
+import { ref, type Component, type VNodeChild } from 'vue';
+import { dialog, formatDateTime, textDialog, whileBusy } from './dom';
 import { mountChatPane, type ChatPaneApi } from './chat/ChatPane';
 import { mountSidebar } from './sidebar/Sidebar';
-import { leaveScreen } from './screen';
+import { showPage } from './screen';
 import { ContactView } from './views/Contact';
 import { GroupView } from './views/Group';
 import { NewChatView } from './views/NewChat';
@@ -16,14 +16,15 @@ import type { ChatHost, MsgAction } from './chat/host';
 import { ICONS } from './icons';
 import { checkForUpdate } from './update';
 import { handoffBase, setCanHandoff } from './config';
-import { attachmentKind, authorName, avatarImage, chatAvatarKey, chatImage, errorDialog, openReactions, originChat, root, showMenu, type MenuItem } from './widgets';
+import { attachmentKind, authorName, avatarImage, chatAvatarKey, chatImage, errorDialog, openReactions, originChat, showMenu, type MenuItem } from './widgets';
 import { type ViewApi, mountView } from './views/parts';
+
+const Placeholder = () => <div class="placeholder"><p>{t('pane.select')}</p><p>{t('pane.e2e')}</p></div>;
 
 // Listeners of the previous main view, removed when it is rebuilt, e.g. after a language change.
 let mainListeners: AbortController | undefined;
 
 export function startMain(client: DcClient, initialChat?: string, initialSettings = false) {
-  leaveScreen();
   mainListeners?.abort();
   mainListeners = new AbortController();
   const { signal } = mainListeners;
@@ -34,27 +35,35 @@ export function startMain(client: DcClient, initialChat?: string, initialSetting
   let shown: { key: string; view: ViewApi } | undefined;
   let chatPane: ChatPaneApi | undefined;
 
-  const pane = h('section', { class: 'pane' });
   const droppable = (ev: DragEvent) => {
     const chat = current ? client.chats.get(current) : undefined;
     return !!ev.dataTransfer?.types.includes('Files') && !!chatPane && chatPane.chatId === chat?.id && !chat.isRequest && !chat.left;
   };
-  pane.addEventListener('dragover', ev => {
-    if (!droppable(ev)) return;
-    ev.preventDefault();
-    pane.classList.add('dropping');
+  const chatOpen = ref(false);
+  const dropping = ref(false);
+  const sidebarEl = ref<HTMLElement>();
+  const paneEl = ref<HTMLElement>();
+  // The sidebar and the pane's content are separate apps; this one only draws the frame around them.
+  showPage({
+    render: () => <div class={['layout', { 'chat-open': chatOpen.value }]}>
+      <aside class="sidebar" ref={sidebarEl} />
+      <section class={['pane', { dropping: dropping.value }]} ref={paneEl}
+        onDragover={(ev: DragEvent) => {
+          if (!droppable(ev)) return;
+          ev.preventDefault();
+          dropping.value = true;
+        }}
+        onDragleave={(ev: DragEvent) => { if (!paneEl.value!.contains(ev.relatedTarget as Node | null)) dropping.value = false; }}
+        onDrop={(ev: DragEvent) => {
+          dropping.value = false;
+          if (!droppable(ev)) return;
+          ev.preventDefault();
+          chatPane?.attach([...ev.dataTransfer?.files ?? []]);
+        }} />
+    </div>,
   });
-  pane.addEventListener('dragleave', ev => { if (!pane.contains(ev.relatedTarget as Node | null)) pane.classList.remove('dropping'); });
-  pane.addEventListener('drop', ev => {
-    pane.classList.remove('dropping');
-    if (!droppable(ev)) return;
-    ev.preventDefault();
-    chatPane?.attach([...ev.dataTransfer?.files ?? []]);
-  });
-  const sidebarEl = h('aside', { class: 'sidebar' });
-  clear(root());
-  root().append(h('div', { class: 'layout' }, sidebarEl, pane));
-  const sidebar = mountSidebar(sidebarEl, {
+  const pane = paneEl.value!;
+  const sidebar = mountSidebar(sidebarEl.value!, {
     client,
     current: () => current,
     open: chatId => open(chatId),
@@ -62,7 +71,7 @@ export function startMain(client: DcClient, initialChat?: string, initialSetting
     newChat: () => { view = 'newChat'; current = undefined; renderAll(); },
   });
   window.addEventListener('notify-permission', () => sidebar.refresh(), { signal });
-  signal.addEventListener('abort', () => sidebar.unmount());
+  signal.addEventListener('abort', () => { sidebar.unmount(); leaveChat(); });
 
 
   function deleteDialog(chat: Chat, msgs: Message[]) {
@@ -95,7 +104,7 @@ export function startMain(client: DcClient, initialChat?: string, initialSetting
     }
     if (m.error) rows.push([t('info.error'), m.error]);
     if (m.id.includes('@')) rows.push([t('info.messageId'), <span class="message-id">{m.id}</span>]);
-    vueDialog(t('chat.messageInfo'), () => <dl class="info-list">{rows.map(([k, v]) => [<dt>{k}</dt>, <dd>{v}</dd>])}</dl>, [{ label: t('close') }]);
+    dialog(t('chat.messageInfo'), () => <dl class="info-list">{rows.map(([k, v]) => [<dt>{k}</dt>, <dd>{v}</dd>])}</dl>, [{ label: t('close') }]);
   }
 
 
@@ -240,9 +249,7 @@ export function startMain(client: DcClient, initialChat?: string, initialSetting
       return showView('settings', SettingsView, { rebuild: () => startMain(client, undefined, true), close: closeView });
     }
     if (!chat) {
-      leaveChat();
-      pane.replaceChildren(h('div', { class: 'placeholder' }, h('p', {}, t('pane.select')), h('p', {}, t('pane.e2e'))));
-      return;
+      return showView('placeholder', Placeholder, {});
     }
     if (chatPane?.chatId !== chat.id) {
       leaveChat();
@@ -294,7 +301,7 @@ export function startMain(client: DcClient, initialChat?: string, initialSetting
   }
 
   function renderAll() {
-    root().querySelector('.layout')?.classList.toggle('chat-open', !!current || !!view);
+    chatOpen.value = !!current || !!view;
     sidebar.refresh();
     renderPane();
   }

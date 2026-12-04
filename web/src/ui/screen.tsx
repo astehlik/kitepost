@@ -1,6 +1,5 @@
-import { createApp, ref, type App, type VNodeChild } from 'vue';
+import { createApp, ref, type App, type Component, type VNodeChild } from 'vue';
 import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../i18n';
-import { clear } from './dom';
 import { root } from './widgets';
 import { Icon } from './components/Icon';
 
@@ -19,9 +18,7 @@ export interface ScreenOptions {
 
 /** Replaces the page with an onboarding card; changing the language redraws it and keeps what was typed. */
 export function screen(o: ScreenOptions, body: () => VNodeChild) {
-  leaveScreen();
-  clear(root());
-  shown = createApp({
+  showPage({
     render: () => {
       const lang = language.value;
       return <main class="onboarding">
@@ -42,11 +39,12 @@ export function screen(o: ScreenOptions, body: () => VNodeChild) {
       </main>;
     },
   });
-  shown.mount(root());
   root().querySelector<HTMLElement>(o.focus ?? '[autofocus]')?.focus();
 }
 
-export function leaveScreen() {
+/** Replaces the page, an onboarding screen or the main view, with `component`. */
+export function showPage(component: Component) {
   shown?.unmount();
-  shown = undefined;
+  shown = createApp(component);
+  shown.mount(root());
 }

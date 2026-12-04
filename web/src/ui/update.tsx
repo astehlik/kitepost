@@ -1,5 +1,5 @@
 import { t } from '../i18n';
-import { h } from './dom';
+import { createApp, ref } from 'vue';
 
 const CHECK_INTERVAL = 15 * 60_000;
 
@@ -29,15 +29,22 @@ export async function checkForUpdate() {
 
 function showBar() {
   if (bar) return;
-  const el = h('div', { class: 'update-bar', role: 'status' });
-  const render = () => el.replaceChildren(
-    h('span', {}, h('strong', {}, t('update.available')), ' ', h('small', {}, t('update.hint'))),
-    h('button', { class: 'primary', onclick: () => location.reload() }, t('update.reload')));
-  render();
+  bar = document.createElement('div');
+  bar.className = 'update-bar';
+  bar.setAttribute('role', 'status');
+  const lang = ref(document.documentElement.lang);
+  createApp({
+    render: () => {
+      void lang.value;
+      return [
+        <span><strong>{t('update.available')}</strong> <small>{t('update.hint')}</small></span>,
+        <button class="primary" onClick={() => location.reload()}>{t('update.reload')}</button>,
+      ];
+    },
+  }).mount(bar);
   // setLanguage() sets <html lang>; the bar lives outside #app, which is rebuilt on a switch.
-  new MutationObserver(render).observe(document.documentElement, { attributeFilter: ['lang'] });
-  document.body.prepend(el);
-  bar = el;
+  new MutationObserver(() => { lang.value = document.documentElement.lang; }).observe(document.documentElement, { attributeFilter: ['lang'] });
+  document.body.prepend(bar);
 }
 
 export function watchForUpdates() {

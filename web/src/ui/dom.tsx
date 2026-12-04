@@ -1,24 +1,5 @@
-import { createApp, type VNodeChild } from 'vue';
+import { createApp, ref, type VNodeChild } from 'vue';
 import { getLanguage } from '../i18n';
-type Child = Node | string | false | null | undefined;
-type Attrs = Record<string, string | boolean | ((ev: Event) => void) | undefined>;
-
-/** Creates an element. Strings become text nodes, never HTML. */
-export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v === undefined || v === false) continue;
-    if (typeof v === 'function') el.addEventListener(k.replace(/^on/, ''), v);
-    else if (v === true) el.setAttribute(k, '');
-    else el.setAttribute(k, v);
-  }
-  for (const c of children) if (c) el.append(c);
-  return el;
-}
-
-export function clear(el: Element) {
-  el.replaceChildren();
-}
 
 /** Disables `button` and marks it busy while `job` runs; clicks meanwhile are ignored. */
 export async function whileBusy<T>(button: HTMLButtonElement, job: () => Promise<T>): Promise<T | undefined> {
@@ -33,64 +14,99 @@ export async function whileBusy<T>(button: HTMLButtonElement, job: () => Promise
   }
 }
 
-/** Shows `text` on `button` for a moment, e.g. "Copied". */
-export function flashLabel(button: HTMLButtonElement, text: string) {
-  const label = button.dataset.label ?? button.textContent ?? '';
-  button.dataset.label = label;
-  button.textContent = text;
-  clearTimeout(Number(button.dataset.timer));
-  button.dataset.timer = String(setTimeout(() => { button.textContent = label; delete button.dataset.label; }, 2500));
-}
+type DialogAction = {
+  label: string | (() => string);
+  primary?: boolean;
+  /** Returning false keeps the dialog open; a thrown error is shown in it. */
+  onClick?: (button: HTMLButtonElement) => boolean | void | Promise<boolean | void>;
+};
 
-type DialogAction = { label: string; primary?: boolean; onClick?: (button: HTMLButtonElement) => boolean | void | Promise<boolean | void> };
-
-export function dialog(title: string, body: Node, actions: DialogAction[]) {
-  const dlg = h('dialog', { class: 'dialog' });
-  const error = h('p', { class: 'error', hidden: true });
-  let running = false;
-  const buttons: HTMLButtonElement[] = actions.map(a => {
-    const button = h('button', { class: a.primary ? 'primary' : '' }, a.label);
-    button.addEventListener('click', async () => {
-      if (running) return;
-      running = true;
-      error.hidden = true;
-      for (const b of buttons) b.disabled = true;
-      button.setAttribute('aria-busy', 'true');
-      try {
-        if ((await a.onClick?.(button)) !== false) dlg.close();
-      } catch (e) {
-        error.textContent = e instanceof Error ? e.message : String(e);
-        error.hidden = false;
-      } finally {
-        running = false;
-        for (const b of buttons) b.disabled = false;
-        button.removeAttribute('aria-busy');
-      }
-    });
-    return button;
+/** Shows a modal `<dialog>` whose content Vue renders until it closes; `autofocus` picks the focused element. */
+export function showModal(o: { class: string; label?: string; onClose?: () => void }, render: () => VNodeChild): HTMLDialogElement {
+  const dlg = document.createElement('dialog');
+  dlg.className = o.class;
+  if (o.label) dlg.setAttribute('aria-label', o.label);
+  const app = createApp({ render });
+  app.mount(dlg);
+  dlg.addEventListener('close', () => {
+    o.onClose?.();
+    app.unmount();
+    dlg.remove();
   });
-  // Escape would close the dialog while its action is still running.
-  dlg.addEventListener('cancel', ev => { if (running) ev.preventDefault(); });
-  dlg.append(h('h2', {}, title), body, error, h('div', { class: 'actions' }, ...buttons));
-  dlg.addEventListener('close', () => dlg.remove());
   document.body.append(dlg);
   dlg.showModal();
   return dlg;
 }
 
-/** A dialog that only says something, one paragraph per entry of `text`. */
-export function textDialog(title: string, text: string | string[], actions: DialogAction[]) {
-  return dialog(title, h('div', {}, ...[text].flat().map(p => h('p', {}, p))), actions);
+export function dialog(title: string, body: () => VNodeChild, actions: DialogAction[]) {
+  const error = ref<string>();
+  const running = ref<DialogAction>();
+  async function run(a: DialogAction, ev: MouseEvent) {
+    if (running.value) return;
+    const button = ev.currentTarget as HTMLButtonElement;
+    running.value = a;
+    error.value = undefined;
+    try {
+      if ((await a.onClick?.(button)) !== false) dlg.close();
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : String(e);
+    } finally {
+      running.value = undefined;
+    }
+  }
+  const dlg = showModal({ class: 'dialog' }, () => [
+    <h2>{title}</h2>,
+    <div>{body()}</div>,
+    <p class="error" hidden={!error.value}>{error.value}</p>,
+    <div class="actions">{actions.map(a =>
+      <button class={a.primary ? 'primary' : undefined} disabled={!!running.value} aria-busy={running.value === a ? 'true' : undefined}
+        onClick={(ev: MouseEvent) => void run(a, ev)}>{typeof a.label === 'function' ? a.label() : a.label}</button>)}
+    </div>,
+  ]);
+  // Escape would close the dialog while its action is still running.
+  dlg.addEventListener('cancel', ev => { if (running.value) ev.preventDefault(); });
+  return dlg;
 }
 
-/** Like dialog(), with a body that Vue renders until the dialog closes; `autofocus` picks the focused field. */
-export function vueDialog(title: string, body: () => VNodeChild, actions: DialogAction[]) {
-  const el = h('div', {});
-  const app = createApp({ render: body });
-  app.mount(el);
-  const dlg = dialog(title, el, actions);
-  dlg.addEventListener('close', () => app.unmount());
-  return dlg;
+/** A dialog that only says something, one paragraph per entry of `text`. */
+export function textDialog(title: string, text: string | string[], actions: DialogAction[]) {
+  return dialog(title, () => [text].flat().map(p => <p>{p}</p>), actions);
+}
+
+/** Opens Vue-rendered content above `anchor` (or `at`) and closes it on Escape, outside clicks or when `close` is called. */
+export function popover(anchor: HTMLElement, render: () => VNodeChild, o: { at?: DOMRect; focus?: string } = {}): () => void {
+  const rect = o.at ?? anchor.getBoundingClientRect();
+  const box = document.createElement('div');
+  box.className = 'popover';
+  const app = createApp({ render });
+  app.mount(box);
+  box.style.bottom = `${window.innerHeight - rect.top + 6}px`;
+  const close = () => {
+    app.unmount();
+    box.remove();
+    document.removeEventListener('pointerdown', outside, true);
+    document.removeEventListener('keydown', escape, true);
+  };
+  const outside = (ev: Event) => { if (!box.contains(ev.target as Node) && ev.target !== anchor) close(); };
+  const escape = (ev: KeyboardEvent) => { if (ev.key === 'Escape') { ev.stopPropagation(); close(); } };
+  document.addEventListener('pointerdown', outside, true);
+  document.addEventListener('keydown', escape, true);
+  document.body.append(box);
+  box.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - Math.max(box.offsetWidth + 8, 340)))}px`;
+  if (box.getBoundingClientRect().top < 8) {
+    box.style.bottom = '';
+    box.style.top = `${Math.min(rect.bottom + 6, window.innerHeight - box.offsetHeight - 8)}px`;
+  }
+  if (o.focus) box.querySelector<HTMLElement>(o.focus)?.focus();
+  return close;
+}
+
+/** Inserts `text` at the cursor of `input`, replacing `from`..cursor. */
+export function insertAtCursor(input: HTMLTextAreaElement, text: string, from = input.selectionStart) {
+  const end = input.selectionEnd;
+  input.setRangeText(text, from, end, 'end');
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.focus();
 }
 
 /** Inserts an SVG that our own WASM generated from a fixed template. */

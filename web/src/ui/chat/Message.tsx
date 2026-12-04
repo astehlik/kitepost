@@ -2,7 +2,7 @@ import { defineComponent, onBeforeUnmount, type PropType } from 'vue';
 import type { Chat, Message } from '../../dc/types';
 import { t } from '../../i18n';
 import type { AttachmentData } from '../../wasm';
-import { base64ToBlob, formatTime } from '../dom';
+import { base64ToBlob, formatTime, popover } from '../dom';
 import { ICONS } from '../icons';
 import { splitLinks } from '../links';
 import { sendErrorKind } from '../send-error';
@@ -12,7 +12,6 @@ import { Icon, IconButton, MetaMark, StateMark } from '../components/Icon';
 import { Avatar } from '../components/Avatar';
 import type { DcClient } from '../../dc/client';
 import { authorName, busyClick, confirmLink, lightbox, mediaFiles, mediaKind, originChat, vcardOf } from '../widgets';
-import { vuePopover } from '../emoji';
 
 type ObjectUrl = { url: string; blob: Blob };
 
@@ -48,7 +47,7 @@ function Text({ text, host }: { text: string; host: ChatHost }) {
 /** Who reacted, like WhatsApp's overlay on a tap on the reactions; the own one can be removed there. */
 function openReactedBy(client: DcClient, anchor: HTMLElement, m: Message, remove?: () => Promise<unknown>) {
   const entries = Object.entries(m.reactions).sort(([a], [b]) => Number(b === 'self') - Number(a === 'self'));
-  const close = vuePopover(anchor, () => <ul class="reacted-by" aria-label={t('info.reactions')}>
+  const close = popover(anchor, () => <ul class="reacted-by" aria-label={t('info.reactions')}>
     {entries.map(([from, r]) => <li>
       <span class="emoji">{r}</span>
       <span class="name">{authorName(client, from)}</span>
