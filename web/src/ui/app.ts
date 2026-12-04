@@ -491,7 +491,7 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
   let groupShown: { key: string; el: Element; refresh: () => void } | undefined;
   let settings: { key: string; el: Element } | undefined;
   let newChat: ReturnType<typeof newChatView> | undefined;
-  let shown: { chatId: string; header: Element; headerKey: string; footer: Element; footerKey: string; list: HTMLElement; pinbar: HTMLButtonElement; pinnedIds?: string; pinnedAt?: string; scroll: ChatScroll } | undefined;
+  let shown: { chatId: string; header: Element; headerKey: string; footer: Element; footerKey: string; list: HTMLElement; pinbar: HTMLButtonElement; pinnedIds?: string; pinnedAt?: string; scroll: ChatScroll; divider?: { el: Element; before: string } } | undefined;
   const rendered = new Map<string, { node: Element; key: string; urls: string[] }>();
   let startReply: ((m: Message) => void) | undefined;
   let startEdit: ((m: Message) => void) | undefined;
@@ -1069,11 +1069,15 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
       const footer = chatFooter(chat);
       const list = h('div', { class: 'messages' });
       const pinbar = h('button', { type: 'button', class: 'pinbar', hidden: true, onclick: () => showPinned(chat.id) });
+      const count = h('span', { class: 'count', hidden: true });
+      const jump = h('button', { type: 'button', class: 'jump', hidden: true, title: t('chat.jumpToEnd'), 'aria-label': t('chat.jumpToEnd'), onclick: () => shown?.scroll.toEnd() },
+        icon(ICONS.down), count);
+      const divider = unreadDivider(chat);
       shown?.scroll.stop();
-      shown = { chatId: chat.id, header, headerKey, footer, footerKey: footerKey(chat), list, pinbar, scroll: chatScroll(list) };
+      shown = { chatId: chat.id, header, headerKey, footer, footerKey: footerKey(chat), list, pinbar, divider, scroll: chatScroll(list, jump, count, divider?.el) };
       selected.clear();
       listenForSelection(list);
-      pane.replaceChildren(header, selbar, pinbar, shown.list, footer);
+      pane.replaceChildren(header, selbar, pinbar, h('div', { class: 'scroller' }, list, jump), footer);
     } else {
       const [headerKey, header] = chatHeader(chat);
       if (headerKey !== shown.headerKey) {
@@ -1118,11 +1122,25 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
     renderPinned(chat);
   }
 
+  /** Like Delta Chat's "N new messages" marker: before the oldest of the chat's unread messages. */
+  function unreadDivider(chat: Chat) {
+    if (!chat.unread) return undefined;
+    const incoming = (client.messages.get(chat.id) ?? []).filter(m => m.from !== 'self' && !m.info);
+    const first = incoming[Math.max(0, incoming.length - chat.unread)];
+    if (!first) return undefined;
+    const text = chat.unread === 1 ? t('chat.unreadOne') : t('chat.unread', { n: chat.unread });
+    return { el: h('div', { class: 'unread-divider' }, text), before: first.id };
+  }
+
   function renderMessages(chat: Chat, list: HTMLElement) {
     const msgs = client.messages.get(chat.id) ?? [];
-    const { scroll } = shown!;
-    const ownNew = msgs.some(m => m.from === 'self' && !m.info && !rendered.has(m.id));
+    const { scroll, divider } = shown!;
+    const wasAtEnd = scroll.atEnd();
+    const firstRender = rendered.size === 0;
+    const fresh = msgs.filter(m => !rendered.has(m.id));
+    const ownNew = !firstRender && fresh.some(m => m.from === 'self' && !m.info);
     const ids = new Set(msgs.map(m => m.id));
+    if (divider && !ids.has(divider.before)) divider.el.remove();
     for (const [id, r] of rendered) {
       if (ids.has(id)) continue;
       scroll.unobserve(r.node);
@@ -1146,16 +1164,19 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
         r = { node, key, urls };
         rendered.set(m.id, r);
       }
-      if ((prev ? prev.nextElementSibling : list.firstElementChild) !== r.node) {
-        if (prev) prev.after(r.node);
-        else list.prepend(r.node);
+      for (const node of m.id === divider?.before ? [divider.el, r.node] : [r.node]) {
+        if ((prev ? prev.nextElementSibling : list.firstElementChild) !== node) {
+          if (prev) prev.after(node);
+          else list.prepend(node);
+        }
+        prev = node;
       }
       r.node.classList.toggle('selected', selected.has(m.id));
-      prev = r.node;
     }
     renderSelection(chat, list);
-    if (ownNew) scroll.toEnd();
-    else scroll.apply();
+    const arrived = firstRender ? 0 : fresh.filter(m => m.from !== 'self' && !m.info).length;
+    if (ownNew || (arrived && wasAtEnd)) scroll.toEnd();
+    else scroll.arrived(arrived);
   }
 
   function composer(chat: Chat): Element {
@@ -1424,6 +1445,7 @@ const ICONS = {
   archive: 'M3 4h18v4H3zM5 8v12h14V8M10 12h4',
   timer: 'M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9',
   back: 'M15 18l-6-6 6-6',
+  down: 'M6 9l6 6 6-6',
   forward: 'M9 6l6 6-6 6',
   resend: 'M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5',
   download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
