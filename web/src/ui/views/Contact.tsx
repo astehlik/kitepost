@@ -1,7 +1,7 @@
 import { defineComponent, ref, type PropType } from 'vue';
 import { t } from '../../i18n';
 import { Avatar } from '../avatar';
-import { dialog, formatAgo, h } from '../dom';
+import { formatAgo, textDialog } from '../dom';
 import { shareContactDialog } from '../dialogs';
 import { busyClick, errorDialog } from '../widgets';
 import { clearChatSection, deleteChatSection, field, fingerprintRows, section, viewHeader, viewProps } from './parts';
@@ -27,12 +27,11 @@ export const ContactView = defineComponent({
       const name = nickname.value.trim() || c.name || c.addr;
       const chat = client.chats.get(`c-${fp}`);
       const shared = client.sortedChats().filter(g => g.type === 'group' && !g.left && g.members.includes(fp));
-      const blockText = (key: 'contact.blockAsk' | 'contact.unblockAsk') => h('div', {}, ...t(key).split('\n\n').map(p => h('p', {}, p)));
-      const confirmBlock = () => dialog(name, blockText(c.blocked ? 'contact.unblockAsk' : 'contact.blockAsk'), [
+      const confirmBlock = () => textDialog(name, t(c.blocked ? 'contact.unblockAsk' : 'contact.blockAsk').split('\n\n'), [
         { label: t('cancel') },
         { label: t(c.blocked ? 'contact.unblock' : 'contact.block'), primary: true, onClick: () => client.setBlocked(fp, !c.blocked) },
       ]);
-      const confirmDelete = () => dialog(name, h('p', {}, t('contact.deleteAsk')), [
+      const confirmDelete = () => textDialog(name, t('contact.deleteAsk'), [
         { label: t('cancel') },
         { label: t('contact.delete'), primary: true, onClick: async () => { await client.deleteContact(fp); close(); } },
       ]);

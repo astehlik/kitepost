@@ -96,14 +96,18 @@ export function listenForItemMenu(list: HTMLElement, selector: string, show: (it
   }, true);
 }
 
-export function showMenu(anchor: HTMLElement, at: DOMRect, ...items: ([label: string, d: string, run: () => void] | null)[]) {
+export type MenuItem = [label: string, d: string, run: () => unknown];
+
+/** A menu at `at`, or below `anchor`; `focus` puts the focus on its first item, e.g. when opened by keyboard. */
+export function showMenu(anchor: HTMLElement, items: (MenuItem | null)[], o: { at?: DOMRect; focus?: boolean } = {}) {
   const box = h('div', { class: 'menu', role: 'menu' }, ...items.map(i => {
     if (!i) return null;
     const b = h('button', { type: 'button', role: 'menuitem', onclick: () => { close(); i[2](); } }, h('span', {}, i[0]));
     b.prepend(icon(i[1]));
     return b;
   }));
-  const close = popover(anchor, box, at);
+  const close = popover(anchor, box, o.at);
+  if (o.focus) box.querySelector('button')?.focus();
 }
 
 export function iconButton(d: string, label: string, onclick: (ev: Event) => void): HTMLButtonElement {

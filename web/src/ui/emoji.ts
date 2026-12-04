@@ -1,3 +1,4 @@
+import { createApp, type VNodeChild } from 'vue';
 import { getLanguage, t, type Lang } from '../i18n';
 import { h } from './dom';
 import { completionQuery, trailingSmiley } from './emoji-text';
@@ -159,11 +160,12 @@ export function emojiPicker(onPick: (emoji: string) => void): HTMLElement {
 }
 
 /** Opens `content` above `anchor` and closes it on Escape, outside clicks or when `close` is called. */
-export function popover(anchor: HTMLElement, content: HTMLElement, rect = anchor.getBoundingClientRect()): () => void {
+export function popover(anchor: HTMLElement, content: HTMLElement, rect = anchor.getBoundingClientRect(), onClose?: () => void): () => void {
   const box = h('div', { class: 'popover' }, content);
   box.style.bottom = `${window.innerHeight - rect.top + 6}px`;
   const close = () => {
     box.remove();
+    onClose?.();
     document.removeEventListener('pointerdown', outside, true);
     document.removeEventListener('keydown', escape, true);
   };
@@ -178,6 +180,14 @@ export function popover(anchor: HTMLElement, content: HTMLElement, rect = anchor
     box.style.top = `${Math.min(rect.bottom + 6, window.innerHeight - box.offsetHeight - 8)}px`;
   }
   return close;
+}
+
+/** Like popover(), with content that Vue renders until it closes. */
+export function vuePopover(anchor: HTMLElement, render: () => VNodeChild, rect?: DOMRect): () => void {
+  const el = h('div', {});
+  const app = createApp({ render });
+  app.mount(el);
+  return popover(anchor, el, rect, () => app.unmount());
 }
 
 /** Inserts `text` at the cursor of `input`, replacing `from`..cursor. */

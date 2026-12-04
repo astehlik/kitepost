@@ -78,6 +78,11 @@ export function dialog(title: string, body: Node, actions: DialogAction[]) {
   return dlg;
 }
 
+/** A dialog that only says something, one paragraph per entry of `text`. */
+export function textDialog(title: string, text: string | string[], actions: DialogAction[]) {
+  return dialog(title, h('div', {}, ...[text].flat().map(p => h('p', {}, p))), actions);
+}
+
 /** Like dialog(), with a body that Vue renders until the dialog closes; `autofocus` picks the focused field. */
 export function vueDialog(title: string, body: () => VNodeChild, actions: DialogAction[]) {
   const el = h('div', {});

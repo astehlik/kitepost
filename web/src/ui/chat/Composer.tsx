@@ -2,7 +2,7 @@ import { defineComponent, onMounted, ref, shallowRef, type PropType } from 'vue'
 import type { Message } from '../../dc/types';
 import { t } from '../../i18n';
 import type { AttachmentData } from '../../wasm';
-import { blobToBase64, dialog, h } from '../dom';
+import { blobToBase64, textDialog } from '../dom';
 import { attachEmojiCompletion, emojiPicker, insertAtCursor, popover } from '../emoji';
 import { pastedFiles, pasteIncomplete } from '../paste';
 import type { ChatHost } from './host';
@@ -82,7 +82,7 @@ export const Composer = defineComponent({
 
     async function attach(files: File[]) {
       if (context.value?.kind === 'edit') setContext();
-      if (files.some(f => f.size > MAX_UPLOAD)) void dialog(t('chat.tooLargeTitle'), h('p', {}, t('chat.tooLargeText')), [{ label: t('ok') }]);
+      if (files.some(f => f.size > MAX_UPLOAD)) void textDialog(t('chat.tooLargeTitle'), t('chat.tooLargeText'), [{ label: t('ok') }]);
       const added: AttachmentData[] = [];
       for (const f of files.filter(f => f.size <= MAX_UPLOAD)) {
         added.push({ filename: f.name.replace(/[\\/\p{Cc}]/gu, '_') || 'file', mime: f.type || 'application/octet-stream', data_b64: await blobToBase64(f) });
@@ -100,7 +100,7 @@ export const Composer = defineComponent({
       ev.preventDefault();
       void attach(files);
       const missing = pasteIncomplete(...args);
-      if (missing) dialog(t('chat.pasteIncompleteTitle'), h('p', {}, t('chat.pasteIncompleteText', missing)), [{ label: t('ok'), primary: true }]);
+      if (missing) textDialog(t('chat.pasteIncompleteTitle'), t('chat.pasteIncompleteText', missing), [{ label: t('ok'), primary: true }]);
     }
 
     function onKeydown(ev: KeyboardEvent) {

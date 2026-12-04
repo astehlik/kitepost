@@ -11,7 +11,7 @@ import { importKeypair, publicKeyInfo } from '../wasm';
 import { startMain } from './app';
 import { DEFAULT_BRIDGE, DEFAULT_RELAY, handoffBase, loadRuntimeConfig } from './config';
 import { createOnAnyRelay, exportDialog, PhoneSetup } from './dialogs';
-import { applyTheme, dialog, h, whileBusy } from './dom';
+import { applyTheme, whileBusy, textDialog } from './dom';
 import { WAY_ICONS } from './icons';
 import { QrCode } from './qr';
 import { scanQr } from './scanner';
@@ -66,7 +66,7 @@ async function openStore(store: Store) {
   startMain(client);
   if (pendingTransfer) {
     pendingTransfer = undefined;
-    dialog(t('transfer.title'), h('p', {}, t('transfer.hasProfile')), [{ label: t('ok'), primary: true }]);
+    textDialog(t('transfer.title'), t('transfer.hasProfile'), [{ label: t('ok'), primary: true }]);
   }
 }
 
@@ -109,7 +109,7 @@ function renderUnlock() {
   const pass = ref('');
   const remember = ref(false);
   const form = formJob();
-  const forgot = () => dialog(t('unlock.deleteTitle'), h('p', {}, t('unlock.deleteText')), [
+  const forgot = () => textDialog(t('unlock.deleteTitle'), t('unlock.deleteText'), [
     { label: t('cancel') },
     { label: t('delete'), primary: true, onClick: async () => { await Store.destroy(); location.reload(); } },
   ]);

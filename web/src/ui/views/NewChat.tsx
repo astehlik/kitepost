@@ -1,7 +1,7 @@
 import { defineComponent, type PropType } from 'vue';
 import { t } from '../../i18n';
 import { Avatar } from '../avatar';
-import { dialog, h } from '../dom';
+import { textDialog } from '../dom';
 import { groupDialog, joinDialog } from '../dialogs';
 import { ICONS } from '../icons';
 import { listenForItemMenu, showMenu } from '../widgets';
@@ -19,20 +19,21 @@ export const NewChatView = defineComponent({
     const start = (fp: string) => {
       const existing = client.chats.get(`c-${fp}`);
       if (existing) return open(existing.id);
-      dialog(client.contactName(fp), h('p', {}, t('contacts.chatWith', { name: client.contactName(fp) })), [
+      textDialog(client.contactName(fp), t('contacts.chatWith', { name: client.contactName(fp) }), [
         { label: t('cancel') },
         { label: t('ok'), primary: true, onClick: async () => open(await client.chatWith(fp)) },
       ]);
     };
-    const confirmDelete = (fp: string) => dialog(client.contactName(fp), h('p', {}, t('contact.deleteAsk')), [
+    const confirmDelete = (fp: string) => textDialog(client.contactName(fp), t('contact.deleteAsk'), [
       { label: t('cancel') },
       { label: t('contact.delete'), primary: true, onClick: () => client.deleteContact(fp) },
     ]);
     const withMenu = (list: HTMLElement) => listenForItemMenu(list, 'li[data-contact]', (li, at) => {
       const fp = li.dataset.contact!;
-      showMenu(li, at,
+      showMenu(li, [
         [t('contact.viewProfile'), ICONS.info, () => profile(fp)],
-        [t('contact.delete'), ICONS.trash, () => confirmDelete(fp)]);
+        [t('contact.delete'), ICONS.trash, () => confirmDelete(fp)],
+      ], { at });
     });
     const action = (key: string, d: string, name: string, onClick: () => void): ListRow =>
       ({ key, name, badge: <Avatar name="" hueKey="action" icon={d} action />, onClick });

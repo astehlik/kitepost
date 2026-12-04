@@ -3,7 +3,7 @@ import type { DcClient } from '../../dc/client';
 import type { Chat } from '../../dc/types';
 import { t } from '../../i18n';
 import { Icon } from '../chat/bits';
-import { dialog, h } from '../dom';
+import { textDialog } from '../dom';
 import { ICONS } from '../icons';
 import { avatarFromFile, busyClick, errorDialog, formatFingerprint } from '../widgets';
 
@@ -139,7 +139,7 @@ export function fingerprintRows(client: DcClient, fp: string) {
 }
 
 export function deleteChatSection(client: DcClient, chat: Chat, consequence: string, deleted: () => void) {
-  const confirm = () => dialog(t('chat.deleteTitle'), h('p', {}, t('chat.deleteUndo')), [
+  const confirm = () => textDialog(t('chat.deleteTitle'), t('chat.deleteUndo'), [
     { label: t('cancel') },
     { label: t('delete'), primary: true, onClick: async () => { await client.deleteChat(chat.id); deleted(); } },
   ]);
@@ -150,7 +150,7 @@ export function deleteChatSection(client: DcClient, chat: Chat, consequence: str
 
 /** Like Delta Chat's "Clear chat": deletes the messages for this profile and keeps the chat. */
 export function clearChatSection(client: DcClient, chat: Chat) {
-  const confirm = () => dialog(t('chat.clearTitle'), h('p', {}, t('chat.deleteUndo')), [
+  const confirm = () => textDialog(t('chat.clearTitle'), t('chat.deleteUndo'), [
     { label: t('cancel') },
     { label: t('chat.clear'), primary: true, onClick: () => client.clearChat(chat.id) },
   ]);

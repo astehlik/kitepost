@@ -1,7 +1,7 @@
 import { defineComponent, type PropType } from 'vue';
 import { t } from '../../i18n';
 import { Avatar } from '../avatar';
-import { dialog, h } from '../dom';
+import { textDialog } from '../dom';
 import { addMembersDialog } from '../dialogs';
 import { ICONS } from '../icons';
 import { chatAvatarKey } from '../widgets';
@@ -18,11 +18,11 @@ export const GroupView = defineComponent({
   setup(props) {
     const { client, chatId, profile } = props;
     const image = () => client.chats.get(chatId)?.avatar;
-    const confirmLeave = () => dialog(t('group.leaveTitle'), h('p', {}, t('group.leaveText')), [
+    const confirmLeave = () => textDialog(t('group.leaveTitle'), t('group.leaveText'), [
       { label: t('cancel') },
       { label: t('group.leave'), primary: true, onClick: () => client.leaveGroup(chatId) },
     ]);
-    const confirmRemove = (fp: string, name: string) => dialog(t('group.removeTitle'), h('p', {}, t('group.removeText', { name })), [
+    const confirmRemove = (fp: string, name: string) => textDialog(t('group.removeTitle'), t('group.removeText', { name }), [
       { label: t('cancel') },
       { label: t('group.removeConfirm'), primary: true, onClick: () => client.removeMember(chatId, fp) },
     ]);

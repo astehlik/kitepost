@@ -9,7 +9,7 @@ import { t } from '../i18n';
 import { ImapClient } from '../net/imap';
 import { Avatar, chatAvatar } from './avatar';
 import { DEFAULT_RELAY, handoffBase } from './config';
-import { dialog, flashLabel, h, vueDialog } from './dom';
+import { flashLabel, h, vueDialog, textDialog } from './dom';
 import { QrCode } from './qr';
 import { AvatarPicker, field, SearchList, type ListRow } from './views/parts';
 import { busyClick, randomAlnum } from './widgets';
@@ -407,7 +407,7 @@ export function shareContactDialog(client: DcClient, fp: string, open: (id: stri
 /** Like Delta Chat's "Blocked contacts" in the chat settings. */
 export function blockedDialog(client: DcClient) {
   const changed = ref(0);
-  const unblock = (fp: string) => dialog(client.contactName(fp), h('p', {}, t('contact.unblockAsk')), [
+  const unblock = (fp: string) => textDialog(client.contactName(fp), t('contact.unblockAsk'), [
     { label: t('cancel') },
     { label: t('contact.unblock'), primary: true, onClick: async () => { await client.setBlocked(fp, false); changed.value++; } },
   ]);

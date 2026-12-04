@@ -4,7 +4,7 @@ import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../../i18n';
 import { Avatar } from '../avatar';
 import { canHandoff } from '../config';
 import { addRelayDialog, blockedDialog, editRelayDialog, exportDialog, phoneDialog, transferDialog } from '../dialogs';
-import { DATE_LOCALES, dateLocale, dialog, getDateLocale, getTheme, h, setDateLocale, setTheme, THEMES, type DateLocale, type Theme } from '../dom';
+import { DATE_LOCALES, dateLocale, getDateLocale, getTheme, setDateLocale, setTheme, THEMES, type DateLocale, type Theme, textDialog } from '../dom';
 import { EXPORT_ICON, ICONS, WAY_ICONS } from '../icons';
 import { askNotifications, busyClick, errorDialog, formatFingerprint, notificationState } from '../widgets';
 import { actionCard, AvatarPicker, field, iconButton, section, viewHeader, viewProps } from './parts';
@@ -47,7 +47,7 @@ export const SettingsView = defineComponent({
 
     function relays() {
       const addrs = client.selfAddrs();
-      const remove = (a: string) => dialog(t('relays.removeAsk', { addr: a }), h('p', {}, t('relays.removeText')), [
+      const remove = (a: string) => textDialog(t('relays.removeAsk', { addr: a }), t('relays.removeText'), [
         { label: t('cancel') },
         { label: t('relays.remove'), primary: true, onClick: () => client.removeRelay(a) },
       ]);

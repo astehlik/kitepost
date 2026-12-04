@@ -3,12 +3,12 @@ import { handoffAvailable } from '../dc/handoff';
 import { byChatOrder, type Chat, type Message } from '../dc/types';
 import { t } from '../i18n';
 import type { VcardContact } from '../dc/vcard';
-import { clear, dialog, formatDateTime, h, whileBusy } from './dom';
-import { popover } from './emoji';
+import type { Component, VNodeChild } from 'vue';
+import { clear, formatDateTime, h, textDialog, vueDialog, whileBusy } from './dom';
+import { vuePopover } from './emoji';
 import { mountChatPane, type ChatPaneApi } from './chat/ChatPane';
 import { mountSidebar } from './sidebar/Sidebar';
 import { leaveScreen } from './screen';
-import { type Component } from 'vue';
 import { ContactView } from './views/Contact';
 import { GroupView } from './views/Group';
 import { NewChatView } from './views/NewChat';
@@ -18,7 +18,7 @@ import type { ChatHost, MsgAction } from './chat/host';
 import { ICONS } from './icons';
 import { checkForUpdate } from './update';
 import { canHandoff, handoffBase, setCanHandoff } from './config';
-import { INLINE_IMAGE_TYPES, askNotifications, attachmentKind, attachmentSummary, avatarImage, busyClick, chatAvatarKey, chatImage, confirmLink, errorDialog, icon, lightbox, listenForItemMenu, mediaFiles, notificationState, notifyLater, openReactions, playableVideo, root, setNotifyLater, showMenu, vcardOf } from './widgets';
+import { INLINE_IMAGE_TYPES, askNotifications, attachmentKind, attachmentSummary, avatarImage, busyClick, chatAvatarKey, chatImage, confirmLink, errorDialog, lightbox, listenForItemMenu, mediaFiles, notificationState, notifyLater, openReactions, playableVideo, root, setNotifyLater, showMenu, vcardOf, type MenuItem } from './widgets';
 import { exportDialog, phoneDialog, showInvite } from './dialogs';
 
 // Listeners of the previous main view, removed when it is rebuilt, e.g. after a language change.
@@ -88,7 +88,7 @@ export function startMain(client: DcClient, initialChat?: string, initialSetting
     const self = chat.type === 'self';
     const forAll = canDeleteForAll(chat, msgs);
     const title = msgs.length > 1 ? t('chat.deleteMessagesTitle', { n: msgs.length }) : t('chat.deleteMessageTitle');
-    dialog(title, h('p', {}, t(self ? 'chat.deleteMessageTextSelf' : forAll ? 'chat.deleteMessageTextOwn' : 'chat.deleteMessageText')), [
+    textDialog(title, t(self ? 'chat.deleteMessageTextSelf' : forAll ? 'chat.deleteMessageTextOwn' : 'chat.deleteMessageText'), [
       { label: t('cancel') },
       { label: t(self ? 'chat.delete' : 'chat.deleteForMe'), primary: !forAll, onClick: remove(false) },
       ...forAll ? [{ label: t('chat.deleteForAll'), primary: true, onClick: remove(true) }] : [],
@@ -97,22 +97,20 @@ export function startMain(client: DcClient, initialChat?: string, initialSetting
 
   /** Like core's MsgId::get_info(), as far as Kitepost keeps the data. */
   function infoDialog(m: Message) {
-    const rows: [string, Node | string][] = [[t('info.sent'), `${formatDateTime(m.timestamp)} · ${authorName(m.from)}`]];
+    const rows: [string, VNodeChild][] = [[t('info.sent'), `${formatDateTime(m.timestamp)} · ${authorName(m.from)}`]];
     if (m.from !== 'self' && m.addedAt) rows.push([t('info.received'), formatDateTime(m.addedAt)]);
     const readBy = Object.entries(m.readBy ?? {});
-    if (readBy.length) {
-      rows.push([t('info.readBy'), h('ul', {}, ...readBy.map(([fp, ts]) => h('li', {}, `${client.contactName(fp)} · ${formatDateTime(ts)}`)))]);
-    }
+    if (readBy.length) rows.push([t('info.readBy'), <ul>{readBy.map(([fp, ts]) => <li>{`${client.contactName(fp)} · ${formatDateTime(ts)}`}</li>)}</ul>]);
     rows.push([t('info.state'), t(`state.${m.state}`) + (m.edited ? ` · ${t('chat.edited')}` : '')]);
     rows.push([t('info.encryption'), t('info.e2ee')]);
     const reactions = Object.entries(m.reactions);
-    if (reactions.length) rows.push([t('info.reactions'), h('ul', {}, ...reactions.map(([from, r]) => h('li', {}, `${r} ${authorName(from)}`)))]);
+    if (reactions.length) rows.push([t('info.reactions'), <ul>{reactions.map(([from, r]) => <li>{`${r} ${authorName(from)}`}</li>)}</ul>]);
     for (const a of m.attachments) {
       rows.push([t('info.attachment'), `${a.filename} · ${a.mime} · ${Math.ceil((a.size ?? a.data_b64.length * 3 / 4) / 1024)} KB`]);
     }
     if (m.error) rows.push([t('info.error'), m.error]);
-    if (m.id.includes('@')) rows.push([t('info.messageId'), h('span', { class: 'message-id' }, m.id)]);
-    dialog(t('chat.messageInfo'), h('dl', { class: 'info-list' }, ...rows.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])), [{ label: t('close') }]);
+    if (m.id.includes('@')) rows.push([t('info.messageId'), <span class="message-id">{m.id}</span>]);
+    vueDialog(t('chat.messageInfo'), () => <dl class="info-list">{rows.map(([k, v]) => [<dt>{k}</dt>, <dd>{v}</dd>])}</dl>, [{ label: t('close') }]);
   }
 
   function originChat(m: Message): Chat | undefined {
@@ -137,18 +135,22 @@ export function startMain(client: DcClient, initialChat?: string, initialSetting
   /** Who reacted, like WhatsApp's overlay on a tap on the reactions; the own one can be removed there. */
   function openReactedBy(anchor: HTMLElement, m: Message, remove?: () => Promise<unknown>) {
     const entries = Object.entries(m.reactions).sort(([a], [b]) => Number(b === 'self') - Number(a === 'self'));
-    const box = h('ul', { class: 'reacted-by', 'aria-label': t('info.reactions') }, ...entries.map(([from, r]) => h('li', {},
-      h('span', { class: 'emoji' }, r),
-      h('span', { class: 'name' }, authorName(from)),
-      from === 'self' && remove ? h('button', { type: 'button', class: 'link', onclick: busyClick(async () => { await remove(); close(); }) }, t('reactions.remove')) : null)));
-    const close = popover(anchor, box);
+    const close = vuePopover(anchor, () => <ul class="reacted-by" aria-label={t('info.reactions')}>
+      {entries.map(([from, r]) => <li>
+        <span class="emoji">{r}</span>
+        <span class="name">{authorName(from)}</span>
+        {from === 'self' && remove
+          ? <button type="button" class="link" onClick={busyClick(async () => { await remove(); close(); })}>{t('reactions.remove')}</button>
+          : null}
+      </li>)}
+    </ul>);
   }
 
   /** Android's message actions: all for one message, those that make sense for several. */
   function messageActions(chat: Chat, msgs: Message[]): MsgAction[] {
     const one = msgs.length === 1 ? msgs[0] : undefined;
     const canReact = one && !one.info && !chat.left && !chat.isRequest && one.id.includes('@');
-    const done = <T>(f: () => T) => () => { chatPane?.clearSelection(); return f(); };
+    const done = <T,>(f: () => T) => () => { chatPane?.clearSelection(); return f(); };
     const text = copyText(msgs);
     const actions: (MsgAction | false | undefined)[] = [
       canReact && { label: t('chat.react'), icon: ICONS.react, run: anchor => openReactions(anchor, e => {
@@ -197,16 +199,10 @@ export function startMain(client: DcClient, initialChat?: string, initialSetting
   }
 
   function openMenu(chat: Chat, m: Message, anchor: HTMLElement, at?: DOMRect, byKeyboard = false) {
-    const item = (label: string, d: string, run: () => unknown) => {
-      const b = h('button', { type: 'button', role: 'menuitem', onclick: () => { close(); run(); } }, h('span', {}, label));
-      b.prepend(icon(d));
-      return b;
-    };
-    const box = h('div', { class: 'menu', role: 'menu' },
-      ...messageActions(chat, [m]).map(a => item(a.label, a.icon, () => a.run(anchor))),
-      item(t('chat.select'), ICONS.select, () => chatPane?.toggleSelected(m.id)));
-    const close = popover(anchor, box, at);
-    if (byKeyboard) box.querySelector('button')?.focus();
+    showMenu(anchor, [
+      ...messageActions(chat, [m]).map((a): MenuItem => [a.label, a.icon, () => a.run(anchor)]),
+      [t('chat.select'), ICONS.select, () => chatPane?.toggleSelected(m.id)],
+    ], { at, focus: byKeyboard });
   }
 
   /** Pin and archive like Delta Chat's chatlist menu: right click, or a long press on touch screens. */
@@ -215,15 +211,16 @@ export function startMain(client: DcClient, initialChat?: string, initialSetting
       const chat = client.chats.get(li.dataset.chat!);
       if (!chat) return;
       const set = (v: Chat['visibility']) => () => void client.setVisibility(chat.id, v).catch(errorDialog);
-      showMenu(li, at,
+      showMenu(li, [
         chat.left || chat.isRequest ? null : [t('timer.title'), ICONS.timer, () => timerDialog(chat)],
         chat.visibility === 'pinned' ? [t('chat.unpinChat'), ICONS.pin, set(undefined)] : [t('chat.pinChat'), ICONS.pin, set('pinned')],
-        chat.visibility === 'archived' ? [t('chat.unarchive'), ICONS.archive, set(undefined)] : [t('chat.archive'), ICONS.archive, set('archived')]);
+        chat.visibility === 'archived' ? [t('chat.unarchive'), ICONS.archive, set(undefined)] : [t('chat.archive'), ICONS.archive, set('archived')],
+      ], { at });
     });
   }
 
   function savedInfo() {
-    dialog(t('chat.saved'), h('div', {}, ...(['saved.notes', 'saved.copies', 'saved.sync'] as const).map(k => h('p', {}, t(k)))), [{ label: t('close') }]);
+    textDialog(t('chat.saved'), [t('saved.notes'), t('saved.copies'), t('saved.sync')], [{ label: t('close') }]);
   }
 
   function leaveChat() {
@@ -325,7 +322,7 @@ export function startMain(client: DcClient, initialChat?: string, initialSetting
 
   function openCard(card: VcardContact) {
     const name = card.name || card.addr;
-    dialog(name, h('p', {}, t('contacts.chatWith', { name })), [
+    textDialog(name, t('contacts.chatWith', { name }), [
       { label: t('cancel') },
       {
         label: t('ok'), primary: true, onClick: async () => {
@@ -345,7 +342,7 @@ export function startMain(client: DcClient, initialChat?: string, initialSetting
     if (!c) return;
     ev.preventDefault();
     const name = client.contactName(c.fingerprint);
-    dialog(name, h('p', {}, t('contacts.chatWith', { name })), [
+    textDialog(name, t('contacts.chatWith', { name }), [
       { label: t('cancel') },
       { label: t('ok'), primary: true, onClick: async () => c.blocked ? showContact(c.fingerprint) : open(await client.chatWith(c.fingerprint)) },
     ]);
@@ -388,11 +385,15 @@ export function startMain(client: DcClient, initialChat?: string, initialSetting
     const current = chat.ephemeralTimer ?? 0;
     const choices = [0, 300, 1800, 3600, 86_400, 604_800, 3_024_000, 31_536_000];
     if (!choices.includes(current)) choices.push(current);
-    const select = h('select', { 'aria-label': t('timer.title') },
-      ...choices.sort((a, b) => a - b).map(s => h('option', { value: String(s), selected: s === current }, s ? formatDuration(s) : t('timer.off'))));
-    dialog(t('timer.title'), h('div', {}, h('p', {}, t('timer.text')), select), [
+    let chosen = current;
+    vueDialog(t('timer.title'), () => <div>
+      <p>{t('timer.text')}</p>
+      <select aria-label={t('timer.title')} onChange={(ev: Event) => { chosen = Number((ev.target as HTMLSelectElement).value); }}>
+        {choices.sort((a, b) => a - b).map(s => <option value={String(s)} selected={s === current}>{s ? formatDuration(s) : t('timer.off')}</option>)}
+      </select>
+    </div>, [
       { label: t('cancel') },
-      { label: t('save'), primary: true, onClick: () => client.setEphemeralTimer(chat.id, Number(select.value)) },
+      { label: t('save'), primary: true, onClick: () => client.setEphemeralTimer(chat.id, chosen) },
     ]);
   }
 
