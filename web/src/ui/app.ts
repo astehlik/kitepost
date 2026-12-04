@@ -11,20 +11,19 @@ import { isVcard, parseVcard, type VcardContact } from '../dc/vcard';
 import { ImapClient } from '../net/imap';
 import { Store } from '../store';
 import { importKeypair, publicKeyInfo, qrSvg, type AttachmentData } from '../wasm';
-import { applyTheme, base64ToBlob, blobToBase64, clear, DATE_LOCALES, dateLocale, dialog, flashLabel, formatAgo, formatDateTime, formatTime, getDateLocale, getTheme, setDateLocale, setTheme, THEMES, type DateLocale, type Theme, h, trustedSvg, whileBusy } from './dom';
-import { attachEmojiCompletion, emojiPicker, insertAtCursor, popover } from './emoji';
-import { splitLinks } from './links';
-import { pastedFiles, pasteIncomplete } from './paste';
+import { applyTheme, blobToBase64, clear, DATE_LOCALES, dateLocale, dialog, flashLabel, formatAgo, formatDateTime, getDateLocale, getTheme, setDateLocale, setTheme, THEMES, type DateLocale, type Theme, h, trustedSvg, whileBusy } from './dom';
+import { emojiPicker, popover } from './emoji';
 import { scanQr } from './scanner';
 import { sendErrorKind } from './send-error';
-import { chatScroll, type ChatScroll } from './chat-scroll';
+import { mountChatPane, type ChatPaneApi } from './chat/ChatPane';
+import type { ChatHost, MsgAction } from './chat/host';
+import { ICONS } from './icons';
 import { checkForUpdate } from './update';
 
 // Relative so the client works under any subdirectory, e.g. /app/ -> /bridge.
 let DEFAULT_RELAY = '';
 let DEFAULT_BRIDGE = '../bridge';
 let HANDOFF_URL = '../join/';
-const MAX_UPLOAD = 10 * 1024 * 1024;
 const INLINE_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
 const INLINE_VIDEO_TYPES = new Set(['video/mp4', 'video/webm', 'video/ogg']);
 const playableVideo = (mime: string) => INLINE_VIDEO_TYPES.has(mime) && document.createElement('video').canPlayType(mime) !== '';
@@ -701,11 +700,7 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
   let groupShown: { key: string; el: Element; refresh: () => void } | undefined;
   let settings: { key: string; el: Element } | undefined;
   let newChat: ReturnType<typeof newChatView> | undefined;
-  let shown: { chatId: string; header: Element; headerKey: string; footer: Element; footerKey: string; list: HTMLElement; pinbar: HTMLButtonElement; pinnedIds?: string; pinnedAt?: string; scroll: ChatScroll; divider?: { el: Element; before: string } } | undefined;
-  const rendered = new Map<string, { node: Element; key: string; urls: string[] }>();
-  let startReply: ((m: Message) => void) | undefined;
-  let startEdit: ((m: Message) => void) | undefined;
-  let dropTarget: { chatId: string; attach: (files: File[]) => Promise<void> } | undefined;
+  let chatPane: ChatPaneApi | undefined;
   // Like core's send_edit_request(): own text messages only.
   const canEdit = (chat: Chat, m: Message) => m.from === 'self' && !m.info && !!m.text && m.id.includes('@') && !chat.left;
 
@@ -717,7 +712,7 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
   const pane = h('section', { class: 'pane' });
   const droppable = (ev: DragEvent) => {
     const chat = current ? client.chats.get(current) : undefined;
-    return !!ev.dataTransfer?.types.includes('Files') && dropTarget?.chatId === chat?.id && !chat?.isRequest && !chat?.left;
+    return !!ev.dataTransfer?.types.includes('Files') && !!chatPane && chatPane.chatId === chat?.id && !chat.isRequest && !chat.left;
   };
   pane.addEventListener('dragover', ev => {
     if (!droppable(ev)) return;
@@ -729,7 +724,7 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
     pane.classList.remove('dropping');
     if (!droppable(ev)) return;
     ev.preventDefault();
-    void dropTarget?.attach([...ev.dataTransfer?.files ?? []]);
+    chatPane?.attach([...ev.dataTransfer?.files ?? []]);
   });
   const me = h('div', { class: 'me' });
   const keyWarning = h('div', { class: 'key-warning', role: 'alert', hidden: true });
@@ -820,47 +815,14 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
     document.title = unread ? `(${unread}) Kitepost` : 'Kitepost';
   }
 
-  function attachmentView(a: AttachmentData, urls: string[]): Node {
-    const card = vcardOf(a);
-    if (card) {
-      const name = card.name || card.addr;
-      return h('div', { class: 'attachment' }, h('button', { type: 'button', class: 'vcard', title: t('contacts.chatWith', { name }), onclick: () => openCard(card) },
-        avatar(name, card.addr, undefined, card.photo ? avatarDataUrl(card.photo) : undefined),
-        h('span', { class: 'names' }, h('strong', {}, name), h('small', {}, card.addr))));
-    }
-    const kind = INLINE_IMAGE_TYPES.has(a.mime) ? 'image' : playableVideo(a.mime) ? 'video' : undefined;
-    const blob = base64ToBlob(a.data_b64, kind ? a.mime : 'application/octet-stream');
-    const url = URL.createObjectURL(blob);
-    urls.push(url);
-    const link = h('a', { href: url, download: a.filename, rel: 'noopener' }, `📎 ${a.filename}`);
-    if (!kind) return h('div', { class: 'attachment' }, link);
-    const media = kind === 'image'
-      ? h('img', { src: url, alt: a.filename })
-      : h('video', { src: url, preload: 'metadata', muted: true, playsinline: true, tabindex: '-1', 'aria-hidden': 'true' });
-    mediaFiles.set(media, { blob, name: a.filename });
-    const open = h('button', {
-      type: 'button', class: `image ${kind}`, title: t(kind === 'image' ? 'image.open' : 'video.play'),
-      'aria-label': kind === 'video' ? `${t('video.play')}: ${a.filename}` : undefined,
-      onclick: ev => lightbox(ev.currentTarget as HTMLElement),
-    }, media, kind === 'video' ? h('span', { class: 'play' }, icon(ICONS.play)) : null);
-    return h('div', { class: 'attachment' }, open, link);
-  }
 
   const authorName = (from: string) => from === 'self' ? t('me') : client.contactName(from);
-  const repliedTo = (chat: Chat, m: Message) => m.replyTo ? client.messages.get(chat.id)?.find(x => x.id === m.replyTo) : undefined;
 
-  /** Everything `messageView` shows, so that unchanged messages keep their nodes. */
-  function messageKey(chat: Chat, m: Message): string {
-    const parent = m.quote !== undefined ? repliedTo(chat, m) : undefined;
-    return JSON.stringify([m.text, m.info, m.state, m.error, m.edited, m.pinned, !!client.savedCopy(m), m.ephemeralTimer, m.reactions, formatTime(m.timestamp),
-      m.attachments.map(a => [a.filename, a.mime, a.data_b64.length]), m.quote, parent && authorName(parent.from),
-      chat.left, chat.isRequest, chat.type === 'group' && m.from !== 'self' ? client.contactName(m.from) : '', originChat(m)?.id, originChat(m) && client.chatTitle(originChat(m)!)]);
-  }
 
   function deleteDialog(chat: Chat, msgs: Message[]) {
     const remove = (forAll: boolean) => async () => {
       await client.deleteMessages(chat.id, msgs.map(m => m.id), forAll);
-      clearSelection();
+      chatPane?.clearSelection();
     };
     const self = chat.type === 'self';
     const forAll = canDeleteForAll(chat, msgs);
@@ -901,77 +863,20 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
     const orig = client.originalOf(m);
     if (!orig) return;
     open(orig.chatId);
-    jumpTo(orig.id);
+    chatPane?.jumpTo(orig.id);
   }
 
   function showSaved(m: Message) {
     const copy = client.savedCopy(m);
     if (!copy) return;
     open(copy.chatId);
-    jumpTo(copy.id);
+    chatPane?.jumpTo(copy.id);
   }
 
-  function savedMark(m: Message): Element | null {
-    if (!client.savedCopy(m)) return null;
-    const b = h('button', { type: 'button', class: 'mark', title: t('mark.showSaved'), 'aria-label': t('mark.showSaved'), onclick: () => showSaved(m) });
-    b.append(icon(ICONS.star));
-    return b;
-  }
 
-  function originView(m: Message): Element | null {
-    const chat = originChat(m);
-    if (!chat) return null;
-    const b = h('button', { type: 'button', class: 'origin', title: t('chat.showOriginal'), onclick: () => showOriginal(m) }, h('span', {}, client.chatTitle(chat)));
-    b.prepend(icon(ICONS.forward));
-    return b;
-  }
 
-  function jumpTo(id: string) {
-    const node = rendered.get(id)?.node;
-    if (!node) return;
-    shown?.scroll.center(node);
-    node.classList.add('flash');
-    setTimeout(() => node.classList.remove('flash'), 1200);
-  }
 
-  function quoteView(chat: Chat, m: Message): Element | null {
-    if (m.quote === undefined) return null;
-    const parent = repliedTo(chat, m);
-    return h('blockquote', { class: parent ? 'quote linked' : 'quote', onclick: parent ? () => jumpTo(parent.id) : undefined },
-      parent ? h('strong', {}, authorName(parent.from)) : null,
-      h('span', {}, m.quote || '…'));
-  }
 
-  function messageView(chat: Chat, m: Message, urls: string[]): Element {
-    if (m.info) {
-      return m.replyTo
-        ? h('button', { type: 'button', class: 'info linked', 'data-id': m.id, onclick: () => jumpTo(m.replyTo!) }, m.text)
-        : h('div', { class: 'info', 'data-id': m.id }, m.text);
-    }
-    const out = m.from === 'self';
-    const state = out && m.state !== 'received' ? stateMark(m.state) : null;
-    const canReact = !chat.left && !chat.isRequest && m.id.includes('@');
-    const mine = m.reactions.self;
-    // One reaction per person: choosing the own one again removes it.
-    const react = (emoji: string) => client.sendReaction(chat.id, m.id, emoji === mine ? '' : emoji);
-    const counts = new Map<string, number>();
-    for (const r of Object.values(m.reactions)) counts.set(r, (counts.get(r) ?? 0) + 1);
-    const actions = messageActions(chat, [m]);
-    const hover = actions.filter(a => a.icon === ICONS.react || a.icon === ICONS.reply).map(actionButton);
-    const more = iconButton(ICONS.more, t('chat.more'), ev => openMenu(chat, m, more, undefined, (ev as MouseEvent).detail === 0));
-    return h('div', { class: `msg ${out ? 'out' : 'in'}${counts.size ? ' reacted' : ''}`, 'data-id': m.id },
-      !out && chat.type === 'group' ? h('div', { class: 'sender' }, client.contactName(m.from)) : null,
-      originView(m),
-      quoteView(chat, m),
-      ...m.attachments.map(a => attachmentView(a, urls)),
-      m.text ? h('div', { class: 'text' }, ...linkified(m.text, openAddress)) : null,
-      h('div', { class: 'meta' }, m.ephemeralTimer ? metaMark(ICONS.timer, 'mark.ephemeral') : null, savedMark(m), m.pinned ? metaMark(ICONS.pin, 'mark.pinned') : null, m.edited ? `${t('chat.edited')} · ` : '', formatTime(m.timestamp), state, m.error ? ` ${t(`sendError.${sendErrorKind(m.error) ?? 'other'}`)}` : ''),
-      counts.size ? h('button', {
-        type: 'button', class: 'reactions', 'aria-label': t('info.reactions'),
-        onclick: (ev: Event) => openReactedBy(ev.currentTarget as HTMLElement, m, canReact ? () => react(mine!) : undefined),
-      }, ...[...counts].map(([r, n]) => h('span', { class: r === mine ? 'reaction mine' : 'reaction' }, n > 1 ? `${r} ${n}` : r))) : null,
-      h('div', { class: 'actions' }, ...hover, more));
-  }
 
   /** Who reacted, like WhatsApp's overlay on a tap on the reactions; the own one can be removed there. */
   function openReactedBy(anchor: HTMLElement, m: Message, remove?: () => Promise<unknown>) {
@@ -983,23 +888,21 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
     const close = popover(anchor, box);
   }
 
-  type MsgAction = { label: string; icon: string; run: (anchor: HTMLElement) => unknown };
-
   /** Android's message actions: all for one message, those that make sense for several. */
   function messageActions(chat: Chat, msgs: Message[]): MsgAction[] {
     const one = msgs.length === 1 ? msgs[0] : undefined;
     const canReact = one && !one.info && !chat.left && !chat.isRequest && one.id.includes('@');
-    const done = <T>(f: () => T) => () => { clearSelection(); return f(); };
+    const done = <T>(f: () => T) => () => { chatPane?.clearSelection(); return f(); };
     const text = copyText(msgs);
     const actions: (MsgAction | false | undefined)[] = [
       canReact && { label: t('chat.react'), icon: ICONS.react, run: anchor => openReactions(anchor, e => {
-        clearSelection();
+        chatPane?.clearSelection();
         // One reaction per person: choosing the own one again removes it.
         const send = () => client.sendReaction(chat.id, one.id, e === one.reactions.self ? '' : e);
         void (anchor instanceof HTMLButtonElement ? whileBusy(anchor, send) : send()).catch(errorDialog);
       }) },
-      canReact && { label: t('chat.reply'), icon: ICONS.reply, run: done(() => startReply?.(one)) },
-      one && canEdit(chat, one) && { label: t('chat.edit'), icon: ICONS.edit, run: done(() => startEdit?.(one)) },
+      canReact && { label: t('chat.reply'), icon: ICONS.reply, run: done(() => chatPane?.reply(one)) },
+      one && canEdit(chat, one) && { label: t('chat.edit'), icon: ICONS.edit, run: done(() => chatPane?.edit(one)) },
       canResend(chat, msgs) && { label: t('chat.resend'), icon: ICONS.resend, run: done(() => client.resend(chat.id, [...msgs].sort(byChatOrder).map(m => m.id)).catch(errorDialog)) },
       one && { label: t('chat.messageInfo'), icon: ICONS.info, run: done(() => infoDialog(one)) },
       one && originChat(one) && { label: t('chat.showOriginal'), icon: ICONS.forward, run: done(() => showOriginal(one)) },
@@ -1016,7 +919,7 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
   function saveAction(m: Message): MsgAction {
     const copy = client.savedCopy(m);
     const run = () => {
-      clearSelection();
+      chatPane?.clearSelection();
       const job = copy ? client.deleteMessages(copy.chatId, [copy.id], false) : client.saveToSelf(m.chatId, m.id);
       return job.catch(errorDialog);
     };
@@ -1037,10 +940,6 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
     return parts.join('\n\n');
   }
 
-  function actionButton(a: MsgAction): HTMLButtonElement {
-    const b: HTMLButtonElement = iconButton(a.icon, a.label, () => a.run(b));
-    return b;
-  }
 
   function openMenu(chat: Chat, m: Message, anchor: HTMLElement, at?: DOMRect, byKeyboard = false) {
     const item = (label: string, d: string, run: () => unknown) => {
@@ -1050,18 +949,10 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
     };
     const box = h('div', { class: 'menu', role: 'menu' },
       ...messageActions(chat, [m]).map(a => item(a.label, a.icon, () => a.run(anchor))),
-      item(t('chat.select'), ICONS.select, () => toggleSelected(m.id)));
+      item(t('chat.select'), ICONS.select, () => chatPane?.toggleSelected(m.id)));
     const close = popover(anchor, box, at);
     if (byKeyboard) box.querySelector('button')?.focus();
   }
-
-  // ---------------------------------------------------------------- selection mode, like Android's action mode
-
-  const selected = new Set<string>();
-  const selbar = h('header', { class: 'selbar' });
-  document.addEventListener('keydown', ev => {
-    if (ev.key === 'Escape' && selected.size && !document.querySelector('dialog[open], .popover')) clearSelection();
-  }, { signal });
 
   /** Pin and archive like Delta Chat's chatlist menu: right click, or a long press on touch screens. */
   function listenForChatMenu() {
@@ -1088,131 +979,53 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
     });
   }
 
-  function listenForSelection(list: HTMLElement) {
-    const msgOf = (target: EventTarget | null) => (target as Element | null)?.closest<HTMLElement>('.msg[data-id], .info[data-id]');
-    let press: { timer: number; x: number; y: number } | undefined;
-    let longPressed = false;
-    let touch = false;
-    const cancel = () => {
-      if (press) clearTimeout(press.timer);
-      press = undefined;
-    };
-    list.addEventListener('pointerdown', ev => {
-      touch = ev.pointerType === 'touch';
-      longPressed = false;
-      const msg = msgOf(ev.target);
-      if (!touch || !msg || selected.size) return;
-      const timer = window.setTimeout(() => {
-        press = undefined;
-        longPressed = true;
-        toggleSelected(msg.dataset.id!);
-      }, 500);
-      press = { timer, x: ev.clientX, y: ev.clientY };
-    });
-    list.addEventListener('pointermove', ev => {
-      if (press && Math.hypot(ev.clientX - press.x, ev.clientY - press.y) > 10) cancel();
-    });
-    list.addEventListener('pointerup', cancel);
-    list.addEventListener('pointercancel', cancel);
-    list.addEventListener('contextmenu', ev => {
-      const msg = msgOf(ev.target);
-      const chat = current ? client.chats.get(current) : undefined;
-      const m = msg && chat && client.messages.get(chat.id)?.find(x => x.id === msg.dataset.id);
-      if (!m || !chat || window.getSelection()?.toString() || (ev.target as Element).closest('a.link')) return;
-      ev.preventDefault();
-      if (!touch && !selected.size) openMenu(chat, m, msg, new DOMRect(ev.clientX, ev.clientY, 0, 0));
-    });
-    // Capturing, so that in selection mode a tap on a quote or reaction selects instead.
-    list.addEventListener('click', ev => {
-      const msg = msgOf(ev.target);
-      const link = (ev.target as Element).closest('a');
-      const selects = selected.size ? !link?.hasAttribute('download') : !link && (ev.ctrlKey || ev.metaKey);
-      if (longPressed || (msg && selects)) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        if (!longPressed && msg) toggleSelected(msg.dataset.id!);
-        longPressed = false;
-      }
-    }, true);
-  }
 
-  function toggleSelected(id: string) {
-    if (!selected.delete(id)) selected.add(id);
-    const chat = current ? client.chats.get(current) : undefined;
-    if (chat && shown) renderMessages(chat, shown.list);
-  }
 
-  function clearSelection() {
-    if (!selected.size) return;
-    selected.clear();
-    const chat = current ? client.chats.get(current) : undefined;
-    if (chat && shown) renderMessages(chat, shown.list);
-  }
 
-  function renderSelection(chat: Chat, list: HTMLElement) {
-    const msgs = (client.messages.get(chat.id) ?? []).filter(m => selected.has(m.id));
-    for (const id of [...selected]) if (!msgs.some(m => m.id === id)) selected.delete(id);
-    pane.classList.toggle('selecting', msgs.length > 0);
-    list.classList.toggle('selecting', msgs.length > 0);
-    if (!msgs.length) return selbar.replaceChildren();
-    selbar.replaceChildren(
-      iconButton(ICONS.close, t('chat.selectCancel'), clearSelection),
-      h('strong', { class: 'count' }, t('chat.selected', { n: msgs.length })),
-      ...messageActions(chat, msgs).map(actionButton));
-  }
 
-  function forgetMessages() {
-    for (const r of rendered.values()) for (const u of r.urls) URL.revokeObjectURL(u);
-    rendered.clear();
-  }
 
-  function chatHeader(chat: Chat): [string, Element] {
-    const contact = chat.contact ? client.contacts.get(chat.contact) : undefined;
-    const subtitle = chat.type === 'self'
-      ? t('chat.savedSubtitle')
-      : chat.type === 'group'
-      ? t('chat.members', { n: chat.members.length + 1 })
-      : contact?.lastSeen ? t('chat.lastSeen', { when: formatAgo(contact.lastSeen) }) : '';
-    const key = JSON.stringify([client.chatTitle(chat), subtitle, chat.type, chat.grpid, contact?.fingerprint, contact?.addr, contact?.avatar?.slice(-24), chat.avatar?.slice(-24), contact && client.freshness(contact) === 'recent', chat.ephemeralTimer]);
-    const timerLabel = chat.ephemeralTimer ? t('timer.current', { duration: formatDuration(chat.ephemeralTimer) }) : '';
-    const settings = () => {
-      if (chat.type === 'single' && chat.contact) return showContact(chat.contact, chat.id);
-      view = { group: chat.id };
-      current = undefined;
-      renderAll();
-    };
-    return [key, h('header', { class: 'chathead' },
-      h('button', { class: 'back', onclick: () => { current = undefined; renderAll(); } }, '‹'),
-      chatAvatar(client, chat),
-      h('button', { type: 'button', class: 'who', title: t('chat.settings'), onclick: settings }, h('strong', {}, client.chatTitle(chat)), subtitle ? h('small', {}, subtitle) : null),
-      chat.ephemeralTimer ? h('button', { class: 'icon-button', title: timerLabel, 'aria-label': timerLabel, onclick: () => timerDialog(chat) }, icon(ICONS.timer)) : null,
-      chat.type === 'group' ? h('button', { onclick: busyClick(() => showInvite(client, chat.id)) }, t('invite.link')) : null,
-      chat.type === 'self' ? h('button', { class: 'icon-button', title: t('saved.about'), 'aria-label': t('saved.about'), onclick: savedInfo }, icon(ICONS.info)) : null,
-      h('button', { class: 'icon-button edit-chat', title: t('chat.settings'), 'aria-label': t('chat.settings'), onclick: settings }, icon(ICONS.edit)))];
-  }
 
   function savedInfo() {
     dialog(t('chat.saved'), h('div', {}, ...(['saved.notes', 'saved.copies', 'saved.sync'] as const).map(k => h('p', {}, t(k)))), [{ label: t('close') }]);
   }
 
   function leaveChat() {
-    shown?.scroll.stop();
-    shown = undefined;
-    selected.clear();
-    pane.classList.remove('selecting');
-    forgetMessages();
+    chatPane?.unmount();
+    chatPane = undefined;
   }
 
-  const footerKey = (chat: Chat) => JSON.stringify([chat.isRequest, chat.left]);
+  const chatHost: ChatHost = {
+    client,
+    close: () => { current = undefined; renderAll(); },
+    openChatSettings: chat => {
+      if (chat.type === 'single' && chat.contact) return showContact(chat.contact, chat.id);
+      view = { group: chat.id };
+      current = undefined;
+      renderAll();
+    },
+    timerDialog: chat => timerDialog(chat),
+    showInvite: chat => showInvite(client, chat.id),
+    savedInfo: () => savedInfo(),
+    chatAvatar: chat => chatAvatar(client, chat),
+    cardAvatar: card => avatar(card.name || card.addr, card.addr, undefined, card.photo ? avatarDataUrl(card.photo) : undefined),
+    actions: (chat, msgs) => messageActions(chat, msgs),
+    openMenu: (chat, m, anchor, at, byKeyboard) => openMenu(chat, m, anchor, at, byKeyboard),
+    openReactedBy: (anchor, m, remove) => openReactedBy(anchor, m, remove),
+    authorName: from => authorName(from),
+    originChat: m => originChat(m),
+    showOriginal: m => showOriginal(m),
+    showSaved: m => showSaved(m),
+    vcardOf,
+    openCard: card => openCard(card),
+    openAddress: (addr, ev) => openAddress(addr, ev),
+    confirmLink,
+    mediaKind: mime => INLINE_IMAGE_TYPES.has(mime) ? 'image' : playableVideo(mime) ? 'video' : undefined,
+    registerMedia: (el, file) => mediaFiles.set(el, file),
+    lightbox,
+    canEdit,
+    errorDialog,
+  };
 
-  function chatFooter(chat: Chat): Element {
-    return chat.isRequest
-      ? h('div', { class: 'request' },
-        h('span', {}, t('chat.request')),
-        h('button', { class: 'primary', onclick: busyClick(() => client.acceptChat(chat.id, true)) }, t('accept')),
-        h('button', { onclick: busyClick(async () => { await client.blockChat(chat.id); current = undefined; renderAll(); }) }, t('block')))
-      : composer(chat);
-  }
 
   function renderPane() {
     const chat = current ? client.chats.get(current) : undefined;
@@ -1273,242 +1086,13 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
       pane.replaceChildren(h('div', { class: 'placeholder' }, h('p', {}, t('pane.select')), h('p', {}, t('pane.e2e'))));
       return;
     }
-    if (shown?.chatId !== chat.id) {
-      forgetMessages();
-      const [headerKey, header] = chatHeader(chat);
-      const footer = chatFooter(chat);
-      const list = h('div', { class: 'messages' });
-      const pinbar = h('button', { type: 'button', class: 'pinbar', hidden: true, onclick: () => showPinned(chat.id) });
-      const count = h('span', { class: 'count', hidden: true });
-      const jump = h('button', { type: 'button', class: 'jump', hidden: true, title: t('chat.jumpToEnd'), 'aria-label': t('chat.jumpToEnd'), onclick: () => shown?.scroll.toEnd() },
-        icon(ICONS.down), count);
-      const divider = unreadDivider(chat);
-      shown?.scroll.stop();
-      shown = { chatId: chat.id, header, headerKey, footer, footerKey: footerKey(chat), list, pinbar, divider, scroll: chatScroll(list, jump, count, divider?.el) };
-      selected.clear();
-      listenForSelection(list);
-      pane.replaceChildren(header, selbar, pinbar, h('div', { class: 'scroller' }, list, jump), footer);
+    if (chatPane?.chatId !== chat.id) {
+      leaveChat();
+      chatPane = mountChatPane(pane, chatHost, chat.id);
     } else {
-      const [headerKey, header] = chatHeader(chat);
-      if (headerKey !== shown.headerKey) {
-        shown.header.replaceWith(header);
-        Object.assign(shown, { header, headerKey });
-      }
-      if (footerKey(chat) !== shown.footerKey) {
-        const footer = chatFooter(chat);
-        shown.footer.replaceWith(footer);
-        Object.assign(shown, { footer, footerKey: footerKey(chat) });
-      }
+      chatPane.refresh();
     }
-    renderMessages(chat, shown.list);
-    renderPinned(chat);
     if (!document.hidden) void client.markRead(chat.id);
-  }
-
-  /** Like core's get_pinned_messages(): the bar starts at the newest and steps back with every tap. */
-  function renderPinned(chat: Chat) {
-    if (!shown) return;
-    const pinned = (client.messages.get(chat.id) ?? []).filter(m => m.pinned);
-    const ids = pinned.map(x => x.id).join(' ');
-    if (ids !== shown.pinnedIds) Object.assign(shown, { pinnedIds: ids, pinnedAt: undefined });
-    const m = pinned.find(x => x.id === shown!.pinnedAt) ?? pinned.at(-1);
-    shown.pinnedAt = m?.id;
-    shown.pinbar.hidden = !m;
-    if (!m) return;
-    const label = pinned.length > 1 ? t('chat.pinnedOf', { n: pinned.indexOf(m) + 1, count: pinned.length }) : t('chat.pinned');
-    shown.pinbar.replaceChildren(icon(ICONS.pin), h('span', {},
-      h('strong', {}, label),
-      h('span', {}, m.text || m.attachments[0]?.filename || '')));
-  }
-
-  function showPinned(chatId: string) {
-    const chat = client.chats.get(chatId);
-    if (!shown || !chat) return;
-    const pinned = (client.messages.get(chatId) ?? []).filter(m => m.pinned);
-    const i = pinned.findIndex(m => m.id === shown!.pinnedAt);
-    if (i < 0) return;
-    jumpTo(pinned[i].id);
-    shown.pinnedAt = pinned[(i - 1 + pinned.length) % pinned.length].id;
-    renderPinned(chat);
-  }
-
-  /** Like Delta Chat's "N new messages" marker: before the oldest of the chat's unread messages. */
-  function unreadDivider(chat: Chat) {
-    if (!chat.unread) return undefined;
-    const incoming = (client.messages.get(chat.id) ?? []).filter(m => m.from !== 'self' && !m.info);
-    const first = incoming[Math.max(0, incoming.length - chat.unread)];
-    if (!first) return undefined;
-    const text = chat.unread === 1 ? t('chat.unreadOne') : t('chat.unread', { n: chat.unread });
-    return { el: h('div', { class: 'unread-divider' }, text), before: first.id };
-  }
-
-  function renderMessages(chat: Chat, list: HTMLElement) {
-    const msgs = client.messages.get(chat.id) ?? [];
-    const { scroll, divider } = shown!;
-    const wasAtEnd = scroll.atEnd();
-    const firstRender = rendered.size === 0;
-    const fresh = msgs.filter(m => !rendered.has(m.id));
-    const ownNew = !firstRender && fresh.some(m => m.from === 'self' && !m.info);
-    const ids = new Set(msgs.map(m => m.id));
-    if (divider && !ids.has(divider.before)) divider.el.remove();
-    for (const [id, r] of rendered) {
-      if (ids.has(id)) continue;
-      scroll.unobserve(r.node);
-      r.node.remove();
-      for (const u of r.urls) URL.revokeObjectURL(u);
-      rendered.delete(id);
-    }
-    let prev: Element | null = null;
-    for (const m of msgs) {
-      const key = messageKey(chat, m);
-      let r = rendered.get(m.id);
-      if (r?.key !== key) {
-        const urls: string[] = [];
-        const node = messageView(chat, m, urls);
-        if (r) {
-          scroll.unobserve(r.node);
-          r.node.replaceWith(node);
-          for (const u of r.urls) URL.revokeObjectURL(u);
-        }
-        scroll.observe(node);
-        r = { node, key, urls };
-        rendered.set(m.id, r);
-      }
-      for (const node of m.id === divider?.before ? [divider.el, r.node] : [r.node]) {
-        if ((prev ? prev.nextElementSibling : list.firstElementChild) !== node) {
-          if (prev) prev.after(node);
-          else list.prepend(node);
-        }
-        prev = node;
-      }
-      r.node.classList.toggle('selected', selected.has(m.id));
-    }
-    renderSelection(chat, list);
-    const arrived = firstRender ? 0 : fresh.filter(m => m.from !== 'self' && !m.info).length;
-    if (ownNew || (arrived && wasAtEnd)) scroll.toEnd();
-    else scroll.arrived(arrived);
-  }
-
-  function composer(chat: Chat): Element {
-    let attachments: AttachmentData[] = [];
-    let quoted: Message | undefined;
-    let editing: Message | undefined;
-    const input = h('textarea', { rows: '1', placeholder: chat.left ? t('chat.notMember') : t('chat.message'), disabled: chat.left });
-    const file = h('input', { type: 'file', multiple: true, hidden: true });
-    const chips = h('div', { class: 'chips' });
-    const renderChips = () => chips.replaceChildren(...attachments.map(a => h('button', {
-      type: 'button', class: 'chip', title: t('chat.removeFile'),
-      onclick: () => { attachments = attachments.filter(x => x !== a); renderChips(); input.focus(); },
-    }, `📎 ${a.filename} ✕`)));
-    const replyBox = h('div', { class: 'reply', hidden: true });
-    /** Shows what the next message replies to or which message it edits; without `kind` neither. */
-    const setContext = (kind?: 'reply' | 'edit', m?: Message) => {
-      if (editing && kind !== 'edit') input.value = '';
-      quoted = kind === 'reply' ? m : undefined;
-      editing = kind === 'edit' ? m : undefined;
-      replyBox.hidden = !m;
-      replyBox.replaceChildren();
-      if (!m) return;
-      const cancel = t(kind === 'edit' ? 'chat.editCancel' : 'chat.replyCancel');
-      replyBox.append(
-        h('div', {}, h('strong', {}, kind === 'edit' ? t('chat.editing') : authorName(m.from)), h('span', {}, m.text || m.attachments[0]?.filename || '')),
-        h('button', { type: 'button', class: 'icon', title: cancel, 'aria-label': cancel, onclick: () => { setContext(); input.focus(); } }, '✕'));
-      if (kind === 'edit') {
-        attachments = [];
-        renderChips();
-        input.value = m.text;
-      }
-      input.focus();
-    };
-    startReply = m => setContext('reply', m);
-    startEdit = m => setContext('edit', m);
-    const sendEdit = async (m: Message, text: string) => {
-      setContext();
-      try {
-        await client.sendEdit(chat.id, m.id, text);
-      } catch (e) {
-        setContext('edit', m);
-        input.value = text;
-        errorDialog(e);
-      }
-    };
-    const send = async () => {
-      const text = input.value.trim();
-      if (editing) return text ? sendEdit(editing, text) : undefined;
-      if (!text && !attachments.length) return;
-      const atts = attachments;
-      const q = quoted;
-      const before = client.messages.get(chat.id)?.length ?? 0;
-      input.value = '';
-      attachments = [];
-      renderChips();
-      setContext();
-      try {
-        // Delta Chat shows one file per message; the text and the reply go with the first.
-        await client.sendText(chat.id, text, atts[0], q);
-        for (const a of atts.slice(1)) await client.sendText(chat.id, '', a);
-      } catch (e) {
-        // A message that was created shows its error itself.
-        if ((client.messages.get(chat.id)?.length ?? 0) > before) return console.warn(e);
-        const ta = pane.querySelector('textarea');
-        if (ta && !ta.value) ta.value = text;
-        if (q && !quoted) setContext('reply', q);
-        errorDialog(e);
-      }
-    };
-    const attach = async (files: File[]) => {
-      if (editing) setContext();
-      if (files.some(f => f.size > MAX_UPLOAD)) void dialog(t('chat.tooLargeTitle'), h('p', {}, t('chat.tooLargeText')), [{ label: t('ok') }]);
-      for (const f of files.filter(f => f.size <= MAX_UPLOAD)) {
-        attachments.push({ filename: f.name.replace(/[\\/\p{Cc}]/gu, '_') || 'file', mime: f.type || 'application/octet-stream', data_b64: await blobToBase64(f) });
-      }
-      renderChips();
-      input.focus();
-    };
-    dropTarget = { chatId: chat.id, attach };
-    file.addEventListener('change', () => {
-      const files = [...file.files ?? []];
-      file.value = '';
-      void attach(files);
-    });
-    input.addEventListener('paste', ev => {
-      const data = ev.clipboardData;
-      if (!data) return;
-      const args: [File[], string, string] = [[...data.files], data.getData('text/plain'), data.getData('text/uri-list')];
-      const files = pastedFiles(...args);
-      if (!files) return;
-      ev.preventDefault();
-      void attach(files);
-      const missing = pasteIncomplete(...args);
-      if (missing) dialog(t('chat.pasteIncompleteTitle'), h('p', {}, t('chat.pasteIncompleteText', missing)), [{ label: t('ok'), primary: true }]);
-    });
-    const grow = h('div', { class: 'grow' }, replyBox, chips, input);
-    // Before the Enter handler below, so that Enter picks a suggestion instead of sending.
-    attachEmojiCompletion(input, grow);
-    const emojiButton = h('button', { class: 'icon', type: 'button', title: t('chat.emoji'), 'aria-label': t('chat.emoji'), disabled: chat.left }, '😊');
-    emojiButton.addEventListener('click', () => {
-      const close = popover(emojiButton, emojiPicker(emoji => { close(); insertAtCursor(input, emoji); }));
-    });
-    input.addEventListener('keydown', ev => {
-      if (ev.key === 'Enter' && !ev.shiftKey) {
-        ev.preventDefault();
-        void send();
-      } else if (ev.key === 'Escape' && (quoted || editing)) {
-        ev.preventDefault();
-        setContext();
-      } else if (ev.key === 'ArrowUp' && !input.value && !editing) {
-        const last = [...client.messages.get(chat.id) ?? []].reverse().find(m => m.from === 'self' && !m.info);
-        if (last && canEdit(chat, last)) {
-          ev.preventDefault();
-          setContext('edit', last);
-        }
-      }
-    });
-    return h('footer', { class: 'composer' },
-      emojiButton, grow,
-      h('button', { class: 'icon', title: t('chat.attach'), 'aria-label': t('chat.attach'), disabled: chat.left, onclick: () => file.click() }, '📎'),
-      file,
-      h('button', { class: 'primary', disabled: chat.left, onclick: send }, t('chat.send')));
   }
 
   function open(chatId: string) {
@@ -1638,40 +1222,7 @@ function openReactions(anchor: HTMLElement, react: (emoji: string) => void) {
 
 // ------------------------------------------------------------------ avatars & icons
 
-const ICONS = {
-  qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z',
-  addContact: 'M15 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20M8.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19 8v6M22 11h-6',
-  edit: 'M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z',
-  settings: 'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
-  reply: 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
-  trash: 'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6',
-  info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01',
-  react: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 14.5s1.3 1.8 3.5 1.8 3.5-1.8 3.5-1.8M9 9.5h.01M15 9.5h.01',
-  star: 'M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z',
-  more: 'M4 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M18 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0',
-  copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
-  select: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12l3 3 5-6',
-  pin: 'M12 17v5M9 4h6M10 4v6l-3.5 4v3h11v-3L14 10V4',
-  archive: 'M3 4h18v4H3zM5 8v12h14V8M10 12h4',
-  timer: 'M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9',
-  back: 'M15 18l-6-6 6-6',
-  down: 'M6 9l6 6 6-6',
-  forward: 'M9 6l6 6-6 6',
-  resend: 'M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5',
-  download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
-  close: 'M6 6l12 12M18 6 6 18',
-  play: 'M8 5.5v13l10.5-6.5z',
-  newChat: 'M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12zM12 8.5v7M8.5 12h7',
-  group: 'M16 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM22 20v-1.5a4 4 0 0 0-3-3.87M16 4.13a3.5 3.5 0 0 1 0 6.75',
-};
 
-/** The state of an own message as an icon whose label says what it means. */
-function stateMark(state: Exclude<Message['state'], 'received'>): Element {
-  const label = t(`mark.${state}`);
-  const mark = h('span', { class: 'state', 'data-state': state, role: 'img', 'aria-label': label, title: label });
-  mark.append(icon(STATE_ICONS[state]));
-  return mark;
-}
 
 function metaMark(d: string, key: 'mark.pinned' | 'mark.pinnedChat' | 'mark.ephemeral'): Element {
   const label = t(key);
@@ -1680,12 +1231,6 @@ function metaMark(d: string, key: 'mark.pinned' | 'mark.pinnedChat' | 'mark.ephe
   return mark;
 }
 
-const STATE_ICONS = {
-  pending: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
-  sent: 'M4 12.5 9 17.5 20 6.5',
-  read: 'M1.5 12.5 6.5 17.5 17.5 6.5M11.5 16.5l1 1 11-11',
-  failed: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5v5.5M12 16.5h.01',
-};
 
 function icon(d: string): SVGSVGElement {
   const ns = 'http://www.w3.org/2000/svg';
@@ -2024,14 +1569,6 @@ function newChatView(client: DcClient, open: (id: string) => void, profile: (fp:
   return { el, refresh };
 }
 
-function linkified(text: string, onAddress?: (addr: string, ev: Event) => void): (string | Node)[] {
-  return splitLinks(text).map(({ text, href, addr, suspicious }) => !href ? text : addr ? h('a', {
-    class: 'link', href, onclick: onAddress && (ev => onAddress(addr, ev)),
-  }, text) : h('a', {
-    class: 'link', href, target: '_blank', rel: 'noopener noreferrer',
-    onclick: suspicious ? ev => { ev.preventDefault(); confirmLink(href); } : undefined,
-  }, text));
-}
 
 const mediaFiles = new WeakMap<Element, { blob: Blob; name: string }>();
 

@@ -1,10 +1,16 @@
 const NEAR_END = 40;
 const ANCHOR_MARGIN = 16;
 
+export interface JumpState {
+  visible: boolean;
+  /** Messages that arrived while the list was away from its end. */
+  unseen: number;
+}
+
 export type ChatScroll = ReturnType<typeof chatScroll>;
 
 /** Holds the message list at its end, or at `anchor` until the user scrolls, also while media loads. */
-export function chatScroll(list: HTMLElement, jump: HTMLButtonElement, count: HTMLElement, anchor?: Element) {
+export function chatScroll(list: HTMLElement, anchor: Element | undefined, onState: (state: JumpState) => void) {
   let follow: Element | 'end' | undefined = anchor ?? 'end';
   let centered = false;
   let unseen = 0;
@@ -12,10 +18,9 @@ export function chatScroll(list: HTMLElement, jump: HTMLButtonElement, count: HT
   const atEnd = () => list.scrollHeight - list.scrollTop - list.clientHeight < NEAR_END;
 
   function update() {
-    jump.hidden = atEnd();
-    if (jump.hidden) unseen = 0;
-    count.hidden = !unseen;
-    count.textContent = String(unseen);
+    const end = atEnd();
+    if (end) unseen = 0;
+    onState({ visible: !end, unseen });
   }
 
   function apply() {
@@ -36,13 +41,21 @@ export function chatScroll(list: HTMLElement, jump: HTMLButtonElement, count: HT
   });
   const resized = new ResizeObserver(apply);
   resized.observe(list);
+  for (const child of list.children) resized.observe(child);
+  const children = new MutationObserver(records => {
+    for (const r of records) {
+      for (const n of r.addedNodes) if (n instanceof Element) resized.observe(n);
+      for (const n of r.removedNodes) if (n instanceof Element) resized.unobserve(n);
+    }
+  });
+  children.observe(list, { childList: true });
 
   return {
     atEnd,
-    apply,
-    observe: (node: Element) => resized.observe(node),
-    unobserve: (node: Element) => resized.unobserve(node),
-    stop: () => resized.disconnect(),
+    stop() {
+      resized.disconnect();
+      children.disconnect();
+    },
     center(node: Element) {
       follow = node;
       centered = true;
