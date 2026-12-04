@@ -1,78 +1,26 @@
-import { NoRelayReachable, onFirstWorkingRelay, RELAY_CANDIDATES } from '../dc/autorelay';
+import { RELAY_CANDIDATES } from '../dc/autorelay';
 import { fileReader, readBackup } from '../dc/backup';
 import { canDeleteForAll, canResend, DcClient, formatDuration, MAX_RELAYS, pinnable, savable } from '../dc/client';
-import { createHandoff, handoffAvailable, handoffState, HandoffTooLarge } from '../dc/handoff';
-import { provideBackup, receiveBackup } from '../dc/transfer';
-import { instanceOf, parseTransfer, transferLink, transferRelayHost } from '../dc/transfer-link';
+import { handoffAvailable } from '../dc/handoff';
+import { receiveBackup } from '../dc/transfer';
+import { parseTransfer, transferRelayHost } from '../dc/transfer-link';
 import { byChatOrder, type Chat, type Message } from '../dc/types';
-import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../i18n';
+import { t } from '../i18n';
 import { avatarDataUrl } from '../dc/avatar';
-import { isVcard, parseVcard, type VcardContact } from '../dc/vcard';
-import { ImapClient } from '../net/imap';
+import type { VcardContact } from '../dc/vcard';
 import { Store } from '../store';
-import { importKeypair, publicKeyInfo, qrSvg, type AttachmentData } from '../wasm';
-import { applyTheme, blobToBase64, clear, DATE_LOCALES, dateLocale, dialog, flashLabel, formatAgo, formatDateTime, getDateLocale, getTheme, setDateLocale, setTheme, THEMES, type DateLocale, type Theme, h, trustedSvg, whileBusy } from './dom';
-import { emojiPicker, popover } from './emoji';
+import { importKeypair, publicKeyInfo, qrSvg } from '../wasm';
+import { applyTheme, clear, DATE_LOCALES, dateLocale, dialog, formatAgo, formatDateTime, getDateLocale, getTheme, setDateLocale, setTheme, THEMES, type DateLocale, type Theme, h, trustedSvg, whileBusy } from './dom';
+import { popover } from './emoji';
 import { scanQr } from './scanner';
-import { sendErrorKind } from './send-error';
 import { mountChatPane, type ChatPaneApi } from './chat/ChatPane';
 import { mountSidebar } from './sidebar/Sidebar';
 import type { ChatHost, MsgAction } from './chat/host';
 import { ICONS } from './icons';
 import { checkForUpdate } from './update';
-
-// Relative so the client works under any subdirectory, e.g. /app/ -> /bridge.
-let DEFAULT_RELAY = '';
-let DEFAULT_BRIDGE = '../bridge';
-let HANDOFF_URL = '../join/';
-const INLINE_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
-const INLINE_VIDEO_TYPES = new Set(['video/mp4', 'video/webm', 'video/ogg']);
-const playableVideo = (mime: string) => INLINE_VIDEO_TYPES.has(mime) && document.createElement('video').canPlayType(mime) !== '';
-
-const root = () => document.getElementById('app')!;
-
-function randomAlnum(n: number): string {
-  const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
-  const out: string[] = [];
-  while (out.length < n) {
-    for (const b of crypto.getRandomValues(new Uint8Array(n * 2))) {
-      if (b < 252 && out.length < n) out.push(alphabet[b % 36]);
-    }
-  }
-  return out.join('');
-}
-
-function field(label: string, input: HTMLElement, hint?: string) {
-  return h('label', { class: 'field' }, h('span', {}, label), input, hint ? h('small', {}, hint) : null);
-}
-
-function errorBox() {
-  return h('p', { class: 'error', hidden: true });
-}
-
-function showError(box: HTMLElement, e: unknown) {
-  box.textContent = e instanceof Error ? e.message : String(e);
-  box.hidden = false;
-}
-
-/**
- * Password managers file a passphrase under a username. Without a username field, KeePassXC
- * misreads the first of two passphrase fields, so both forms get the same fixed one.
- */
-function passwordManagerUsername() {
-  return h('input', {
-    type: 'text', name: 'username', autocomplete: 'username', value: 'Kitepost', readonly: true,
-    tabindex: '-1', 'aria-hidden': 'true', class: 'visually-hidden',
-  });
-}
-
-function rememberField() {
-  const box = h('input', { type: 'checkbox' });
-  const el = h('div', { class: 'remember' },
-    h('label', { class: 'check' }, box, t('remember.label')),
-    h('small', { class: 'hint' }, t('remember.hint')));
-  return { el, box };
-}
+import { DEFAULT_BRIDGE, DEFAULT_RELAY, canHandoff, handoffBase, loadRuntimeConfig, setCanHandoff } from './config';
+import { INLINE_IMAGE_TYPES, ListRow, askNotifications, attachmentKind, attachmentSummary, avatar, avatarImage, avatarPicker, busyClick, chatAvatar, chatAvatarKey, chatImage, confirmLink, errorBox, errorDialog, field, formatFingerprint, icon, iconButton, languageSelect, lightbox, listenForItemMenu, mediaFiles, notificationState, notifyLater, openReactions, passwordManagerUsername, playableVideo, randomAlnum, rememberField, root, searchList, setNotifyLater, showError, showMenu, vcardOf } from './widgets';
+import { addMembersDialog, addRelayDialog, blockedDialog, createOnAnyRelay, editRelayDialog, exportDialog, groupDialog, joinDialog, phoneDialog, phoneSetup, shareContactDialog, showInvite, transferDialog } from './dialogs';
 
 async function openStore(store: Store) {
   const client = await DcClient.load(store);
@@ -81,31 +29,6 @@ async function openStore(store: Store) {
   if (pendingTransfer) {
     pendingTransfer = undefined;
     dialog(t('transfer.title'), h('p', {}, t('transfer.hasProfile')), [{ label: t('ok'), primary: true }]);
-  }
-}
-
-function languageSelect(onChange: () => void) {
-  const select = h('select', { 'aria-label': t('language') },
-    ...Object.entries(LANGUAGES).map(([code, name]) => h('option', { value: code, selected: code === getLanguage() }, name)));
-  select.addEventListener('change', () => {
-    setLanguage(select.value as Lang);
-    onChange();
-  });
-  return select;
-}
-
-// ------------------------------------------------------------------ lock & onboarding
-
-async function loadRuntimeConfig() {
-  try {
-    const res = await fetch('./config.json', { cache: 'no-store' });
-    if (!res.ok) return;
-    const cfg = await res.json();
-    if (typeof cfg.bridgeUrl === 'string' && cfg.bridgeUrl) DEFAULT_BRIDGE = cfg.bridgeUrl;
-    if (typeof cfg.defaultRelay === 'string' && cfg.defaultRelay) DEFAULT_RELAY = cfg.defaultRelay;
-    if (typeof cfg.handoffUrl === 'string') HANDOFF_URL = cfg.handoffUrl;
-  } catch {
-    // Optional file.
   }
 }
 
@@ -157,17 +80,6 @@ function screen(title: string, rerender: () => void, ...content: Node[]) {
     h('div', { class: 'card' }, h('img', { class: 'card-logo', src: './icon.svg', alt: '' }), h('h1', {}, title), ...content,
       h('div', { class: 'card-footer' }, languageSelect(rerender)))));
 }
-
-function errorDialog(e: unknown) {
-  const raw = e instanceof Error ? e.message : String(e);
-  const kind = sendErrorKind(raw);
-  dialog(t('error.title'), h('div', {}, h('p', {}, kind ? t(`sendError.${kind}`) : raw), kind ? h('p', { class: 'error-detail' }, raw) : null),
-    [{ label: t('ok'), primary: true }]);
-}
-
-/** A click handler that keeps its button busy while `job` runs and reports failures. */
-const busyClick = (job: () => Promise<unknown>) => (ev: Event) =>
-  void whileBusy(ev.currentTarget as HTMLButtonElement, job).catch(errorDialog);
 
 function renderUnlock() {
   const pass = h('input', { type: 'password', id: 'current-password', name: 'current-password', autocomplete: 'current-password', required: true });
@@ -301,13 +213,6 @@ function renderWay(store: Store, way: Way) {
   root().querySelector('.card-logo')!.replaceWith(wayBadge(way));
   if (back) root().querySelector('.card')!.prepend(back);
   content.querySelector<HTMLElement>('input:not([type=hidden]):not([readonly]), button')?.focus();
-}
-
-/** A new random address on the first candidate relay that answers through the bridge. */
-function createOnAnyRelay<T>(bridgeUrl: string, hosts: readonly string[], use: (host: string) => Promise<T>) {
-  const probe = async (host: string) => { (await ImapClient.connect(bridgeUrl, host, 993, 10_000)).close(); };
-  return onFirstWorkingRelay(hosts, probe, use)
-    .catch(e => { throw e instanceof NoRelayReachable ? new Error(t('setup.noRelay')) : e; });
 }
 
 const finishSetup = async (client: DcClient) => {
@@ -487,96 +392,6 @@ async function renderConnectPhone(client: DcClient) {
   render();
 }
 
-const handoffBase = () => (HANDOFF_URL ? new URL(HANDOFF_URL, location.href).href : '');
-
-/** A QR code that moves this profile to Delta Chat on a phone; polling stops when `signal` aborts. */
-function phoneSetup(client: DcClient, signal: AbortSignal): HTMLElement {
-  const box = h('div', { class: 'phone-setup' });
-  const newCode = () => h('button', { type: 'button', onclick: () => void show() }, t('phone.newCode'));
-  const show = async () => {
-    const status = h('p', { class: 'hint' }, t('phone.preparing'));
-    box.replaceChildren(status);
-    try {
-      const handoff = await createHandoff(handoffBase(), client, share => {
-        status.textContent = t('phone.uploading', { percent: Math.round(share * 100) });
-      });
-      box.replaceChildren(h('div', { class: 'qr' }, trustedSvg(qrSvg(handoff.url))),
-        h('p', { class: 'hint' }, t('phone.waiting')),
-        h('p', { class: 'hint' }, h('a', { href: handoff.url, target: '_blank', rel: 'noopener noreferrer' }, t('phone.thisDevice'))));
-      while (!signal.aborted) {
-        await new Promise(r => setTimeout(r, 2000));
-        if (signal.aborted) return;
-        const state = await handoffState(handoff).catch(() => 'waiting');
-        if (state === 'fetched') {
-          void client.markSecured();
-          return box.replaceChildren(h('p', { class: 'ok' }, t('phone.fetched')));
-        }
-        if (state === 'expired') return box.replaceChildren(h('p', {}, t('phone.expired')), newCode());
-      }
-    } catch (e) {
-      console.warn('handoff failed', e);
-      if (e instanceof HandoffTooLarge) {
-        const mb = (n: number) => String(Math.ceil(n / 1024 / 1024));
-        return box.replaceChildren(h('p', { class: 'error' }, t('phone.tooLarge', { size: mb(e.size), max: mb(e.max) })),
-          h('button', { type: 'button', onclick: () => exportDialog(client) }, t('profile.export')));
-      }
-      box.replaceChildren(h('p', { class: 'error' }, t('phone.failed')), newCode());
-    }
-  };
-  void show();
-  const handoff = h('div', {}, h('p', {}, t('phone.text')), box);
-  return h('div', {}, handoff, secondDevice(client, signal, handoff));
-}
-
-/**
- * For Delta Chat apps that add a second device through the relay's iroh relay; hidden without one.
- * While its code is shown, `handoff` is hidden.
- */
-function secondDevice(client: DcClient, signal: AbortSignal, handoff: HTMLElement): HTMLElement {
-  const box = h('div', { class: 'phone-setup second-device', hidden: true });
-  const offer = (relayUrl: string) => {
-    handoff.hidden = false;
-    box.replaceChildren(h('button', { type: 'button', class: 'link', onclick: () => void start(relayUrl) }, t('phone.secondDevice')));
-  };
-  const start = async (relayUrl: string) => {
-    const stop = new AbortController();
-    const abort = () => stop.abort();
-    signal.addEventListener('abort', abort, { once: true });
-    const status = h('p', { class: 'hint' }, t('phone.preparing'));
-    const back = h('button', { type: 'button', class: 'link', onclick: () => { stop.abort(); offer(relayUrl); } }, t('phone.cameraCode'));
-    handoff.hidden = true;
-    box.replaceChildren(h('p', {}, t('phone.secondDeviceNote')), status, h('p', {}, back));
-    try {
-      const { blob } = await client.exportBackup();
-      const shown = (qr: string) => {
-        const copy: HTMLButtonElement = h('button', {
-          type: 'button', onclick: () => navigator.clipboard.writeText(qr).then(() => flashLabel(copy, t('invite.copied')), () => {}),
-        }, t('phone.copyCode'));
-        box.insertBefore(h('div', { class: 'qr' }, trustedSvg(qrSvg(qr))), status);
-        box.insertBefore(h('p', {}, copy), status);
-        status.textContent = t('phone.waitingPhone');
-      };
-      await provideBackup(relayUrl, blob, shown,
-        (sent, total) => { status.textContent = t('phone.sending', { percent: Math.round((sent / total) * 100) }); }, stop.signal);
-      void client.markSecured();
-      box.replaceChildren(h('p', { class: 'ok' }, t('phone.transferred')));
-    } catch (e) {
-      if (stop.signal.aborted) return;
-      console.warn('second device transfer failed', e);
-      offer(relayUrl);
-      box.prepend(h('p', { class: 'error' }, t('phone.transferFailed')));
-    } finally {
-      signal.removeEventListener('abort', abort);
-    }
-  };
-  void client.irohRelay().then(relayUrl => {
-    if (!relayUrl || signal.aborted) return;
-    offer(relayUrl);
-    box.hidden = false;
-  }, () => {});
-  return box;
-}
-
 function renderPhoneSetup(client: DcClient) {
   const polling = new AbortController();
   const setup = phoneSetup(client, polling.signal);
@@ -596,95 +411,6 @@ function renderBackupReminder(client: DcClient) {
     h('p', {}, h('button', { type: 'button', class: 'link', onclick: () => startMain(client) }, t('backup.later'))));
   render();
 }
-
-const TRANSFER_BASE = 'kitepost.transferBase';
-
-/** Offers the profile to another Kitepost, or a patched Delta Chat, through the relay's iroh relay. */
-function transferDialog(client: DcClient) {
-  const stop = new AbortController();
-  const own = new URL('./', location.href).href;
-  const base = h('input', { type: 'text', inputmode: 'url', spellcheck: 'false', value: localStorage.getItem(TRANSFER_BASE) ?? own });
-  const qr = h('div', { class: 'qr' });
-  const link = h('input', { type: 'text', readonly: true, 'aria-label': t('transfer.link'), onfocus: (e: Event) => (e.target as HTMLInputElement).select() });
-  const foreign = h('p', { class: 'warning callout', hidden: true }, t('transfer.foreign'));
-  const badBase = h('p', { class: 'error', hidden: true }, t('transfer.badBase'));
-  let code = '';
-  const copy = (label: string, text: () => string): HTMLButtonElement => {
-    const button: HTMLButtonElement = h('button', {
-      type: 'button', onclick: () => navigator.clipboard.writeText(text()).then(() => flashLabel(button, t('invite.copied')), () => {}),
-    }, label);
-    return button;
-  };
-  const copyLink = copy(t('transfer.copyLink'), () => link.value);
-  const codeBox = h('div', { class: 'transfer-code', hidden: true }, qr, link,
-    h('div', { class: 'row' }, copyLink, copy(t('transfer.copyCode'), () => code)),
-    field(t('transfer.instance'), base, t('transfer.instanceHint')), foreign, badBase);
-  const update = () => {
-    let url: string;
-    try {
-      url = transferLink(base.value.trim(), code);
-    } catch {
-      badBase.hidden = false;
-      qr.hidden = link.hidden = copyLink.hidden = foreign.hidden = true;
-      return;
-    }
-    badBase.hidden = true;
-    qr.hidden = link.hidden = copyLink.hidden = false;
-    qr.replaceChildren(trustedSvg(qrSvg(url)));
-    link.value = url;
-    const isOwn = instanceOf(url) === instanceOf(own);
-    foreign.hidden = isOwn;
-    if (isOwn) localStorage.removeItem(TRANSFER_BASE);
-    else localStorage.setItem(TRANSFER_BASE, base.value.trim());
-  };
-  base.addEventListener('input', () => { if (code) update(); });
-  const status = h('p', { class: 'hint' }, t('phone.preparing'));
-  const start = async () => {
-    status.className = 'hint';
-    status.textContent = t('phone.preparing');
-    try {
-      const relayUrl = await client.irohRelay().catch(() => undefined);
-      if (!relayUrl) {
-        status.textContent = t('transfer.unsupported');
-        return;
-      }
-      const { blob } = await client.exportBackup();
-      await provideBackup(relayUrl, blob, c => {
-        code = c;
-        codeBox.hidden = false;
-        update();
-        status.textContent = t('transfer.waiting');
-      }, (sent, total) => { status.textContent = t('phone.sending', { percent: Math.round((sent / total) * 100) }); }, stop.signal);
-      if (stop.signal.aborted) return;
-      void client.markSecured();
-      codeBox.hidden = true;
-      status.className = 'ok';
-      status.textContent = t('transfer.done');
-    } catch (e) {
-      if (stop.signal.aborted) return;
-      console.warn('transfer failed', e);
-      codeBox.hidden = true;
-      status.className = 'error';
-      status.textContent = t('transfer.failed');
-      status.after(h('button', { type: 'button', onclick: (ev: Event) => { (ev.currentTarget as Element).remove(); void start(); } }, t('phone.newCode')));
-    }
-  };
-  const dlg = dialog(t('transfer.title'), h('div', { class: 'invite transfer' }, h('p', {}, t('transfer.text')), codeBox, status),
-    [{ label: t('close'), primary: true }]);
-  dlg.addEventListener('close', () => stop.abort());
-  void start();
-}
-
-function phoneDialog(client: DcClient) {
-  const polling = new AbortController();
-  const dlg = dialog(t('profile.phone'), h('div', { class: 'invite' }, phoneSetup(client, polling.signal)),
-    [{ label: t('close'), primary: true }]);
-  dlg.addEventListener('close', () => polling.abort());
-}
-
-// ------------------------------------------------------------------ main view
-
-let canHandoff = false;
 
 // Listeners of the previous main view, removed when it is rebuilt, e.g. after a language change.
 let mainListeners: AbortController | undefined;
@@ -747,9 +473,7 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
   window.addEventListener('notify-permission', () => sidebar.refresh(), { signal });
   signal.addEventListener('abort', () => sidebar.unmount());
 
-
   const authorName = (from: string) => from === 'self' ? t('me') : client.contactName(from);
-
 
   function deleteDialog(chat: Chat, msgs: Message[]) {
     const remove = (forAll: boolean) => async () => {
@@ -804,11 +528,6 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
     open(copy.chatId);
     chatPane?.jumpTo(copy.id);
   }
-
-
-
-
-
 
   /** Who reacted, like WhatsApp's overlay on a tap on the reactions; the own one can be removed there. */
   function openReactedBy(anchor: HTMLElement, m: Message, remove?: () => Promise<unknown>) {
@@ -872,7 +591,6 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
     return parts.join('\n\n');
   }
 
-
   function openMenu(chat: Chat, m: Message, anchor: HTMLElement, at?: DOMRect, byKeyboard = false) {
     const item = (label: string, d: string, run: () => unknown) => {
       const b = h('button', { type: 'button', role: 'menuitem', onclick: () => { close(); run(); } }, h('span', {}, label));
@@ -898,13 +616,6 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
         chat.visibility === 'archived' ? [t('chat.unarchive'), ICONS.archive, set(undefined)] : [t('chat.archive'), ICONS.archive, set('archived')]);
     });
   }
-
-
-
-
-
-
-
 
   function savedInfo() {
     dialog(t('chat.saved'), h('div', {}, ...(['saved.notes', 'saved.copies', 'saved.sync'] as const).map(k => h('p', {}, t(k)))), [{ label: t('close') }]);
@@ -946,7 +657,6 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
     canEdit,
     errorDialog,
   };
-
 
   function renderPane() {
     const chat = current ? client.chats.get(current) : undefined;
@@ -1125,310 +835,12 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
   }, { signal });
   renderAll();
   client.start();
-  void handoffAvailable(handoffBase(), client.config.addr).then(ok => { canHandoff = ok; });
-}
-
-const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
-
-function openReactions(anchor: HTMLElement, react: (emoji: string) => void) {
-  const box = h('div', { class: 'quick-reactions' });
-  const close = popover(anchor, box);
-  const choose = (emoji: string) => { close(); react(emoji); };
-  box.append(...QUICK_REACTIONS.map(e => h('button', { type: 'button', class: 'emoji', onclick: () => choose(e) }, e)),
-    h('button', { type: 'button', class: 'emoji more', title: t('emoji.more'), 'aria-label': t('emoji.more'), onclick: () => box.replaceChildren(emojiPicker(choose)) }, '＋'));
-}
-
-// ------------------------------------------------------------------ avatars & icons
-
-
-
-
-
-function icon(d: string): SVGSVGElement {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS(ns, 'path');
-  path.setAttribute('d', d);
-  svg.append(path);
-  return svg;
-}
-
-/** Calls `show` on a right-click or, on touch screens, a long press on an item of `list`. */
-function listenForItemMenu(list: HTMLElement, selector: string, show: (item: HTMLElement, at: DOMRect) => void) {
-  const itemOf = (target: EventTarget | null) => (target as Element | null)?.closest<HTMLElement>(selector);
-  let press: { timer: number; x: number; y: number } | undefined;
-  let longPressed = false;
-  const cancel = () => {
-    if (press) clearTimeout(press.timer);
-    press = undefined;
-  };
-  list.addEventListener('contextmenu', ev => {
-    const item = itemOf(ev.target);
-    if (!item) return;
-    ev.preventDefault();
-    if (!press && !longPressed) show(item, new DOMRect(ev.clientX, ev.clientY, 0, 0));
-  });
-  list.addEventListener('pointerdown', ev => {
-    longPressed = false;
-    const item = itemOf(ev.target);
-    if (ev.pointerType !== 'touch' || !item) return;
-    const timer = window.setTimeout(() => {
-      press = undefined;
-      longPressed = true;
-      show(item, new DOMRect(ev.clientX, ev.clientY, 0, 0));
-    }, 500);
-    press = { timer, x: ev.clientX, y: ev.clientY };
-  });
-  list.addEventListener('pointermove', ev => {
-    if (press && Math.hypot(ev.clientX - press.x, ev.clientY - press.y) > 10) cancel();
-  });
-  list.addEventListener('pointerup', cancel);
-  list.addEventListener('pointercancel', cancel);
-  list.addEventListener('click', ev => {
-    if (!longPressed) return;
-    ev.preventDefault();
-    ev.stopPropagation();
-    longPressed = false;
-  }, true);
-}
-
-function showMenu(anchor: HTMLElement, at: DOMRect, ...items: ([label: string, d: string, run: () => void] | null)[]) {
-  const box = h('div', { class: 'menu', role: 'menu' }, ...items.map(i => {
-    if (!i) return null;
-    const b = h('button', { type: 'button', role: 'menuitem', onclick: () => { close(); i[2](); } }, h('span', {}, i[0]));
-    b.prepend(icon(i[1]));
-    return b;
-  }));
-  const close = popover(anchor, box, at);
-}
-
-function iconButton(d: string, label: string, onclick: (ev: Event) => void): HTMLButtonElement {
-  const b = h('button', { type: 'button', title: label, 'aria-label': label, onclick });
-  b.append(icon(d));
-  return b;
-}
-
-
-/** Letter avatar with a stable color per address, like Delta Chat's. */
-function avatar(name: string, key: string, content?: Node, image?: string) {
-  const el = h('span', { class: 'avatar', 'aria-hidden': 'true' },
-    image ? h('img', { src: image, alt: '' }) : content ?? h('span', {}, ([...name.trim()][0] ?? '?').toUpperCase()));
-  el.style.background = `hsl(${avatarHue(key)} 42% 42%)`;
-  return el;
-}
-
-const NOTIFY_LATER = 'kitepost-notify-later';
-
-function notificationState(): NotificationPermission | 'unsupported' {
-  return 'Notification' in window ? Notification.permission : 'unsupported';
-}
-
-async function askNotifications() {
-  await Notification.requestPermission();
-  window.dispatchEvent(new Event('notify-permission'));
-}
-
-function notifyLater(): boolean {
-  try {
-    return localStorage.getItem(NOTIFY_LATER) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function setNotifyLater() {
-  try {
-    localStorage.setItem(NOTIFY_LATER, '1');
-  } catch {
-    // Storage can be blocked; the bar then returns on the next load.
-  }
+  void handoffAvailable(handoffBase(), client.config.addr).then(setCanHandoff);
 }
 
 type Incoming = { chatId: string; from: string; msgId: string; reaction?: string };
 
-const chatAvatarKey = (client: DcClient, chat: Chat) =>
-  chat.type === 'self' ? 'self' : (chat.type === 'single' ? client.contacts.get(chat.contact ?? '')?.addr : chat.grpid) ?? chat.id;
-
-const avatarHue = (key: string) => {
-  let hash = 0;
-  for (const c of key) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
-  return hash % 360;
-};
-
-/** The letter avatar as an image, for notifications. */
-function avatarImage(name: string, key: string): string {
-  const canvas = h('canvas', { width: '96', height: '96' });
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = `hsl(${avatarHue(key)} 42% 42%)`;
-  ctx.arc(48, 48, 48, 0, 2 * Math.PI);
-  ctx.fill();
-  ctx.fillStyle = '#fff';
-  ctx.font = '600 48px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(([...name.trim()][0] ?? '?').toUpperCase(), 48, 51);
-  return canvas.toDataURL();
-}
-
-function vcardOf(a: AttachmentData): VcardContact | undefined {
-  if (!isVcard(a)) return undefined;
-  try {
-    return parseVcard(new TextDecoder().decode(Uint8Array.from(atob(a.data_b64), c => c.charCodeAt(0))))[0];
-  } catch {
-    return undefined;
-  }
-}
-
-/** Like core's summary of a vCard: the contact's name. */
-function attachmentSummary(a: AttachmentData | undefined): string {
-  if (!a) return '';
-  const card = vcardOf(a);
-  return card ? `👤 ${card.name || card.addr}` : a.filename;
-}
-
-function attachmentKind(mime: string): string {
-  if (/^text\/(x-)?vcard$/i.test(mime)) return t('notify.contact');
-  const kind = mime.split('/')[0];
-  return t(kind === 'image' ? 'notify.image' : kind === 'video' ? 'notify.video' : kind === 'audio' ? 'notify.audio' : 'notify.file');
-}
-
-const chatImage = (client: DcClient, chat: Chat) =>
-  chat.type === 'single' ? client.contacts.get(chat.contact ?? '')?.avatar : chat.avatar;
-
-function chatAvatar(client: DcClient, chat: Chat) {
-  if (chat.type === 'self') return avatar('', 'self', icon(ICONS.star));
-  const contact = chat.type === 'single' ? client.contacts.get(chat.contact ?? '') : undefined;
-  const el = avatar(client.chatTitle(chat), chatAvatarKey(client, chat), undefined, chatImage(client, chat));
-  if (contact && client.freshness(contact) === 'recent') el.classList.add('seen');
-  return el;
-}
-
-// ------------------------------------------------------------------ dialogs
-
-async function showInvite(client: DcClient, chatId?: string) {
-  const link = await client.inviteLink(chatId);
-  const body = h('div', { class: 'invite' },
-    h('p', {}, t(chatId ? 'invite.groupText' : 'invite.myText')),
-    h('div', { class: 'qr' }, trustedSvg(qrSvg(link))),
-    h('input', { type: 'text', readonly: true, value: link, 'aria-label': t('invite.link'), onfocus: (e: Event) => (e.target as HTMLInputElement).select() }));
-  dialog(t(chatId ? 'invite.groupTitle' : 'invite.myTitle'), body, [
-    {
-      label: t('invite.copy'), onClick: async button => {
-        try {
-          await navigator.clipboard.writeText(link);
-          flashLabel(button, t('invite.copied'));
-        } catch {
-          body.querySelector('input')?.select();
-          flashLabel(button, t('invite.copyFailed'));
-        }
-        return false;
-      },
-    },
-    { label: t('close'), primary: true },
-  ]);
-}
-
-/** Like Delta Chat's "Edit relay", for the password only. */
-function editRelayDialog(client: DcClient, addr: string) {
-  const password = h('input', { type: 'password', autocomplete: 'new-password' });
-  const first = addr === client.config.addr;
-  dialog(t('relays.editTitle', { addr }), h('div', {}, h('p', {}, t('relays.editText')), field(t('setup.password'), password),
-    first ? h('p', { class: 'hint' }, t('relays.editFirst')) : null), [
-    { label: t('cancel') },
-    { label: t('save'), primary: true, onClick: () => client.changeRelayPassword(addr, password.value) },
-  ]);
-  password.focus();
-}
-
-/** Like the setup: a new random address on a chatmail relay, or the login of an existing address. */
-function addRelayDialog(client: DcClient) {
-  const relay = h('input', { type: 'text', spellcheck: 'false', placeholder: DEFAULT_RELAY || t('setup.relayAutoPlaceholder') });
-  const existing = h('input', { type: 'checkbox' });
-  const addr = h('input', { type: 'text', inputmode: 'email', spellcheck: 'false', placeholder: 'you@example.org', autocomplete: 'off' });
-  const password = h('input', { type: 'password', autocomplete: 'new-password' });
-  const relayField = field(t('setup.relay'), relay, DEFAULT_RELAY ? t('setup.relayHint') : t('setup.relayHintAuto'));
-  const existingFields = h('div', { class: 'existing', hidden: true }, field(t('setup.email'), addr), field(t('setup.password'), password));
-  existing.addEventListener('change', () => {
-    existingFields.hidden = !existing.checked;
-    relayField.hidden = existing.checked;
-  });
-  dialog(t('relays.add'), h('div', {}, h('p', {}, t('relays.addText')), relayField,
-    h('div', { class: 'remember' }, h('label', { class: 'check' }, existing, t('relays.existing'))), existingFields), [
-    { label: t('cancel') },
-    {
-      label: t('relays.add'), primary: true, onClick: () => existing.checked
-        ? client.addRelay(addr.value, password.value)
-        : addNewRelay(client, relay.value.trim().toLowerCase() || DEFAULT_RELAY),
-    },
-  ]);
-  relay.focus();
-}
-
-function addNewRelay(client: DcClient, host: string) {
-  const add = (h: string) => client.addRelay(`${randomAlnum(9)}@${h}`, randomAlnum(22));
-  if (host) return add(host);
-  const used = new Set(client.selfAddrs().map(a => a.split('@')[1]));
-  return createOnAnyRelay(client.config.bridgeUrl, RELAY_CANDIDATES.filter(c => !used.has(c)), add);
-}
-
-function joinDialog(client: DcClient, open: (id: string) => void) {
-  const input = h('textarea', { rows: '3', placeholder: 'https://i.delta.chat/#…', spellcheck: 'false' });
-  dialog(t('join.title'), h('div', {}, h('p', {}, t('join.text')), input), [
-    { label: t('cancel') },
-    { label: t('connect'), primary: true, onClick: async () => open(await client.joinInvite(input.value)) },
-  ]);
-  input.focus();
-}
-
-function groupDialog(client: DcClient, open: (id: string) => void) {
-  const name = h('input', { type: 'text', maxlength: '100', placeholder: t('group.namePlaceholder') });
-  const boxes = [...client.contacts.values()]
-    .filter(c => c.publicKey && !c.blocked && !c.hidden)
-    .map(c => ({ fp: c.fingerprint, box: h('input', { type: 'checkbox' }), label: client.contactName(c.fingerprint) }));
-  const list = h('div', { class: 'members' }, ...boxes.map(b => h('label', { class: 'check' }, b.box, b.label)));
-  if (!boxes.length) list.append(h('p', {}, t('group.addContactsFirst')));
-  let image: string | undefined;
-  const picker = avatarPicker(() => avatar(name.value || t('group.default'), 'new-group', undefined, image), () => image, async v => { image = v; });
-  dialog(t('group.title'), h('div', { class: 'new-group' }, picker, field(t('group.name'), name), list), [
-    { label: t('cancel') },
-    {
-      label: t('create'), primary: true, onClick: async () => {
-        if (!name.value.trim()) throw new Error(t('group.enterName'));
-        open(await client.createGroup(name.value, boxes.filter(b => b.box.checked).map(b => b.fp), image));
-      },
-    },
-  ]);
-  name.focus();
-}
-
 /** Like Delta Chat's "New chat" screen: new contact and new group, then the contacts. */
-/** A row clicks, checks a box that the caller keeps across refreshes, or, with neither, only shows; `extra` follows it, e.g. a remove button. */
-type ListRow = { name: string; sub?: string; badge: Element; onclick?: (ev: Event) => void; check?: HTMLInputElement; extra?: Element | null; attrs?: Record<string, string> };
-
-/** A search field over a list of contacts or chats, filtering by name and address; `lead` rows show only without a query. */
-function searchList(o: { label: string; rows: () => ListRow[]; lead?: () => ListRow[]; empty: () => string; class?: string }) {
-  const search = h('input', { type: 'search', placeholder: o.label, 'aria-label': o.label });
-  const list = h('ul', { class: `chatlist contacts ${o.class ?? ''}`.trim() });
-  const item = (r: ListRow) => {
-    const content = [r.check ?? null, r.badge, h('div', { class: 'item' }, h('strong', {}, r.name), r.sub ? h('small', {}, r.sub) : null)];
-    const main = r.check ? h('label', {}, ...content)
-      : r.onclick ? h('button', { type: 'button', onclick: r.onclick }, ...content)
-      : h('div', {}, ...content);
-    return h('li', r.attrs ?? {}, main, r.extra ?? null);
-  };
-  function refresh() {
-    const q = search.value.trim().toLowerCase();
-    const rows = o.rows().filter(r => !q || r.name.toLowerCase().includes(q) || !!r.sub?.toLowerCase().includes(q));
-    list.replaceChildren(...(q ? [] : o.lead?.() ?? []).map(item), ...rows.map(item));
-    if (!rows.length) list.append(h('li', { class: 'empty' }, q ? t('contacts.noMatch') : o.empty()));
-  }
-  search.addEventListener('input', refresh);
-  refresh();
-  return { search: h('div', { class: 'search' }, search), input: search, list, refresh };
-}
-
 function newChatView(client: DcClient, open: (id: string) => void, profile: (fp: string) => void, close: () => void) {
   const action = (d: string, name: string, onclick: () => void): ListRow => {
     const badge = avatar('', 'action', icon(d));
@@ -1474,78 +886,6 @@ function newChatView(client: DcClient, open: (id: string) => void, profile: (fp:
     search,
     list);
   return { el, refresh };
-}
-
-
-const mediaFiles = new WeakMap<Element, { blob: Blob; name: string }>();
-
-/** Shows the image or video of `opener` large, with the other images and videos of the chat a step away. */
-function lightbox(opener: HTMLElement) {
-  const items = [...(opener.closest('.messages') ?? document).querySelectorAll<HTMLElement>('.attachment .image > :is(img, video)')];
-  let index = Math.max(0, items.findIndex(el => opener.contains(el)));
-  // An own URL, because a redrawn message revokes those of its old node.
-  let url = '';
-  const img = h('img', { alt: '' });
-  const video = h('video', { controls: true, playsinline: true });
-  const name = h('span', { class: 'name' });
-  const save = h('a', { class: 'icon-button', title: t('image.download'), 'aria-label': t('image.download') }, icon(ICONS.download));
-  const step = (d: number) => items.length > 1 && show(index + d);
-  const prev = iconButton(ICONS.back, t('image.previous'), () => step(-1));
-  const next = iconButton(ICONS.forward, t('image.next'), () => step(1));
-  const close = iconButton(ICONS.close, t('close'), () => dlg.close());
-  const dlg = h('dialog', { class: 'lightbox', 'aria-label': t('image.title') },
-    h('div', { class: 'bar' }, name, save, close), prev, img, video, next);
-  for (const b of [prev, next, close]) b.classList.add('icon-button');
-  prev.classList.add('prev');
-  next.classList.add('next');
-  prev.hidden = next.hidden = items.length < 2;
-  function show(i: number) {
-    index = (i + items.length) % items.length;
-    const file = mediaFiles.get(items[index]);
-    if (!file) return;
-    const isVideo = items[index] instanceof HTMLVideoElement;
-    video.pause();
-    URL.revokeObjectURL(url);
-    url = URL.createObjectURL(file.blob);
-    img.hidden = isVideo;
-    video.hidden = !isVideo;
-    if (isVideo) {
-      video.src = url;
-      img.removeAttribute('src');
-      video.play().catch(() => undefined);
-    } else {
-      img.src = url;
-      video.removeAttribute('src');
-      video.load();
-    }
-    save.href = url;
-    img.alt = name.textContent = save.download = file.name;
-  }
-  dlg.addEventListener('click', ev => { if (ev.target === dlg) dlg.close(); });
-  dlg.addEventListener('keydown', ev => {
-    if (ev.target === video) return;
-    if (ev.key === 'ArrowLeft') step(-1);
-    else if (ev.key === 'ArrowRight') step(1);
-  });
-  dlg.addEventListener('close', () => { video.pause(); URL.revokeObjectURL(url); dlg.remove(); opener.focus(); });
-  document.body.append(dlg);
-  dlg.showModal();
-  close.focus();
-  show(index);
-}
-
-/** Shows where a link that can imitate another address really leads, like Delta Chat Desktop. */
-function confirmLink(href: string) {
-  dialog(t('link.title'), h('div', {},
-    h('p', {}, t('link.suspicious', { host: new URL(href).hostname })),
-    h('code', { class: 'link-target' }, href)), [
-    { label: t('cancel') },
-    { label: t('link.open'), primary: true, onClick: () => { window.open(href, '_blank', 'noopener,noreferrer'); } },
-  ]);
-}
-
-function formatFingerprint(fp: string): string {
-  return (fp.match(/.{1,4}/g) ?? []).join(' ');
 }
 
 function fingerprintRows(client: DcClient, fp: string) {
@@ -1629,51 +969,6 @@ function contactView(client: DcClient, fp: string, open: (id: string) => void, c
         h('div', { class: 'row' }, h('button', { class: 'danger', onclick: confirmDelete }, t('contact.delete'))))));
 }
 
-/** Sends the contact to a chat, or to a contact without one yet, like Delta Chat's "Share contact". */
-function shareContactDialog(client: DcClient, fp: string, open: (id: string) => void) {
-  const send = (target: () => Promise<string>) => busyClick(async () => {
-    const chatId = await target();
-    await client.shareContact(chatId, fp);
-    dlg.close();
-    open(chatId);
-  });
-  const { search, input, list } = searchList({
-    label: t('chat.search'), class: 'pick',
-    rows: () => [
-      ...client.sortedChats().filter(c => !c.left && !c.isRequest && c.contact !== fp).map(chat => ({
-        name: client.chatTitle(chat), sub: chat.type === 'single' ? client.contacts.get(chat.contact ?? '')?.addr : undefined,
-        badge: chatAvatar(client, chat), onclick: send(async () => chat.id),
-      })),
-      ...client.knownContacts().filter(c => c.fingerprint !== fp && !client.chats.has(`c-${c.fingerprint}`)).map(c => ({
-        name: client.contactName(c.fingerprint), sub: c.addr,
-        badge: avatar(client.contactName(c.fingerprint), c.addr, undefined, c.avatar), onclick: send(() => client.chatWith(c.fingerprint)),
-      })),
-    ],
-    empty: () => t('contact.shareEmpty'),
-  });
-  const dlg = dialog(t('contact.shareTitle', { name: client.contactName(fp) }), h('div', { class: 'share' }, search, list), [{ label: t('cancel') }]);
-  input.focus();
-}
-
-/** Like Delta Chat's "Blocked contacts" in the chat settings. */
-function blockedDialog(client: DcClient) {
-  const list = h('ul', { class: 'member-list' });
-  const render = () => {
-    const blocked = client.blockedContacts();
-    list.replaceChildren(...blocked.map(c => h('li', {},
-      h('span', {}, h('strong', {}, client.contactName(c.fingerprint)), h('small', {}, c.addr)),
-      h('button', {
-        type: 'button', onclick: () => dialog(client.contactName(c.fingerprint), h('p', {}, t('contact.unblockAsk')), [
-          { label: t('cancel') },
-          { label: t('contact.unblock'), primary: true, onClick: async () => { await client.setBlocked(c.fingerprint, false); render(); } },
-        ]),
-      }, t('contact.unblock')))));
-    if (!blocked.length) list.append(h('li', {}, t('contact.blockedEmpty')));
-  };
-  render();
-  dialog(t('contact.blockedTitle'), list, [{ label: t('close'), primary: true }]);
-}
-
 /** Like Delta Chat's group profile, in place of the chat; Saved messages use it too. */
 function groupView(client: DcClient, chat: Chat, profile: (fp: string) => void, close: () => void, deleted: () => void) {
   const active = chat.type === 'group' && !chat.left;
@@ -1726,79 +1021,6 @@ function groupView(client: DcClient, chat: Chat, profile: (fp: string) => void, 
       clearChatSection(client, chat),
       chat.type === 'self' ? null : deleteChatSection(client, chat, active ? t('chat.deleteKeepGroup') : '', deleted)));
   return { el, refresh: members.refresh };
-}
-
-function addMembersDialog(client: DcClient, chat: Chat) {
-  const candidates = client.knownContacts().filter(c => !chat.members.includes(c.fingerprint))
-    .map(c => ({ c, box: h('input', { type: 'checkbox' }) }));
-  const { search, input, list } = searchList({
-    label: t('contacts.search'), class: 'pick',
-    rows: () => candidates.map(({ c, box }) => ({
-      name: client.contactName(c.fingerprint), sub: c.addr, check: box,
-      badge: avatar(client.contactName(c.fingerprint), c.addr, undefined, c.avatar),
-    })),
-    empty: () => t('group.noMoreContacts'),
-  });
-  dialog(t('group.add'), h('div', { class: 'share' }, candidates.length ? search : null, list), [
-    { label: t('cancel') },
-    ...candidates.length ? [{
-      label: t('group.addConfirm'), primary: true, onClick: async () => {
-        for (const { c } of candidates.filter(x => x.box.checked)) await client.addMember(chat.id, c.fingerprint);
-      },
-    }] : [],
-  ]);
-  input.focus();
-}
-
-function exportDialog(client: DcClient, done?: () => void) {
-  dialog(t('export.title'), h('div', {},
-    h('p', {}, t('export.text')),
-    h('p', { class: 'warning' }, t('export.warning'))), [
-    { label: t('cancel') },
-    {
-      label: t('export.download'), primary: true, onClick: async () => {
-        const { blob, filename } = await client.exportBackup();
-        const url = URL.createObjectURL(blob);
-        h('a', { href: url, download: filename }).click();
-        setTimeout(() => URL.revokeObjectURL(url), 60_000);
-        await client.markSecured();
-        done?.();
-      },
-    },
-  ]);
-}
-
-/** Like core's recode_to_avatar_size(): a square of at most 512 px and 60 KB. */
-async function avatarFromFile(file: File): Promise<string> {
-  const bitmap = await createImageBitmap(file).catch(() => { throw new Error(t('profile.avatarInvalid')); });
-  const side = Math.min(bitmap.width, bitmap.height);
-  for (const size of [512, 384, 256]) {
-    const px = Math.min(size, side);
-    const canvas = h('canvas', { width: String(px), height: String(px) });
-    canvas.getContext('2d')!.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, px, px);
-    for (const quality of [0.85, 0.7, 0.55]) {
-      const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
-      if (blob && blob.size <= 60_000) return `data:image/jpeg;base64,${await blobToBase64(blob)}`;
-    }
-  }
-  throw new Error(t('profile.avatarInvalid'));
-}
-
-function avatarPicker(preview: () => Element, current: () => string | undefined, set: (dataUrl: string | undefined) => Promise<unknown>): Element {
-  const picture = h('input', { type: 'file', accept: 'image/*', hidden: true, 'aria-label': t('profile.avatarChoose') });
-  const row = h('div', { class: 'avatar-row' });
-  const render = () => row.replaceChildren(preview(),
-    h('div', { class: 'row' },
-      h('button', { type: 'button', onclick: () => picture.click() }, t('profile.avatarChoose')),
-      current() ? h('button', { type: 'button', onclick: busyClick(async () => { await set(undefined); render(); }) }, t('profile.avatarRemove')) : null),
-    picture);
-  picture.addEventListener('change', () => {
-    const file = picture.files?.[0];
-    picture.value = '';
-    if (file) void avatarFromFile(file).then(set).then(render).catch(errorDialog);
-  });
-  render();
-  return row;
 }
 
 /** `rebuild` redraws the main view after the language changed. */
