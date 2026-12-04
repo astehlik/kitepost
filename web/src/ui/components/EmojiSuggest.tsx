@@ -1,7 +1,7 @@
 import { defineComponent, onMounted, onUpdated, ref, shallowRef, type PropType } from 'vue';
-import { insertAtCursor } from '../dom';
-import { loadEmojis, searchEmojis, type Emoji } from '../emoji';
-import { completionQuery, trailingSmiley } from '../emoji-text';
+import { insertAtCursor } from '../lib/dom';
+import { loadEmojis, searchEmojis, type Emoji } from '../lib/emoji';
+import { completionQuery, trailingSmiley } from '../lib/emoji-text';
 
 const MIRRORED = ['box-sizing', 'width', 'padding-left', 'padding-right', 'border-left-width', 'border-right-width', 'border-style',
   'font-family', 'font-size', 'font-weight', 'font-style', 'font-variant', 'font-feature-settings', 'letter-spacing', 'word-spacing',

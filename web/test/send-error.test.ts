@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { sendErrorKind } from '../src/ui/send-error.ts';
+import { sendErrorKind } from '../src/ui/lib/send-error.ts';
 
 test('sorts transport and SMTP errors', () => {
   const cases: [string, string | undefined][] = [

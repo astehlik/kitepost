@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { splitLinks } from '../src/ui/links.ts';
+import { splitLinks } from '../src/ui/lib/links.ts';
 
 const links = (text: string) => splitLinks(text).filter(p => p.href).map(p => p.text);
 

@@ -1,6 +1,6 @@
 import { defineComponent, onMounted, ref, watch } from 'vue';
 import { qrSvg } from '../../wasm';
-import { trustedSvg } from '../dom';
+import { trustedSvg } from '../lib/dom';
 
 export const QrCode = defineComponent({
   props: { text: { type: String, required: true } },

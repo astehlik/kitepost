@@ -1,6 +1,6 @@
 import { defineComponent, onMounted, ref, shallowRef, type PropType } from 'vue';
 import { t } from '../../i18n';
-import { loadEmojis, searchEmojis, type Emoji, type EmojiData } from '../emoji';
+import { loadEmojis, searchEmojis, type Emoji, type EmojiData } from '../lib/emoji';
 
 /** A searchable emoji grid by category. */
 export const EmojiPicker = defineComponent({

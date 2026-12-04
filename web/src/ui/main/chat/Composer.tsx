@@ -1,0 +1,174 @@
+import { defineComponent, onMounted, ref, shallowRef, type PropType } from 'vue';
+import type { Message } from '../../../dc/types';
+import { t } from '../../../i18n';
+import type { AttachmentData } from '../../../wasm';
+import { blobToBase64 } from '../../lib/encoding';
+import { insertAtCursor } from '../../lib/dom';
+import { popover } from '../../overlays/popover';
+import { textDialog, errorDialog } from '../../overlays/dialog';
+import { EmojiPicker } from '../../components/EmojiPicker';
+import { EmojiSuggest } from '../../components/EmojiSuggest';
+import { pastedFiles, pasteIncomplete } from '../../lib/paste';
+import type { ChatHost } from './host';
+import { authorName } from '../../lib/chat';
+import { canEdit } from '../../../dc/client';
+
+const MAX_UPLOAD = 10 * 1024 * 1024;
+
+export interface ComposerApi {
+  reply(m: Message): void;
+  edit(m: Message): void;
+  attach(files: File[]): Promise<void>;
+}
+
+export const Composer = defineComponent({
+  props: {
+    host: { type: Object as PropType<ChatHost>, required: true },
+    chatId: { type: String, required: true },
+    left: Boolean,
+    onReady: { type: Function as PropType<(api: ComposerApi) => void>, required: true },
+  },
+  setup(props) {
+    const { host } = props;
+    const { client } = host;
+    const input = ref<HTMLTextAreaElement>();
+    const file = ref<HTMLInputElement>();
+    const attachments = shallowRef<AttachmentData[]>([]);
+    /** What the next message replies to or which message it edits. */
+    const context = shallowRef<{ kind: 'reply' | 'edit'; m: Message }>();
+
+    function setContext(kind?: 'reply' | 'edit', m?: Message) {
+      const box = input.value!;
+      if (context.value?.kind === 'edit' && kind !== 'edit') box.value = '';
+      context.value = kind && m ? { kind, m } : undefined;
+      if (!kind || !m) return;
+      if (kind === 'edit') {
+        attachments.value = [];
+        box.value = m.text;
+      }
+      box.focus();
+    }
+
+    async function sendEdit(m: Message, text: string) {
+      setContext();
+      try {
+        await client.sendEdit(props.chatId, m.id, text);
+      } catch (e) {
+        setContext('edit', m);
+        input.value!.value = text;
+        errorDialog(e);
+      }
+    }
+
+    async function send() {
+      const box = input.value!;
+      const text = box.value.trim();
+      const editing = context.value?.kind === 'edit' ? context.value.m : undefined;
+      if (editing) return text ? sendEdit(editing, text) : undefined;
+      if (!text && !attachments.value.length) return;
+      const atts = attachments.value;
+      const quoted = context.value?.m;
+      const before = client.messages.get(props.chatId)?.length ?? 0;
+      box.value = '';
+      attachments.value = [];
+      setContext();
+      try {
+        // Delta Chat shows one file per message; the text and the reply go with the first.
+        await client.sendText(props.chatId, text, atts[0], quoted);
+        for (const a of atts.slice(1)) await client.sendText(props.chatId, '', a);
+      } catch (e) {
+        // A message that was created shows its error itself.
+        if ((client.messages.get(props.chatId)?.length ?? 0) > before) return console.warn(e);
+        if (input.value && !input.value.value) input.value.value = text;
+        if (quoted && context.value?.kind !== 'reply') setContext('reply', quoted);
+        errorDialog(e);
+      }
+    }
+
+    async function attach(files: File[]) {
+      if (context.value?.kind === 'edit') setContext();
+      if (files.some(f => f.size > MAX_UPLOAD)) void textDialog(t('chat.tooLargeTitle'), t('chat.tooLargeText'), [{ label: t('ok') }]);
+      const added: AttachmentData[] = [];
+      for (const f of files.filter(f => f.size <= MAX_UPLOAD)) {
+        added.push({ filename: f.name.replace(/[\\/\p{Cc}]/gu, '_') || 'file', mime: f.type || 'application/octet-stream', data_b64: await blobToBase64(f) });
+      }
+      attachments.value = [...attachments.value, ...added];
+      input.value?.focus();
+    }
+
+    function onPaste(ev: ClipboardEvent) {
+      const data = ev.clipboardData;
+      if (!data) return;
+      const args: [File[], string, string] = [[...data.files], data.getData('text/plain'), data.getData('text/uri-list')];
+      const files = pastedFiles(...args);
+      if (!files) return;
+      ev.preventDefault();
+      void attach(files);
+      const missing = pasteIncomplete(...args);
+      if (missing) textDialog(t('chat.pasteIncompleteTitle'), t('chat.pasteIncompleteText', missing), [{ label: t('ok'), primary: true }]);
+    }
+
+    function onKeydown(ev: KeyboardEvent) {
+      const box = input.value!;
+      if (ev.key === 'Enter' && !ev.shiftKey) {
+        ev.preventDefault();
+        void send();
+      } else if (ev.key === 'Escape' && context.value) {
+        ev.preventDefault();
+        setContext();
+      } else if (ev.key === 'ArrowUp' && !box.value && context.value?.kind !== 'edit') {
+        const chat = client.chats.get(props.chatId);
+        const last = [...client.messages.get(props.chatId) ?? []].reverse().find(m => m.from === 'self' && !m.info);
+        if (chat && last && canEdit(chat, last)) {
+          ev.preventDefault();
+          setContext('edit', last);
+        }
+      }
+    }
+
+    function pickEmoji(ev: MouseEvent) {
+      const close = popover(ev.currentTarget as HTMLElement, () => <EmojiPicker onPick={emoji => { close(); insertAtCursor(input.value!, emoji); }} />);
+    }
+
+    function onFiles() {
+      const files = [...file.value!.files ?? []];
+      file.value!.value = '';
+      void attach(files);
+    }
+
+    onMounted(() => {
+      // After EmojiSuggest's handler, which mounts first, so that Enter picks a suggestion instead of sending.
+      input.value!.addEventListener('keydown', onKeydown);
+    });
+    props.onReady({ reply: m => setContext('reply', m), edit: m => setContext('edit', m), attach });
+
+    return () => {
+      const { left } = props;
+      const c = context.value;
+      const cancel = t(c?.kind === 'edit' ? 'chat.editCancel' : 'chat.replyCancel');
+      return <footer class="composer">
+        <button class="icon" type="button" title={t('chat.emoji')} aria-label={t('chat.emoji')} disabled={left} onClick={pickEmoji}>😊</button>
+        <div class="grow">
+          <div class="reply" hidden={!c}>
+            {c ? [
+              <div>
+                <strong>{c.kind === 'edit' ? t('chat.editing') : authorName(client, c.m.from)}</strong>
+                <span>{c.m.text || c.m.attachments[0]?.filename || ''}</span>
+              </div>,
+              <button type="button" class="icon" title={cancel} aria-label={cancel} onClick={() => { setContext(); input.value!.focus(); }}>✕</button>,
+            ] : null}
+          </div>
+          <div class="chips">
+            {attachments.value.map(a => <button type="button" class="chip" title={t('chat.removeFile')}
+              onClick={() => { attachments.value = attachments.value.filter(x => x !== a); input.value!.focus(); }}>{`📎 ${a.filename} ✕`}</button>)}
+          </div>
+          <textarea ref={input} rows={1} placeholder={left ? t('chat.notMember') : t('chat.message')} disabled={left} onPaste={onPaste} />
+          <EmojiSuggest input={() => input.value!} />
+        </div>
+        <button class="icon" title={t('chat.attach')} aria-label={t('chat.attach')} disabled={left} onClick={() => file.value!.click()}>📎</button>
+        <input type="file" multiple hidden ref={file} onChange={onFiles} />
+        <button class="primary" disabled={left} onClick={() => void send()}>{t('chat.send')}</button>
+      </footer>;
+    };
+  },
+});

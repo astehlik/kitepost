@@ -1,0 +1,137 @@
+import { ref } from 'vue';
+import { fileReader, readBackup } from '../../dc/backup';
+import { DcClient } from '../../dc/client';
+import { receiveBackup } from '../../dc/transfer';
+import { parseTransfer, transferRelayHost } from '../../dc/transfer-link';
+import { t } from '../../i18n';
+import { Store } from '../../store';
+import { importKeypair, publicKeyInfo } from '../../wasm';
+import { startMain } from '../main/app';
+import { whileBusy } from '../lib/dom';
+import { scanQr } from '../overlays/scanner';
+import { field } from '../components/form';
+import { bridgeSettings, leaveSetupUrl } from './setup';
+import { message, bind } from './form';
+import { onboarding } from './state';
+
+export function importView(store: Store, way: 'deltaChat' | 'otherBrowser') {
+  const advanced = bridgeSettings();
+  const status = ref<string>();
+  const error = ref<string>();
+  const busy = ref(false);
+  const code = ref('');
+  const backup = ref<HTMLInputElement>();
+  const takeButton = ref<HTMLButtonElement>();
+  const importButton = ref<HTMLButtonElement>();
+
+  const importFrom = async (blob: Blob) => {
+    const profile = await readBackup(fileReader(blob), blob.size, importKeypair, publicKeyInfo, text => { status.value = text; });
+    status.value = t('import.signingIn', { addr: profile.addr });
+    return DcClient.importBackup(store, profile, advanced.url()).catch(e => {
+      throw new Error(t('import.loginFailed', { host: profile.host, error: message(e) }));
+    });
+  };
+  const receiveFrom = async (transfer: string) => {
+    let client: DcClient | undefined;
+    let received = false;
+    status.value = t(way === 'deltaChat' ? 'import.connecting' : 'transfer.connecting');
+    try {
+      await receiveBackup(transfer, (got, total) => {
+        received = true;
+        status.value = t('import.receiving', { percent: total ? Math.min(100, Math.round((got / total) * 100)) : 0 });
+      }, async blob => { client = await importFrom(blob); });
+    } catch (e) {
+      if (received) throw e;
+      console.warn('transfer failed', e);
+      throw new Error(t('transfer.unreachable', { host: transferRelayHost(transfer) ?? '?' }));
+    }
+    return client;
+  };
+  const run = async (button: HTMLButtonElement, job: () => Promise<DcClient | undefined>) => {
+    error.value = undefined;
+    status.value = '';
+    busy.value = true;
+    try {
+      const client = await whileBusy(button, job);
+      if (client) {
+        onboarding.transfer = undefined;
+        onboarding.setupStore = undefined;
+        leaveSetupUrl();
+        startMain(client);
+      }
+    } catch (e) {
+      error.value = message(e);
+    } finally {
+      status.value = undefined;
+      busy.value = false;
+    }
+  };
+  const scan = (ev: MouseEvent) => run(ev.currentTarget as HTMLButtonElement, async () => {
+    const qr = way === 'deltaChat'
+      ? await scanQr(t('import.scanTitle'), t('import.scanHint'), text => !!parseTransfer(text))
+      : await scanQr(t('transfer.scanTitle'), t('transfer.scanHint'), text => !!parseTransfer(text));
+    return qr ? receiveFrom(parseTransfer(qr)!) : undefined;
+  });
+  const onFile = () => {
+    const file = backup.value!.files?.[0];
+    backup.value!.value = '';
+    if (file) void run(importButton.value!, () => importFrom(file));
+  };
+  const take = () => run(takeButton.value!, async () => {
+    const parsed = parseTransfer(code.value);
+    if (!parsed) throw new Error(t('transfer.invalid'));
+    return receiveFrom(parsed);
+  });
+  if (way === 'otherBrowser' && onboarding.transfer) {
+    code.value = onboarding.transfer;
+    onboarding.transfer = undefined;
+    setTimeout(() => void take());
+  }
+
+  return () => {
+    const steps = <ol class="steps"><li>{t(`way.${way}Export`)}</li><li>{t('way.transfer')}</li><li>{t('way.importHere')}</li></ol>;
+    const oneKey = <p class="hint">{t('way.oneKey')}</p>;
+    const statusBox = <div class="import-status">
+      <p class="hint" hidden={status.value === undefined}>{status.value}</p>
+      <p class="error" hidden={!error.value}>{error.value}</p>
+    </div>;
+    const importButtonEl = <button type="button" class={way === 'deltaChat' ? 'primary' : ''} ref={importButton} onClick={() => backup.value!.click()}>{t('import.file')}</button>;
+    const scanButton = <button type="button" onClick={scan}>{t(way === 'deltaChat' ? 'import.scan' : 'transfer.scan')}</button>;
+    const fileInput = <input type="file" accept=".tar,application/x-tar" hidden ref={backup} onChange={onFile} />;
+    const cls = busy.value ? 'way busy' : 'way';
+    if (way === 'deltaChat') {
+      return <div class={cls}>
+        <p>{t('way.deltaChatText')}</p>
+        {steps}
+        {oneKey}
+        <div class="import">
+          {statusBox}
+          <div class="row">{importButtonEl}{scanButton}</div>
+          <small class="hint">{t('import.scanNote')}</small>
+          {fileInput}
+        </div>
+        {advanced.render()}
+      </div>;
+    }
+    return <div class={cls}>
+      <p>{t('way.otherBrowserText')}</p>
+      <div class="import">
+        {field(t('transfer.pasteLabel'), <input type="text" spellcheck="false" autocomplete="off" placeholder="https://…/#transfer=…" {...bind(code)}
+          onKeydown={(ev: KeyboardEvent) => { if (ev.key === 'Enter') void take(); }} />)}
+        {statusBox}
+        <div class="row">
+          <button type="button" class="primary" ref={takeButton} onClick={() => void take()}>{t('transfer.take')}</button>
+          {scanButton}
+        </div>
+      </div>
+      {oneKey}
+      <details class="fallback">
+        <summary>{t('transfer.orFile')}</summary>
+        {steps}
+        <div class="row">{importButtonEl}</div>
+        {fileInput}
+      </details>
+      {advanced.render()}
+    </div>;
+  };
+}

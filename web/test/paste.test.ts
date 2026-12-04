@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { pastedFiles, pasteIncomplete } from '../src/ui/paste.ts';
+import { pastedFiles, pasteIncomplete } from '../src/ui/lib/paste.ts';
 
 const png = (name = 'image.png') => new File([new Uint8Array([1, 2, 3])], name, { type: 'image/png' });
 const names = (files: File[] | undefined) => files?.map(f => [f.name, f.type]);

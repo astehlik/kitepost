@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { completionQuery, trailingSmiley } from '../src/ui/emoji-text.ts';
+import { completionQuery, trailingSmiley } from '../src/ui/lib/emoji-text.ts';
 
 test('completes after whitespace or an emoji', () => {
   assert.equal(completionQuery(':thumbsu'), 'thumbsu');
