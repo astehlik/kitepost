@@ -1,6 +1,6 @@
 import type { DcClient } from '../dc/client';
 import type { Chat } from '../dc/types';
-import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../i18n';
+import { t } from '../i18n';
 import { isVcard, parseVcard, type VcardContact } from '../dc/vcard';
 import type { AttachmentData } from '../wasm';
 import { blobToBase64, dialog, h, whileBusy } from './dom';
@@ -23,48 +23,6 @@ export function randomAlnum(n: number): string {
     }
   }
   return out.join('');
-}
-
-export function field(label: string, input: HTMLElement, hint?: string) {
-  return h('label', { class: 'field' }, h('span', {}, label), input, hint ? h('small', {}, hint) : null);
-}
-
-export function errorBox() {
-  return h('p', { class: 'error', hidden: true });
-}
-
-export function showError(box: HTMLElement, e: unknown) {
-  box.textContent = e instanceof Error ? e.message : String(e);
-  box.hidden = false;
-}
-
-/**
- * Password managers file a passphrase under a username. Without a username field, KeePassXC
- * misreads the first of two passphrase fields, so both forms get the same fixed one.
- */
-export function passwordManagerUsername() {
-  return h('input', {
-    type: 'text', name: 'username', autocomplete: 'username', value: 'Kitepost', readonly: true,
-    tabindex: '-1', 'aria-hidden': 'true', class: 'visually-hidden',
-  });
-}
-
-export function rememberField() {
-  const box = h('input', { type: 'checkbox' });
-  const el = h('div', { class: 'remember' },
-    h('label', { class: 'check' }, box, t('remember.label')),
-    h('small', { class: 'hint' }, t('remember.hint')));
-  return { el, box };
-}
-
-export function languageSelect(onChange: () => void) {
-  const select = h('select', { 'aria-label': t('language') },
-    ...Object.entries(LANGUAGES).map(([code, name]) => h('option', { value: code, selected: code === getLanguage() }, name)));
-  select.addEventListener('change', () => {
-    setLanguage(select.value as Lang);
-    onChange();
-  });
-  return select;
 }
 
 export function errorDialog(e: unknown) {

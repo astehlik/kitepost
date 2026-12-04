@@ -65,3 +65,11 @@ def test_invite_pages_in_german(german, context):
     friend.get_by_role("link", name="English").click()
     expect(friend.get_by_role("button", name="Create my address")).to_be_visible()
     assert {c["name"]: c["value"] for c in german.cookies()}["kitepost_lang"] == "en"
+
+
+def test_switching_the_language_keeps_what_was_typed(page):
+    page.goto(URL)
+    page.locator('input[type="password"]').nth(0).fill("typed text")
+    page.locator(".card-footer select").select_option("de")
+    expect(page.locator(".card h1")).to_have_text("Willkommen bei Kitepost")
+    expect(page.locator('input[type="password"]').nth(0)).to_have_value("typed text")
