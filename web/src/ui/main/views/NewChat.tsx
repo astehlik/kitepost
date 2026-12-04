@@ -10,6 +10,7 @@ import { Avatar } from '../../components/Avatar';
 import { SearchList, type ListRow } from '../../components/SearchList';
 import { viewProps } from './parts';
 import { ViewHeader } from './ViewHeader';
+import { useMain, VIEW_CHANGES } from '../state';
 
 /** Like Delta Chat's "New chat" screen: new contact and new group, then the contacts. */
 export const NewChatView = defineComponent({
@@ -19,7 +20,9 @@ export const NewChatView = defineComponent({
     profile: { type: Function as PropType<(fp: string) => void>, required: true },
   },
   setup(props) {
-    const { client, open, profile } = props;
+    const main = useMain();
+    const { client } = main;
+    const { open, profile } = props;
     const start = (fp: string) => {
       const existing = client.chats.get(`c-${fp}`);
       if (existing) return open(existing.id);
@@ -43,7 +46,7 @@ export const NewChatView = defineComponent({
       ({ key, name, badge: <Avatar name="" hueKey="action" icon={d} action />, onClick });
 
     return () => {
-      void props.rev.value;
+      main.version(...VIEW_CHANGES);
       const rows = client.knownContacts().map((c): ListRow => {
         const name = client.contactName(c.fingerprint);
         return {

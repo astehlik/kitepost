@@ -2,7 +2,7 @@ import { DcClient } from '../../dc/client';
 import { parseTransfer } from '../../dc/transfer-link';
 import { t } from '../../i18n';
 import { Store } from '../../store';
-import { startMain } from '../main/app';
+import { startMain } from '../main/MainView';
 import { loadRuntimeConfig } from '../lib/config';
 import { applyTheme } from '../lib/theme';
 import { textDialog } from '../overlays/dialog';

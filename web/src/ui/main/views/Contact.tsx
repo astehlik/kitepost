@@ -8,6 +8,7 @@ import { clearChatSection, deleteChatSection, fingerprintRows, viewProps } from 
 import { ViewHeader } from './ViewHeader';
 import { Field } from '../../components/Field';
 import { Section } from '../../components/Section';
+import { useMain, VIEW_CHANGES } from '../state';
 
 /** Like Delta Chat's contact profile, in place of a chat. */
 export const ContactView = defineComponent({
@@ -17,14 +18,16 @@ export const ContactView = defineComponent({
     open: { type: Function as PropType<(chatId: string) => void>, required: true },
   },
   setup(props) {
-    const { client, fp, open, close } = props;
+    const main = useMain();
+    const { client } = main;
+    const { fp, open, close } = props;
     const nickname = ref(client.contacts.get(fp)?.nickname ?? '');
     const saveNickname = () => { void client.setNickname(fp, nickname.value).catch(errorDialog); };
     // The nickname is saved on blur, i.e. by this click; close only once it is stored.
     const closeSaved = busyClick(async () => { await client.saved(); close(); });
 
     return () => {
-      void props.rev.value;
+      main.version(...VIEW_CHANGES);
       const c = client.contacts.get(fp);
       if (!c) return null;
       const name = nickname.value.trim() || c.name || c.addr;

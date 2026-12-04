@@ -9,7 +9,8 @@ import { ICONS } from '../../icons';
 import { splitLinks } from '../../lib/links';
 import { sendErrorKind } from '../../lib/send-error';
 import { avatarDataUrl } from '../../../dc/avatar';
-import type { ChatHost } from './host';
+import { useMain } from '../state';
+import { useChatActions } from './actions';
 import { Icon } from '../../components/Icon';
 import { IconButton } from '../../components/IconButton';
 import { MetaMark } from '../../components/MetaMark';
@@ -46,9 +47,9 @@ function useObjectUrls() {
   };
 }
 
-function Text({ text, host }: { text: string; host: ChatHost }) {
+function Text({ text, openAddress }: { text: string; openAddress: (addr: string, ev: Event) => void }) {
   return <div class="text">{splitLinks(text).map(({ text, href, addr, suspicious }) => !href ? text : addr
-    ? <a class="link" href={href} onClick={(ev: MouseEvent) => host.openAddress(addr, ev)}>{text}</a>
+    ? <a class="link" href={href} onClick={(ev: MouseEvent) => openAddress(addr, ev)}>{text}</a>
     : <a class="link" href={href} target="_blank" rel="noopener noreferrer"
       onClick={suspicious ? (ev: MouseEvent) => { ev.preventDefault(); confirmLink(href); } : undefined}>{text}</a>)}</div>;
 }
@@ -69,7 +70,6 @@ function openReactedBy(client: DcClient, anchor: HTMLElement, m: Message, remove
 
 export const MessageItem = defineComponent({
   props: {
-    host: { type: Object as PropType<ChatHost>, required: true },
     chat: { type: Object as PropType<Chat>, required: true },
     m: { type: Object as PropType<Message>, required: true },
     /** Changes whenever the client's data changes, so that names and states outside `m` are redrawn. */
@@ -79,15 +79,16 @@ export const MessageItem = defineComponent({
     jumpTo: { type: Function as PropType<(id: string) => void>, required: true },
   },
   setup(props) {
+    const { client } = useMain();
+    const actions = useChatActions();
     const objectUrls = useObjectUrls();
 
     function attachment(a: AttachmentData, url: (a: AttachmentData) => ObjectUrl) {
-      const { host } = props;
       const card = vcardOf(a);
       if (card) {
         const name = card.name || card.addr;
         return <div class="attachment">
-          <button type="button" class="vcard" title={t('contacts.chatWith', { name })} onClick={() => host.openCard(card)}>
+          <button type="button" class="vcard" title={t('contacts.chatWith', { name })} onClick={() => actions.openCard(card)}>
             <Avatar name={name} hueKey={card.addr} image={card.photo ? avatarDataUrl(card.photo) : undefined} />
             <span class="names"><strong>{name}</strong><small>{card.addr}</small></span>
           </button>
@@ -112,14 +113,13 @@ export const MessageItem = defineComponent({
     }
 
     return () => {
-      const { host, chat, m, jumpTo } = props;
+      const { chat, m, jumpTo } = props;
       const marks = `${props.selected ? ' selected' : ''}${props.flash ? ' flash' : ''}`;
       if (m.info) {
         return m.replyTo
           ? <button type="button" class={`info linked${marks}`} data-id={m.id} onClick={() => jumpTo(m.replyTo!)}>{m.text}</button>
           : <div class={`info${marks}`} data-id={m.id}>{m.text}</div>;
       }
-      const { client } = host;
       const out = m.from === 'self';
       const canReact = !chat.left && !chat.isRequest && m.id.includes('@');
       const mine = m.reactions.self;
@@ -128,11 +128,11 @@ export const MessageItem = defineComponent({
       const origin = originChat(client, m);
       const parent = m.quote !== undefined && m.replyTo ? client.messages.get(chat.id)?.find(x => x.id === m.replyTo) : undefined;
       const url = objectUrls(m.attachments, a => mediaKind(a.mime) ? a.mime : 'application/octet-stream');
-      const hover = host.actions(chat, [m]).filter(a => a.icon === ICONS.react || a.icon === ICONS.reply);
+      const hover = actions.actions(chat, [m]).filter(a => a.icon === ICONS.react || a.icon === ICONS.reply);
       return <div class={`msg ${out ? 'out' : 'in'}${counts.size ? ' reacted' : ''}${marks}`} data-id={m.id}>
         {!out && chat.type === 'group' ? <div class="sender">{client.contactName(m.from)}</div> : null}
         {origin
-          ? <button type="button" class="origin" title={t('chat.showOriginal')} onClick={() => host.showOriginal(m)}>
+          ? <button type="button" class="origin" title={t('chat.showOriginal')} onClick={() => actions.showOriginal(m)}>
             <Icon d={ICONS.forward} /><span>{client.chatTitle(origin)}</span>
           </button>
           : null}
@@ -143,11 +143,11 @@ export const MessageItem = defineComponent({
           </blockquote>
           : null}
         {m.attachments.map(a => attachment(a, url))}
-        {m.text ? <Text text={m.text} host={host} /> : null}
+        {m.text ? <Text text={m.text} openAddress={actions.openAddress} /> : null}
         <div class="meta">
           {m.ephemeralTimer ? <MetaMark d={ICONS.timer} label={t('mark.ephemeral')} /> : null}
           {client.savedCopy(m)
-            ? <button type="button" class="mark" title={t('mark.showSaved')} aria-label={t('mark.showSaved')} onClick={() => host.showSaved(m)}>
+            ? <button type="button" class="mark" title={t('mark.showSaved')} aria-label={t('mark.showSaved')} onClick={() => actions.showSaved(m)}>
               <Icon d={ICONS.star} />
             </button>
             : null}
@@ -166,7 +166,7 @@ export const MessageItem = defineComponent({
           : null}
         <div class="actions">
           {hover.map(a => <IconButton d={a.icon} label={a.label} onClick={ev => a.run(ev.currentTarget as HTMLElement)} />)}
-          <IconButton d={ICONS.more} label={t('chat.more')} onClick={ev => host.openMenu(chat, m, ev.currentTarget as HTMLElement, undefined, ev.detail === 0)} />
+          <IconButton d={ICONS.more} label={t('chat.more')} onClick={ev => actions.openMenu(chat, m, ev.currentTarget as HTMLElement, undefined, ev.detail === 0)} />
         </div>
       </div>;
     };

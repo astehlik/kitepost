@@ -6,7 +6,7 @@ import { parseTransfer, transferRelayHost } from '../../dc/transfer-link';
 import { t } from '../../i18n';
 import { Store } from '../../store';
 import { importKeypair, publicKeyInfo } from '../../wasm';
-import { startMain } from '../main/app';
+import { startMain } from '../main/MainView';
 import { whileBusy } from '../lib/dom';
 import { scanQr } from '../overlays/scanner';
 import { bridgeSettings, leaveSetupUrl } from './setup';

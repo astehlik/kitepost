@@ -18,6 +18,7 @@ import { Section } from '../../components/Section';
 import { ViewHeader } from './ViewHeader';
 import { Field } from '../../components/Field';
 import { ActionCard } from '../../components/ActionCard';
+import { useMain, VIEW_CHANGES } from '../state';
 
 const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
 
@@ -29,10 +30,12 @@ export const SettingsView = defineComponent({
     rebuild: { type: Function as PropType<() => void>, required: true },
   },
   setup(props) {
-    const { client, rebuild } = props;
+    const main = useMain();
+    const { client } = main;
+    const { rebuild } = props;
     const save = (f: () => unknown) => { void Promise.resolve().then(f).catch(errorDialog); };
     const name = ref(client.config.displayName);
-    watch(() => { void props.rev.value; return client.config.displayName; }, v => { name.value = v; });
+    watch(() => { main.version(...VIEW_CHANGES); return client.config.displayName; }, v => { name.value = v; });
     const remembered = ref(false);
     void client.isRemembered().then(on => { remembered.value = on; });
     const permissionAsked = ref(0);
@@ -73,7 +76,7 @@ export const SettingsView = defineComponent({
     }
 
     return () => {
-      void props.rev.value;
+      main.version(...VIEW_CHANGES);
       const { config } = client;
       const example = new Date();
       return <div class="settings">

@@ -1,25 +1,10 @@
-import { createApp, ref, type Component, type PropType } from 'vue';
+import type { PropType } from 'vue';
 import type { DcClient } from '../../../dc/client';
 import type { Chat } from '../../../dc/types';
 import { t } from '../../../i18n';
 import { textDialog } from '../../overlays/dialog';
 import { formatFingerprint } from '../../lib/format';
 import { Section } from '../../components/Section';
-
-export type Rev = { value: number };
-
-export interface ViewApi {
-  refresh(): void;
-  unmount(): void;
-}
-
-/** Shows `component` in `el`; `refresh()` redraws it after the client's data changed. */
-export function mountView(el: HTMLElement, component: Component, props: Record<string, unknown>): ViewApi {
-  const rev = ref(0);
-  const app = createApp(component, { ...props, rev });
-  app.mount(el);
-  return { refresh: () => { rev.value++; }, unmount: () => app.unmount() };
-}
 
 export function fingerprintRows(client: DcClient, fp: string) {
   const row = (name: string, fp: string) => [<strong>{name}</strong>, <code>{formatFingerprint(fp)}</code>];
@@ -49,9 +34,7 @@ export function clearChatSection(client: DcClient, chat: Chat) {
   </Section>;
 }
 
-/** The data and callbacks every view gets. */
+/** What every view gets: how to leave it. */
 export const viewProps = {
-  client: { type: Object as PropType<DcClient>, required: true },
-  rev: { type: Object as PropType<Rev>, required: true },
   close: { type: Function as PropType<() => void>, required: true },
 } as const;

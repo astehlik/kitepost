@@ -1,4 +1,4 @@
-import { defineComponent, onMounted, ref, shallowRef, type PropType } from 'vue';
+import { defineComponent, onMounted, ref, shallowRef } from 'vue';
 import type { Message } from '../../../dc/types';
 import { t } from '../../../i18n';
 import type { AttachmentData } from '../../../wasm';
@@ -9,7 +9,7 @@ import { textDialog, errorDialog } from '../../overlays/dialog';
 import { EmojiPicker } from '../../components/EmojiPicker';
 import { EmojiSuggest } from '../../components/EmojiSuggest';
 import { pastedFiles, pasteIncomplete } from '../../lib/paste';
-import type { ChatHost } from './host';
+import { useMain } from '../state';
 import { authorName } from '../../lib/chat';
 import { canEdit } from '../../../dc/client';
 
@@ -23,14 +23,11 @@ export interface ComposerApi {
 
 export const Composer = defineComponent({
   props: {
-    host: { type: Object as PropType<ChatHost>, required: true },
     chatId: { type: String, required: true },
     left: Boolean,
-    onReady: { type: Function as PropType<(api: ComposerApi) => void>, required: true },
   },
-  setup(props) {
-    const { host } = props;
-    const { client } = host;
+  setup(props, { expose }) {
+    const { client } = useMain();
     const input = ref<HTMLTextAreaElement>();
     const file = ref<HTMLInputElement>();
     const attachments = shallowRef<AttachmentData[]>([]);
@@ -140,7 +137,7 @@ export const Composer = defineComponent({
       // After EmojiSuggest's handler, which mounts first, so that Enter picks a suggestion instead of sending.
       input.value!.addEventListener('keydown', onKeydown);
     });
-    props.onReady({ reply: m => setContext('reply', m), edit: m => setContext('edit', m), attach });
+    expose({ reply: (m: Message) => setContext('reply', m), edit: (m: Message) => setContext('edit', m), attach } satisfies ComposerApi);
 
     return () => {
       const { left } = props;

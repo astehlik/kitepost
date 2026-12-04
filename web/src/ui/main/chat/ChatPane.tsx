@@ -1,11 +1,12 @@
-import { createApp, defineComponent, nextTick, onBeforeUnmount, onMounted, reactive, ref, type PropType, type VNode } from 'vue';
+import { defineComponent, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, type VNode } from 'vue';
 import { formatDuration } from '../../../dc/client';
 import type { Chat, Message } from '../../../dc/types';
 import { t } from '../../../i18n';
 import { formatAgo } from '../../lib/format';
 import { ICONS } from '../../icons';
 import { Composer, type ComposerApi } from './Composer';
-import type { ChatHost } from './host';
+import { CHAT_CHANGES, useMain } from '../state';
+import { chatActions, provideChatActions } from './actions';
 import { MessageItem } from './Message';
 import { chatScroll, type ChatScroll, type JumpState } from './scroll';
 import { Icon } from '../../components/Icon';
@@ -14,28 +15,6 @@ import { chatAvatar } from '../../components/Avatar';
 import { busyClick } from '../../overlays/dialog';
 import { savedInfo, timerDialog } from '../../dialogs/chat';
 import { showInvite } from '../../dialogs/invite';
-
-export interface ChatPaneApi {
-  readonly chatId: string;
-  /** Redraws after the client's data changed. */
-  refresh(): void;
-  jumpTo(id: string): void;
-  toggleSelected(id: string): void;
-  clearSelection(): void;
-  reply(m: Message): void;
-  edit(m: Message): void;
-  /** Attaches dropped files; false if the chat takes none. */
-  attach(files: File[]): boolean;
-  unmount(): void;
-}
-
-/** Shows the chat in `el`, which then belongs to Vue until `unmount()`. */
-export function mountChatPane(el: HTMLElement, host: ChatHost, chatId: string): ChatPaneApi {
-  let api: Omit<ChatPaneApi, 'chatId' | 'unmount'> | undefined;
-  const app = createApp(ChatPane, { host, chatId, onReady: (a: typeof api) => { api = a; } });
-  app.mount(el);
-  return { ...api!, chatId, unmount: () => app.unmount() };
-}
 
 /** Like Delta Chat's "N new messages" marker: before the oldest of the chat's unread messages. */
 function unreadDivider(chat: Chat, msgs: Message[]) {
@@ -94,17 +73,15 @@ function listenForSelection(list: HTMLElement, selecting: () => boolean, toggle:
   }, { capture: true, signal });
 }
 
-const ChatPane = defineComponent({
-  props: {
-    host: { type: Object as PropType<ChatHost>, required: true },
-    chatId: { type: String, required: true },
-    onReady: { type: Function as PropType<(api: Omit<ChatPaneApi, 'chatId' | 'unmount'>) => void>, required: true },
-  },
+/** The open chat: its messages, the composer, and the selection of messages. */
+export const ChatPane = defineComponent({
+  props: { chatId: { type: String, required: true } },
   setup(props) {
-    const { host, chatId } = props;
-    const { client } = host;
+    const { chatId } = props;
+    const main = useMain();
+    const { client } = main;
     const messages = () => client.messages.get(chatId) ?? [];
-    const rev = ref(0);
+    const version = () => main.version(...CHAT_CHANGES(chatId));
     const selected = reactive(new Set<string>());
     const flash = ref<string>();
     const jump = reactive<JumpState>({ visible: false, unseen: 0 });
@@ -114,14 +91,15 @@ const ChatPane = defineComponent({
     const divider = unreadDivider(client.chats.get(chatId)!, messages());
     const listeners = new AbortController();
     let scroll: ChatScroll | undefined;
-    let composer: ComposerApi | undefined;
-    const composerReady = (c: ComposerApi) => { composer = c; };
+    const composer = ref<ComposerApi>();
     let shownIds = new Set<string>();
+    const markRead = () => { if (!document.hidden) void client.markRead(chatId); };
 
-    function refresh() {
+    // Before the redraw, which changes what is shown and where the list ends.
+    watch(version, () => {
+      markRead();
       const known = shownIds;
       const wasAtEnd = scroll?.atEnd() ?? true;
-      rev.value++;
       void nextTick(() => {
         const msgs = messages();
         const ids = new Set(msgs.map(m => m.id));
@@ -131,7 +109,7 @@ const ChatPane = defineComponent({
         if (fresh.some(m => m.from === 'self' && !m.info) || (arrived && wasAtEnd)) scroll?.toEnd();
         else scroll?.arrived(arrived);
       });
-    }
+    });
 
     function jumpTo(id: string) {
       const node = list.value?.querySelector(`[data-id="${CSS.escape(id)}"]`);
@@ -143,32 +121,40 @@ const ChatPane = defineComponent({
 
     const toggleSelected = (id: string) => { if (!selected.delete(id)) selected.add(id); };
     const clearSelection = () => selected.clear();
+    const actions = chatActions(main, {
+      clearSelection, toggleSelected,
+      reply: m => composer.value?.reply(m),
+      edit: m => composer.value?.edit(m),
+    });
+    provideChatActions(actions);
+
+    const takeJump = () => {
+      const id = main.nav.jump;
+      if (!id) return;
+      main.nav.jump = undefined;
+      void nextTick(() => jumpTo(id));
+    };
+    watch(() => main.nav.jump, takeJump);
+    const dropTarget = { chatId, attach: (files: File[]) => void composer.value?.attach(files) };
 
     onMounted(() => {
       scroll = chatScroll(list.value!, dividerEl.value, state => Object.assign(jump, state));
       listenForSelection(list.value!, () => selected.size > 0, toggleSelected, (id, msg, at) => {
         const chat = client.chats.get(chatId);
         const m = messages().find(x => x.id === id);
-        if (chat && m) host.openMenu(chat, m, msg, at);
+        if (chat && m) actions.openMenu(chat, m, msg, at);
       }, listeners.signal);
       document.addEventListener('keydown', ev => {
         if (ev.key === 'Escape' && selected.size && !document.querySelector('dialog[open], .popover')) clearSelection();
       }, { signal: listeners.signal });
+      main.chatPane.value = dropTarget;
+      markRead();
+      takeJump();
     });
     onBeforeUnmount(() => {
       scroll?.stop();
       listeners.abort();
-    });
-
-    props.onReady({
-      refresh, jumpTo, toggleSelected, clearSelection,
-      reply: m => composer?.reply(m),
-      edit: m => composer?.edit(m),
-      attach: files => {
-        if (!composer) return false;
-        void composer.attach(files);
-        return true;
-      },
+      if (main.chatPane.value === dropTarget) main.chatPane.value = undefined;
     });
 
     function header(chat: Chat) {
@@ -179,9 +165,9 @@ const ChatPane = defineComponent({
         ? t('chat.members', { n: chat.members.length + 1 })
         : contact?.lastSeen ? t('chat.lastSeen', { when: formatAgo(contact.lastSeen) }) : '';
       const timerLabel = chat.ephemeralTimer ? t('timer.current', { duration: formatDuration(chat.ephemeralTimer) }) : '';
-      const settings = () => host.openChatSettings(chat);
+      const settings = () => main.openChatSettings(chat);
       return <header class="chathead">
-        <button class="back" onClick={host.close}>‹</button>
+        <button class="back" onClick={main.closeChat}>‹</button>
         {chatAvatar(client, chat)}
         <button type="button" class="who" title={t('chat.settings')} onClick={settings}>
           <strong>{client.chatTitle(chat)}</strong>
@@ -202,7 +188,7 @@ const ChatPane = defineComponent({
       return <header class="selbar">
         <IconButton d={ICONS.close} label={t('chat.selectCancel')} onClick={clearSelection} />
         <strong class="count">{t('chat.selected', { n: msgs.length })}</strong>
-        {host.actions(chat, msgs).map(a => <IconButton d={a.icon} label={a.label} onClick={ev => a.run(ev.currentTarget as HTMLElement)} />)}
+        {actions.actions(chat, msgs).map(a => <IconButton d={a.icon} label={a.label} onClick={ev => a.run(ev.currentTarget as HTMLElement)} />)}
       </header>;
     }
 
@@ -226,17 +212,16 @@ const ChatPane = defineComponent({
     }
 
     function footer(chat: Chat) {
-      if (!chat.isRequest) return <Composer host={host} chatId={chatId} left={chat.left} onReady={composerReady} />;
-      composer = undefined;
+      if (!chat.isRequest) return <Composer ref={composer} chatId={chatId} left={chat.left} />;
       return <div class="request">
         <span>{t('chat.request')}</span>
         <button class="primary" onClick={busyClick(() => client.acceptChat(chatId, true))}>{t('accept')}</button>
-        <button onClick={busyClick(async () => { await client.blockChat(chatId); host.close(); })}>{t('block')}</button>
+        <button onClick={busyClick(async () => { await client.blockChat(chatId); main.closeChat(); })}>{t('block')}</button>
       </div>;
     }
 
     return () => {
-      const version = rev.value;
+      const rev = version();
       const chat = client.chats.get(chatId);
       if (!chat) return null;
       const msgs = messages();
@@ -245,7 +230,7 @@ const ChatPane = defineComponent({
       const items: VNode[] = [];
       for (const m of msgs) {
         if (m.id === divider?.before) items.push(<div class="unread-divider" key="unread-divider" ref={dividerEl}>{divider.text}</div>);
-        items.push(<MessageItem key={m.id} host={host} chat={chat} m={m} rev={version}
+        items.push(<MessageItem key={m.id} chat={chat} m={m} rev={rev}
           selected={selected.has(m.id)} flash={flash.value === m.id} jumpTo={jumpTo} />);
       }
       return <>

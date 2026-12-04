@@ -1,6 +1,6 @@
 import { DcClient } from '../../dc/client';
 import { t } from '../../i18n';
-import { startMain } from '../main/app';
+import { startMain } from '../main/MainView';
 import { exportDialog, PhoneSetup } from '../dialogs/devices';
 import { busyClick } from '../overlays/dialog';
 import { screen } from './screen';

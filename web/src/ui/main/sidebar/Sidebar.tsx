@@ -1,4 +1,4 @@
-import { createApp, defineComponent, onMounted, ref, watchEffect, type PropType } from 'vue';
+import { defineComponent, onMounted, ref, watchEffect } from 'vue';
 import type { DcClient } from '../../../dc/client';
 import type { Chat } from '../../../dc/types';
 import { t } from '../../../i18n';
@@ -14,29 +14,7 @@ import { canHandoff } from '../../lib/config';
 import { exportDialog, phoneDialog } from '../../dialogs/devices';
 import { showInvite } from '../../dialogs/invite';
 import { timerDialog } from '../../dialogs/chat';
-
-/** What the sidebar takes from the main view. */
-export interface SidebarHost {
-  client: DcClient;
-  current(): string | undefined;
-  open(chatId: string): void;
-  openSettings(): void;
-  newChat(): void;
-}
-
-export interface SidebarApi {
-  refresh(): void;
-  unmount(): void;
-}
-
-/** Fills `el` with the profile, the notices and the chat list. */
-export function mountSidebar(el: HTMLElement, host: SidebarHost): SidebarApi {
-  const rev = ref(0);
-  const app = createApp(Sidebar, { host, rev });
-  app.mount(el);
-  return { refresh: () => { rev.value++; }, unmount: () => app.unmount() };
-}
-
+import { useMain } from '../state';
 
 /** Pin and archive like Delta Chat's chatlist menu: right click, or a long press on touch screens. */
 function listenForChatMenu(client: DcClient, chatList: HTMLElement) {
@@ -52,19 +30,17 @@ function listenForChatMenu(client: DcClient, chatList: HTMLElement) {
   });
 }
 
-const Sidebar = defineComponent({
-  props: {
-    host: { type: Object as PropType<SidebarHost>, required: true },
-    rev: { type: Object as PropType<{ value: number }>, required: true },
-  },
-  setup(props) {
-    const { host } = props;
-    const { client } = host;
+/** The profile, the notices and the chat list. */
+export const Sidebar = defineComponent({
+  setup() {
+    const main = useMain();
+    const { client } = main;
+    const version = () => main.version('*', 'tick', 'notify');
     const showArchived = ref(false);
     const list = ref<HTMLElement>();
     onMounted(() => listenForChatMenu(client, list.value!));
     watchEffect(() => {
-      void props.rev.value;
+      version();
       if (!client.sortedChats().some(c => c.visibility === 'archived')) showArchived.value = false;
       const unread = client.sortedChats().reduce((n, c) => n + c.unread, 0);
       document.title = unread ? `(${unread}) Kitepost` : 'Kitepost';
@@ -83,7 +59,7 @@ const Sidebar = defineComponent({
         <span class={status === 'connected' ? 'status ok' : 'status'} title={status}>
           {t(status === 'connected' ? 'status.online' : status === 'connecting' ? 'status.connecting' : 'status.offline')}
         </span>
-        <button class={unsecured ? 'icon-button attention' : 'icon-button'} title={label} aria-label={label} onClick={host.openSettings}>
+        <button class={unsecured ? 'icon-button attention' : 'icon-button'} title={label} aria-label={label} onClick={main.openSettings}>
           <Icon d={ICONS.settings} />
         </button>
       </header>;
@@ -111,7 +87,7 @@ const Sidebar = defineComponent({
           <p>{t('notify.ask')}</p>,
           <div class="row">
             <button class="primary" onClick={busyClick(askNotifications)}>{t('notify.enable')}</button>
-            <button onClick={() => { setNotifyLater(); props.rev.value++; }}>{t('notify.later')}</button>
+            <button onClick={() => { setNotifyLater(); main.changed('notify'); }}>{t('notify.later')}</button>
           </div>,
         ] : null}
       </div>;
@@ -123,7 +99,7 @@ const Sidebar = defineComponent({
       const preview = chat.isRequest ? t('list.request')
         : last ? `${last.from === 'self' && !last.info ? t('list.mePrefix') : ''}${last.text || attachmentSummary(last.attachments[0])}`
         : chat.type === 'self' ? t('chat.savedSubtitle') : '';
-      return <li key={chat.id} class={chat.id === current ? 'active' : ''} data-chat={chat.id} onClick={() => host.open(chat.id)}>
+      return <li key={chat.id} class={chat.id === current ? 'active' : ''} data-chat={chat.id} onClick={() => main.open(chat.id)}>
         {chatAvatar(client, chat)}
         <div class="item">
           <div class="row">
@@ -140,7 +116,7 @@ const Sidebar = defineComponent({
       const chats = client.sortedChats();
       const archived = chats.filter(c => c.visibility === 'archived');
       const inArchive = showArchived.value;
-      const current = host.current();
+      const current = main.nav.chat;
       const rows = (inArchive ? archived : chats.filter(c => c.visibility !== 'archived')).map(c => row(c, current));
       const archivedUnread = archived.reduce((n, c) => n + c.unread, 0);
       return <ul class="chatlist" ref={list}>
@@ -162,14 +138,14 @@ const Sidebar = defineComponent({
     }
 
     return () => {
-      void props.rev.value;
+      version();
       return <>
         {profile()}
         {keyWarning()}
         {notifyBar()}
         <nav class="nav-actions">
           <button onClick={busyClick(() => showInvite(client))}><Icon d={ICONS.qr} /><span>{t('nav.myInvite')}</span></button>
-          <button onClick={host.newChat}><Icon d={ICONS.newChat} /><span>{t('nav.newChat')}</span></button>
+          <button onClick={main.newChat}><Icon d={ICONS.newChat} /><span>{t('nav.newChat')}</span></button>
         </nav>
         {chatList()}
       </>;

@@ -11,6 +11,7 @@ import { SearchList, type ListRow } from '../../components/SearchList';
 import { clearChatSection, deleteChatSection, viewProps } from './parts';
 import { ViewHeader } from './ViewHeader';
 import { Section } from '../../components/Section';
+import { useMain, VIEW_CHANGES } from '../state';
 
 /** Like Delta Chat's group profile, in place of the chat; Saved messages use it too. */
 export const GroupView = defineComponent({
@@ -21,7 +22,9 @@ export const GroupView = defineComponent({
     deleted: { type: Function as PropType<() => void>, required: true },
   },
   setup(props) {
-    const { client, chatId, profile } = props;
+    const main = useMain();
+    const { client } = main;
+    const { chatId, profile } = props;
     const image = () => client.chats.get(chatId)?.avatar;
     const confirmLeave = () => textDialog(t('group.leaveTitle'), t('group.leaveText'), [
       { label: t('cancel') },
@@ -54,7 +57,7 @@ export const GroupView = defineComponent({
     }
 
     return () => {
-      void props.rev.value;
+      main.version(...VIEW_CHANGES);
       const chat = client.chats.get(chatId);
       if (!chat) return null;
       const active = chat.type === 'group' && !chat.left;
