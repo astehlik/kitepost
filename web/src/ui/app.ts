@@ -14,6 +14,7 @@ import { splitLinks } from './links';
 import { pastedFiles, pasteIncomplete } from './paste';
 import { scanQr } from './scanner';
 import { sendErrorKind } from './send-error';
+import { chatScroll, type ChatScroll } from './chat-scroll';
 import { checkForUpdate } from './update';
 
 // Relative so the client works under any subdirectory, e.g. /app/ -> /bridge.
@@ -490,7 +491,7 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
   let groupShown: { key: string; el: Element; refresh: () => void } | undefined;
   let settings: { key: string; el: Element } | undefined;
   let newChat: ReturnType<typeof newChatView> | undefined;
-  let shown: { chatId: string; header: Element; headerKey: string; footer: Element; footerKey: string; list: HTMLElement; pinbar: HTMLButtonElement; pinnedIds?: string; pinnedAt?: string } | undefined;
+  let shown: { chatId: string; header: Element; headerKey: string; footer: Element; footerKey: string; list: HTMLElement; pinbar: HTMLButtonElement; pinnedIds?: string; pinnedAt?: string; scroll: ChatScroll } | undefined;
   const rendered = new Map<string, { node: Element; key: string; urls: string[] }>();
   let startReply: ((m: Message) => void) | undefined;
   let startEdit: ((m: Message) => void) | undefined;
@@ -718,7 +719,7 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
   function jumpTo(id: string) {
     const node = rendered.get(id)?.node;
     if (!node) return;
-    node.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    shown?.scroll.center(node);
     node.classList.add('flash');
     setTimeout(() => node.classList.remove('flash'), 1200);
   }
@@ -985,6 +986,7 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
   }
 
   function leaveChat() {
+    shown?.scroll.stop();
     shown = undefined;
     selected.clear();
     pane.classList.remove('selecting');
@@ -1067,15 +1069,10 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
       const footer = chatFooter(chat);
       const list = h('div', { class: 'messages' });
       const pinbar = h('button', { type: 'button', class: 'pinbar', hidden: true, onclick: () => showPinned(chat.id) });
-      shown = { chatId: chat.id, header, headerKey, footer, footerKey: footerKey(chat), list, pinbar };
+      shown?.scroll.stop();
+      shown = { chatId: chat.id, header, headerKey, footer, footerKey: footerKey(chat), list, pinbar, scroll: chatScroll(list) };
       selected.clear();
       listenForSelection(list);
-      // Scroll anchoring keeps the top in place when the growing composer shrinks the list.
-      let height = 0;
-      new ResizeObserver(() => {
-        if (list.scrollHeight - list.scrollTop - height < 40) list.scrollTop = list.scrollHeight;
-        height = list.clientHeight;
-      }).observe(list);
       pane.replaceChildren(header, selbar, pinbar, shown.list, footer);
     } else {
       const [headerKey, header] = chatHeader(chat);
@@ -1123,11 +1120,12 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
 
   function renderMessages(chat: Chat, list: HTMLElement) {
     const msgs = client.messages.get(chat.id) ?? [];
-    const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+    const { scroll } = shown!;
     const ownNew = msgs.some(m => m.from === 'self' && !m.info && !rendered.has(m.id));
     const ids = new Set(msgs.map(m => m.id));
     for (const [id, r] of rendered) {
       if (ids.has(id)) continue;
+      scroll.unobserve(r.node);
       r.node.remove();
       for (const u of r.urls) URL.revokeObjectURL(u);
       rendered.delete(id);
@@ -1140,9 +1138,11 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
         const urls: string[] = [];
         const node = messageView(chat, m, urls);
         if (r) {
+          scroll.unobserve(r.node);
           r.node.replaceWith(node);
           for (const u of r.urls) URL.revokeObjectURL(u);
         }
+        scroll.observe(node);
         r = { node, key, urls };
         rendered.set(m.id, r);
       }
@@ -1154,7 +1154,8 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
       prev = r.node;
     }
     renderSelection(chat, list);
-    if (atBottom || ownNew) list.scrollTop = list.scrollHeight;
+    if (ownNew) scroll.toEnd();
+    else scroll.apply();
   }
 
   function composer(chat: Chat): Element {
