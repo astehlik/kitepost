@@ -1,8 +1,8 @@
 import { createApp, ref, type App, type VNodeChild } from 'vue';
 import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../i18n';
-import { Icon } from './chat/bits';
 import { clear } from './dom';
 import { root } from './widgets';
+import { Icon } from './components/Icon';
 
 let shown: App | undefined;
 const language = ref(getLanguage());

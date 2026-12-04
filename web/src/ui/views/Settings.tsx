@@ -1,13 +1,15 @@
 import { defineComponent, ref, watch, type PropType } from 'vue';
 import { MAX_RELAYS } from '../../dc/client';
 import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../../i18n';
-import { Avatar } from '../avatar';
 import { canHandoff } from '../config';
 import { addRelayDialog, blockedDialog, editRelayDialog, exportDialog, phoneDialog, transferDialog } from '../dialogs';
 import { DATE_LOCALES, dateLocale, getDateLocale, getTheme, setDateLocale, setTheme, THEMES, type DateLocale, type Theme, textDialog } from '../dom';
 import { EXPORT_ICON, ICONS, WAY_ICONS } from '../icons';
 import { askNotifications, busyClick, errorDialog, formatFingerprint, notificationState } from '../widgets';
-import { actionCard, AvatarPicker, field, iconButton, section, viewHeader, viewProps } from './parts';
+import { IconButton } from '../components/Icon';
+import { Avatar, AvatarPicker } from '../components/Avatar';
+import { actionCard, field, section } from '../components/form';
+import { viewHeader, viewProps } from './parts';
 
 const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
 
@@ -55,8 +57,8 @@ export const SettingsView = defineComponent({
         <p>{t('relays.hint')}</p>,
         <ul class="relays">{addrs.map(a => <li key={a}>
           <span>{a}</span>
-          {iconButton(ICONS.edit, t('relays.edit'), () => editRelayDialog(client, a))}
-          {addrs.length > 1 ? iconButton(ICONS.trash, t('relays.remove'), () => remove(a)) : null}
+          {<IconButton class="icon-button" d={ICONS.edit} label={t('relays.edit')} onClick={() => editRelayDialog(client, a)} />}
+          {addrs.length > 1 ? <IconButton class="icon-button" d={ICONS.trash} label={t('relays.remove')} onClick={() => remove(a)} /> : null}
         </li>)}</ul>,
         addrs.length < MAX_RELAYS ? <div class="row"><button type="button" onClick={() => addRelayDialog(client)}>{t('relays.add')}</button></div> : null);
     }

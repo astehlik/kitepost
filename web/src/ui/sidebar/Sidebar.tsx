@@ -3,9 +3,10 @@ import type { DcClient } from '../../dc/client';
 import type { AttachmentData } from '../../wasm';
 import type { Chat } from '../../dc/types';
 import { t } from '../../i18n';
-import { Avatar, chatAvatar } from '../avatar';
-import { busyClick, Icon, MetaMark } from '../chat/bits';
 import { ICONS } from '../icons';
+import { Icon, MetaMark } from '../components/Icon';
+import { Avatar, chatAvatar } from '../components/Avatar';
+import { busyClick } from '../widgets';
 
 export interface SidebarHost {
   client: DcClient;
@@ -86,7 +87,7 @@ const Sidebar = defineComponent({
             {host.canHandoff()
               ? <button class="primary" onClick={host.phoneDialog}>{t('profile.phone')}</button>
               : <button class="primary" onClick={host.exportDialog}>{t('profile.export')}</button>}
-            <button onClick={busyClick(() => client.hideForeignKeyWarning(), host.errorDialog)}>{t('key.hide')}</button>
+            <button onClick={busyClick(() => client.hideForeignKeyWarning())}>{t('key.hide')}</button>
           </div>,
         ] : null}
       </div>;
@@ -98,7 +99,7 @@ const Sidebar = defineComponent({
         {ask ? [
           <p>{t('notify.ask')}</p>,
           <div class="row">
-            <button class="primary" onClick={busyClick(host.askNotifications, host.errorDialog)}>{t('notify.enable')}</button>
+            <button class="primary" onClick={busyClick(host.askNotifications)}>{t('notify.enable')}</button>
             <button onClick={() => { host.notifyLater(); props.rev.value++; }}>{t('notify.later')}</button>
           </div>,
         ] : null}
@@ -156,7 +157,7 @@ const Sidebar = defineComponent({
         {keyWarning()}
         {notifyBar()}
         <nav class="nav-actions">
-          <button onClick={busyClick(host.showInvite, host.errorDialog)}><Icon d={ICONS.qr} /><span>{t('nav.myInvite')}</span></button>
+          <button onClick={busyClick(host.showInvite)}><Icon d={ICONS.qr} /><span>{t('nav.myInvite')}</span></button>
           <button onClick={host.newChat}><Icon d={ICONS.newChat} /><span>{t('nav.newChat')}</span></button>
         </nav>
         {chatList()}

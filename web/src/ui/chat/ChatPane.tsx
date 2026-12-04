@@ -4,12 +4,13 @@ import type { Chat, Message } from '../../dc/types';
 import { t } from '../../i18n';
 import { formatAgo } from '../dom';
 import { ICONS } from '../icons';
-import { chatAvatar } from '../avatar';
-import { busyClick, Icon, IconButton } from './bits';
 import { Composer, type ComposerApi } from './Composer';
 import type { ChatHost } from './host';
 import { MessageItem } from './Message';
 import { chatScroll, type ChatScroll, type JumpState } from './scroll';
+import { Icon, IconButton } from '../components/Icon';
+import { chatAvatar } from '../components/Avatar';
+import { busyClick } from '../widgets';
 
 export interface ChatPaneApi {
   readonly chatId: string;
@@ -186,7 +187,7 @@ const ChatPane = defineComponent({
         {chat.ephemeralTimer
           ? <button class="icon-button" title={timerLabel} aria-label={timerLabel} onClick={() => host.timerDialog(chat)}><Icon d={ICONS.timer} /></button>
           : null}
-        {chat.type === 'group' ? <button onClick={busyClick(() => host.showInvite(chat), host.errorDialog)}>{t('invite.link')}</button> : null}
+        {chat.type === 'group' ? <button onClick={busyClick(() => host.showInvite(chat))}>{t('invite.link')}</button> : null}
         {chat.type === 'self'
           ? <button class="icon-button" title={t('saved.about')} aria-label={t('saved.about')} onClick={host.savedInfo}><Icon d={ICONS.info} /></button>
           : null}
@@ -226,8 +227,8 @@ const ChatPane = defineComponent({
       composer = undefined;
       return <div class="request">
         <span>{t('chat.request')}</span>
-        <button class="primary" onClick={busyClick(() => client.acceptChat(chatId, true), host.errorDialog)}>{t('accept')}</button>
-        <button onClick={busyClick(async () => { await client.blockChat(chatId); host.close(); }, host.errorDialog)}>{t('block')}</button>
+        <button class="primary" onClick={busyClick(() => client.acceptChat(chatId, true))}>{t('accept')}</button>
+        <button onClick={busyClick(async () => { await client.blockChat(chatId); host.close(); })}>{t('block')}</button>
       </div>;
     }
 

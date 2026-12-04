@@ -7,12 +7,14 @@ import { instanceOf, transferLink } from '../dc/transfer-link';
 import type { Chat } from '../dc/types';
 import { t } from '../i18n';
 import { ImapClient } from '../net/imap';
-import { Avatar, chatAvatar } from './avatar';
 import { DEFAULT_RELAY, handoffBase } from './config';
 import { flashLabel, h, vueDialog, textDialog } from './dom';
-import { QrCode } from './qr';
-import { AvatarPicker, field, SearchList, type ListRow } from './views/parts';
 import { busyClick, randomAlnum } from './widgets';
+import { Avatar, AvatarPicker, chatAvatar } from './components/Avatar';
+import { QrCode } from './components/QrCode';
+import { CopyButton } from './components/form';
+import { field } from './components/form';
+import { SearchList, type ListRow } from './components/SearchList';
 
 /** A new random address on the first candidate relay that answers through the bridge. */
 export function createOnAnyRelay<T>(bridgeUrl: string, hosts: readonly string[], use: (host: string) => Promise<T>) {
@@ -23,25 +25,6 @@ export function createOnAnyRelay<T>(bridgeUrl: string, hosts: readonly string[],
 
 const inputValue = (ev: Event) => (ev.target as HTMLInputElement).value;
 const selectAll = (ev: FocusEvent) => (ev.target as HTMLInputElement).select();
-
-/** Copies `text()` and says so on the button for a moment. */
-export const CopyButton = defineComponent({
-  props: {
-    label: { type: String, required: true },
-    text: { type: Function as PropType<() => string>, required: true },
-  },
-  setup(props) {
-    const flash = ref<string>();
-    let timer: number | undefined;
-    onBeforeUnmount(() => clearTimeout(timer));
-    const copy = () => navigator.clipboard.writeText(props.text()).then(() => {
-      flash.value = t('invite.copied');
-      clearTimeout(timer);
-      timer = window.setTimeout(() => { flash.value = undefined; }, 2500);
-    }, () => {});
-    return () => <button type="button" onClick={copy}>{flash.value ?? props.label}</button>;
-  },
-});
 
 type Handoff = { step: 'preparing' | 'fetched' | 'expired' | 'failed' } | { step: 'uploading'; percent: number }
   | { step: 'shown'; url: string } | { step: 'tooLarge'; size: number; max: number };

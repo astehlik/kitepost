@@ -7,9 +7,9 @@ import { ICONS } from '../icons';
 import { splitLinks } from '../links';
 import { sendErrorKind } from '../send-error';
 import { avatarDataUrl } from '../../dc/avatar';
-import { Avatar } from '../avatar';
-import { Icon, IconButton, MetaMark, StateMark } from './bits';
 import type { ChatHost } from './host';
+import { Icon, IconButton, MetaMark, StateMark } from '../components/Icon';
+import { Avatar } from '../components/Avatar';
 
 type ObjectUrl = { url: string; blob: Blob };
 

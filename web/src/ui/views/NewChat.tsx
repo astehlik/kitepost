@@ -1,11 +1,13 @@
 import { defineComponent, type PropType } from 'vue';
 import { t } from '../../i18n';
-import { Avatar } from '../avatar';
 import { textDialog } from '../dom';
 import { groupDialog, joinDialog } from '../dialogs';
 import { ICONS } from '../icons';
 import { listenForItemMenu, showMenu } from '../widgets';
-import { iconButton, SearchList, viewHeader, viewProps, type ListRow } from './parts';
+import { IconButton } from '../components/Icon';
+import { Avatar } from '../components/Avatar';
+import { SearchList, type ListRow } from '../components/SearchList';
+import { viewHeader, viewProps } from './parts';
 
 /** Like Delta Chat's "New chat" screen: new contact and new group, then the contacts. */
 export const NewChatView = defineComponent({
@@ -45,7 +47,7 @@ export const NewChatView = defineComponent({
         return {
           key: c.fingerprint, name, sub: c.addr, attrs: { 'data-contact': c.fingerprint },
           badge: <Avatar name={name} hueKey={c.addr} image={c.avatar} />, onClick: () => start(c.fingerprint),
-          extra: iconButton(ICONS.info, t('contact.viewProfile'), () => profile(c.fingerprint)),
+          extra: <IconButton class="icon-button" d={ICONS.info} label={t('contact.viewProfile')} onClick={() => profile(c.fingerprint)} />,
         };
       });
       return <div class="settings new-chat">

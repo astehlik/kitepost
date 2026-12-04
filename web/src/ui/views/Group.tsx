@@ -1,11 +1,14 @@
 import { defineComponent, type PropType } from 'vue';
 import { t } from '../../i18n';
-import { Avatar } from '../avatar';
 import { textDialog } from '../dom';
 import { addMembersDialog } from '../dialogs';
 import { ICONS } from '../icons';
 import { chatAvatarKey } from '../widgets';
-import { AvatarPicker, clearChatSection, deleteChatSection, iconButton, SearchList, section, viewHeader, viewProps, type ListRow } from './parts';
+import { IconButton } from '../components/Icon';
+import { Avatar, AvatarPicker } from '../components/Avatar';
+import { section } from '../components/form';
+import { SearchList, type ListRow } from '../components/SearchList';
+import { clearChatSection, deleteChatSection, viewHeader, viewProps } from './parts';
 
 /** Like Delta Chat's group profile, in place of the chat; Saved messages use it too. */
 export const GroupView = defineComponent({
@@ -37,7 +40,7 @@ export const GroupView = defineComponent({
           const name = client.contactName(fp);
           return {
             key: fp, name, sub: c?.addr, badge: <Avatar name={name} hueKey={c?.addr ?? fp} image={c?.avatar} />,
-            onClick: () => profile(fp), extra: iconButton(ICONS.close, t('group.remove', { name }), () => confirmRemove(fp, name)),
+            onClick: () => profile(fp), extra: <IconButton class="icon-button" d={ICONS.close} label={t('group.remove', { name })} onClick={() => confirmRemove(fp, name)} />,
           };
         }),
       ];

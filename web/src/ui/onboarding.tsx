@@ -13,11 +13,11 @@ import { DEFAULT_BRIDGE, DEFAULT_RELAY, handoffBase, loadRuntimeConfig } from '.
 import { createOnAnyRelay, exportDialog, PhoneSetup } from './dialogs';
 import { applyTheme, whileBusy, textDialog } from './dom';
 import { WAY_ICONS } from './icons';
-import { QrCode } from './qr';
 import { scanQr } from './scanner';
 import { screen } from './screen';
-import { actionCard, field } from './views/parts';
 import { busyClick, randomAlnum } from './widgets';
+import { QrCode } from './components/QrCode';
+import { actionCard, field } from './components/form';
 
 interface Login {
   addr: string;

@@ -12,7 +12,6 @@ import { leaveScreen } from './screen';
 import { ContactView } from './views/Contact';
 import { GroupView } from './views/Group';
 import { NewChatView } from './views/NewChat';
-import { mountView, type ViewApi } from './views/parts';
 import { SettingsView } from './views/Settings';
 import type { ChatHost, MsgAction } from './chat/host';
 import { ICONS } from './icons';
@@ -20,6 +19,7 @@ import { checkForUpdate } from './update';
 import { canHandoff, handoffBase, setCanHandoff } from './config';
 import { INLINE_IMAGE_TYPES, askNotifications, attachmentKind, attachmentSummary, avatarImage, busyClick, chatAvatarKey, chatImage, confirmLink, errorDialog, lightbox, listenForItemMenu, mediaFiles, notificationState, notifyLater, openReactions, playableVideo, root, setNotifyLater, showMenu, vcardOf, type MenuItem } from './widgets';
 import { exportDialog, phoneDialog, showInvite } from './dialogs';
+import { type ViewApi, mountView } from './views/parts';
 
 // Listeners of the previous main view, removed when it is rebuilt, e.g. after a language change.
 let mainListeners: AbortController | undefined;
