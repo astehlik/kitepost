@@ -1,6 +1,6 @@
 import { RELAY_CANDIDATES } from '../dc/autorelay';
 import { fileReader, readBackup } from '../dc/backup';
-import { canDeleteForAll, canResend, DcClient, formatDuration, MAX_RELAYS, pinnable, savable } from '../dc/client';
+import { canDeleteForAll, canResend, DcClient, formatDuration, pinnable, savable } from '../dc/client';
 import { handoffAvailable } from '../dc/handoff';
 import { receiveBackup } from '../dc/transfer';
 import { parseTransfer, transferRelayHost } from '../dc/transfer-link';
@@ -10,17 +10,23 @@ import { avatarDataUrl } from '../dc/avatar';
 import type { VcardContact } from '../dc/vcard';
 import { Store } from '../store';
 import { importKeypair, publicKeyInfo, qrSvg } from '../wasm';
-import { applyTheme, clear, DATE_LOCALES, dateLocale, dialog, formatAgo, formatDateTime, getDateLocale, getTheme, setDateLocale, setTheme, THEMES, type DateLocale, type Theme, h, trustedSvg, whileBusy } from './dom';
+import { applyTheme, clear, dialog, formatDateTime, h, trustedSvg, whileBusy } from './dom';
 import { popover } from './emoji';
 import { scanQr } from './scanner';
 import { mountChatPane, type ChatPaneApi } from './chat/ChatPane';
 import { mountSidebar } from './sidebar/Sidebar';
+import type { Component } from 'vue';
+import { ContactView } from './views/Contact';
+import { GroupView } from './views/Group';
+import { NewChatView } from './views/NewChat';
+import { mountView, type ViewApi } from './views/parts';
+import { SettingsView } from './views/Settings';
 import type { ChatHost, MsgAction } from './chat/host';
-import { ICONS } from './icons';
+import { ICONS, WAY_ICONS } from './icons';
 import { checkForUpdate } from './update';
 import { DEFAULT_BRIDGE, DEFAULT_RELAY, canHandoff, handoffBase, loadRuntimeConfig, setCanHandoff } from './config';
-import { INLINE_IMAGE_TYPES, ListRow, askNotifications, attachmentKind, attachmentSummary, avatar, avatarImage, avatarPicker, busyClick, chatAvatar, chatAvatarKey, chatImage, confirmLink, errorBox, errorDialog, field, formatFingerprint, icon, iconButton, languageSelect, lightbox, listenForItemMenu, mediaFiles, notificationState, notifyLater, openReactions, passwordManagerUsername, playableVideo, randomAlnum, rememberField, root, searchList, setNotifyLater, showError, showMenu, vcardOf } from './widgets';
-import { addMembersDialog, addRelayDialog, blockedDialog, createOnAnyRelay, editRelayDialog, exportDialog, groupDialog, joinDialog, phoneDialog, phoneSetup, shareContactDialog, showInvite, transferDialog } from './dialogs';
+import { INLINE_IMAGE_TYPES, askNotifications, attachmentKind, attachmentSummary, avatar, avatarImage, busyClick, chatAvatar, chatAvatarKey, chatImage, confirmLink, errorBox, errorDialog, field, icon, languageSelect, lightbox, listenForItemMenu, mediaFiles, notificationState, notifyLater, openReactions, passwordManagerUsername, playableVideo, randomAlnum, rememberField, root, setNotifyLater, showError, showMenu, vcardOf } from './widgets';
+import { createOnAnyRelay, exportDialog, phoneDialog, phoneSetup, showInvite } from './dialogs';
 
 async function openStore(store: Store) {
   const client = await DcClient.load(store);
@@ -165,14 +171,7 @@ let setupStore: Store | undefined;
 addEventListener('popstate', () => {
   if (setupStore && document.querySelector('.onboarding')) renderAccountSetup(setupStore);
 });
-const WAY_ICONS: Record<Way, string> = {
-  new: 'M15 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20M8.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19 8v6M22 11h-6',
-  deltaChat: 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',
-  otherBrowser: 'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 9h18M6 6.5h.01M9 6.5h.01',
-  login: 'M15.5 7.5 19 4M21 2l-9.6 9.6M14 7l3 3M7.5 21a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11z',
-};
 const wayBadge = (way: Way) => h('span', { class: 'way-icon' }, icon(WAY_ICONS[way]));
-const EXPORT_ICON = 'M12 3v12M7 10l5 5 5-5M5 21h14';
 
 /** A large button with an icon and a short explanation, as on the setup page. */
 function actionCard(iconPath: string, title: string, text: string, onclick: () => void) {
@@ -423,10 +422,7 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
   // A contact's profile returns to the chat or list it was opened from.
   type GroupView = { group: string };
   let view: 'settings' | 'newChat' | { contact: string; from?: string | GroupView } | GroupView | undefined = initialSettings ? 'settings' : undefined;
-  let contactShown: { key: string; el: Element } | undefined;
-  let groupShown: { key: string; el: Element; refresh: () => void } | undefined;
-  let settings: { key: string; el: Element } | undefined;
-  let newChat: ReturnType<typeof newChatView> | undefined;
+  let shown: { key: string; view: ViewApi } | undefined;
   let chatPane: ChatPaneApi | undefined;
   // Like core's send_edit_request(): own text messages only.
   const canEdit = (chat: Chat, m: Message) => m.from === 'self' && !m.info && !!m.text && m.id.includes('@') && !chat.left;
@@ -624,6 +620,15 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
   function leaveChat() {
     chatPane?.unmount();
     chatPane = undefined;
+    shown?.view.unmount();
+    shown = undefined;
+  }
+
+  /** Shows a view other than a chat, or redraws it if `key` is already shown. */
+  function showView(key: string, component: Component, props: Record<string, unknown>) {
+    if (shown?.key === key) return shown.view.refresh();
+    leaveChat();
+    shown = { key, view: mountView(pane, component, { client, ...props }) };
   }
 
   const chatHost: ChatHost = {
@@ -664,33 +669,20 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
       current = undefined;
       return renderAll();
     }
+    const closeView = () => { view = undefined; renderAll(); };
     if (view === 'newChat') {
-      if (newChat && pane.contains(newChat.el)) return newChat.refresh();
-      leaveChat();
-      newChat = newChatView(client, open, fp => showContact(fp, 'newChat'), () => { view = undefined; renderAll(); });
-      pane.replaceChildren(newChat.el);
-      return;
+      return showView('newChat', NewChatView, { open, profile: (fp: string) => showContact(fp, 'newChat'), close: closeView });
     }
     if (typeof view === 'object' && 'group' in view) {
       const chatId = view.group;
-      const chat = client.chats.get(chatId);
-      const back = () => chat && client.chats.has(chatId) ? open(chatId) : (view = undefined, renderAll());
-      if (!chat) return back();
-      const key = JSON.stringify([chatId, client.chatTitle(chat), chat.left, chat.avatar?.slice(-24), client.config.bccSelf]);
-      if (groupShown?.key === key && pane.contains(groupShown.el)) return groupShown.refresh();
-      leaveChat();
+      if (!client.chats.has(chatId)) return closeView();
       const self = view;
-      groupShown = { key, ...groupView(client, chat, fp => showContact(fp, self), back, () => { view = undefined; renderAll(); }) };
-      pane.replaceChildren(groupShown.el);
-      return;
+      return showView(`group:${chatId}`, GroupView, {
+        chatId, profile: (fp: string) => showContact(fp, self), close: () => open(chatId), deleted: closeView,
+      });
     }
     if (typeof view === 'object') {
       const { contact: fp, from } = view;
-      const c = client.contacts.get(fp);
-      // The view shows nickname edits itself; rebuilding it would swallow a click in Firefox.
-      const key = JSON.stringify([fp, c && { ...c, nickname: undefined }, client.chats.has(`c-${fp}`), client.sortedChats().filter(g => g.type === 'group' && g.members.includes(fp)).map(g => [g.id, g.name, g.left])]);
-      if (contactShown?.key === key && pane.contains(contactShown.el)) return;
-      leaveChat();
       const back = () => {
         if (from === 'newChat') view = 'newChat';
         else if (typeof from === 'object' && client.chats.has(from.group)) view = from;
@@ -698,19 +690,11 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
         else view = undefined;
         renderAll();
       };
-      const el = contactView(client, fp, open, back);
-      if (!el) return back();
-      contactShown = { key, el };
-      pane.replaceChildren(el);
-      return;
+      if (!client.contacts.has(fp)) return back();
+      return showView(`contact:${fp}:${JSON.stringify(from)}`, ContactView, { fp, open, close: back });
     }
     if (view === 'settings') {
-      const key = JSON.stringify([client.config.secured, canHandoff, client.config.displayName, client.config.avatarChangedAt, client.selfAddrs()]);
-      if (settings?.key === key && pane.contains(settings.el)) return;
-      leaveChat();
-      settings = { key, el: settingsView(client, () => startMain(client, undefined, true), () => { view = undefined; renderAll(); }) };
-      pane.replaceChildren(settings.el);
-      return;
+      return showView('settings', SettingsView, { rebuild: () => startMain(client, undefined, true), close: closeView });
     }
     if (!chat) {
       leaveChat();
@@ -839,269 +823,3 @@ function startMain(client: DcClient, initialChat?: string, initialSettings = fal
 }
 
 type Incoming = { chatId: string; from: string; msgId: string; reaction?: string };
-
-/** Like Delta Chat's "New chat" screen: new contact and new group, then the contacts. */
-function newChatView(client: DcClient, open: (id: string) => void, profile: (fp: string) => void, close: () => void) {
-  const action = (d: string, name: string, onclick: () => void): ListRow => {
-    const badge = avatar('', 'action', icon(d));
-    badge.classList.add('action');
-    badge.style.background = '';
-    return { name, badge, onclick };
-  };
-  const start = (fp: string) => {
-    const existing = client.chats.get(`c-${fp}`);
-    if (existing) return open(existing.id);
-    dialog(client.contactName(fp), h('p', {}, t('contacts.chatWith', { name: client.contactName(fp) })), [
-      { label: t('cancel') },
-      { label: t('ok'), primary: true, onClick: async () => open(await client.chatWith(fp)) },
-    ]);
-  };
-  const { search, list, refresh } = searchList({
-    label: t('contacts.search'),
-    lead: () => [
-      action(ICONS.addContact, t('nav.addContact'), () => joinDialog(client, open)),
-      action(ICONS.group, t('nav.newGroup'), () => groupDialog(client, open))],
-    rows: () => client.knownContacts().map(c => ({
-      name: client.contactName(c.fingerprint), sub: c.addr, attrs: { 'data-contact': c.fingerprint },
-      badge: avatar(client.contactName(c.fingerprint), c.addr, undefined, c.avatar), onclick: () => start(c.fingerprint),
-      extra: Object.assign(iconButton(ICONS.info, t('contact.viewProfile'), () => profile(c.fingerprint)), { className: 'icon-button' }),
-    })),
-    empty: () => t('contacts.empty'),
-  });
-  const confirmDelete = (fp: string) => dialog(client.contactName(fp), h('p', {}, t('contact.deleteAsk')), [
-    { label: t('cancel') },
-    { label: t('contact.delete'), primary: true, onClick: () => client.deleteContact(fp) },
-  ]);
-  listenForItemMenu(list, 'li[data-contact]', (li, at) => {
-    const fp = li.dataset.contact!;
-    showMenu(li, at,
-      [t('contact.viewProfile'), ICONS.info, () => profile(fp)],
-      [t('contact.delete'), ICONS.trash, () => confirmDelete(fp)]);
-  });
-  const el = h('div', { class: 'settings new-chat' },
-    h('header', { class: 'chathead' },
-      h('button', { class: 'back', onclick: close }, '‹'),
-      h('h2', { class: 'who' }, t('nav.newChat')),
-      Object.assign(iconButton(ICONS.close, t('close'), close), { className: 'icon-button close' })),
-    search,
-    list);
-  return { el, refresh };
-}
-
-function fingerprintRows(client: DcClient, fp: string) {
-  const row = (name: string, fp: string) => [h('strong', {}, name), h('code', {}, formatFingerprint(fp))];
-  return h('div', { class: 'fingerprints' }, ...row(client.config.displayName || t('me'), client.config.fingerprint), ...row(client.contactName(fp), fp));
-}
-
-function deleteChatSection(client: DcClient, chat: Chat, consequence: string, deleted: () => void): Element {
-  const confirm = () => dialog(t('chat.deleteTitle'), h('p', {}, t('chat.deleteUndo')), [
-    { label: t('cancel') },
-    { label: t('delete'), primary: true, onClick: async () => { await client.deleteChat(chat.id); deleted(); } },
-  ]);
-  return h('section', {}, h('h3', {}, t('chat.deleteChat')),
-    h('p', {}, [t(client.config.bccSelf ? 'chat.deleteEverywhere' : 'chat.deleteHere'), consequence].filter(Boolean).join(' ')),
-    h('div', { class: 'row' }, h('button', { class: 'danger', onclick: confirm }, t('chat.deleteChat'))));
-}
-
-/** Like Delta Chat's "Clear chat": deletes the messages for this profile and keeps the chat. */
-function clearChatSection(client: DcClient, chat: Chat): Element {
-  const confirm = () => dialog(t('chat.clearTitle'), h('p', {}, t('chat.deleteUndo')), [
-    { label: t('cancel') },
-    { label: t('chat.clear'), primary: true, onClick: () => client.clearChat(chat.id) },
-  ]);
-  return h('section', {}, h('h3', {}, t('chat.clear')),
-    h('p', {}, [t(client.config.bccSelf ? 'chat.clearEverywhere' : 'chat.clearHere'), chat.type === 'self' ? '' : t('chat.clearOthersKeep')].filter(Boolean).join(' ')),
-    h('div', { class: 'row' }, h('button', { onclick: confirm }, t('chat.clear'))));
-}
-
-/** Like Delta Chat's contact profile, in place of a chat. */
-function contactView(client: DcClient, fp: string, open: (id: string) => void, close: () => void): Element | undefined {
-  const c = client.contacts.get(fp);
-  if (!c) return undefined;
-  const name = client.contactName(fp);
-  const chat = client.chats.get(`c-${fp}`);
-  const nickname = h('input', { type: 'text', maxlength: '100', value: c.nickname ?? '', placeholder: c.name || c.addr });
-  nickname.addEventListener('change', () => { void client.setNickname(fp, nickname.value).catch(errorDialog); });
-  const title = h('h2', { class: 'who' }, name);
-  const shownName = h('strong', {}, name);
-  nickname.addEventListener('input', () => { title.textContent = shownName.textContent = nickname.value.trim() || c.name || c.addr; });
-  const shared = client.sortedChats().filter(g => g.type === 'group' && !g.left && g.members.includes(fp));
-  const blockText = (key: 'contact.blockAsk' | 'contact.unblockAsk') => h('div', {}, ...t(key).split('\n\n').map(p => h('p', {}, p)));
-  const confirmBlock = () => dialog(name, blockText(c.blocked ? 'contact.unblockAsk' : 'contact.blockAsk'), [
-    { label: t('cancel') },
-    { label: t(c.blocked ? 'contact.unblock' : 'contact.block'), primary: true, onClick: () => client.setBlocked(fp, !c.blocked) },
-  ]);
-  const confirmDelete = () => dialog(name, h('p', {}, t('contact.deleteAsk')), [
-    { label: t('cancel') },
-    { label: t('contact.delete'), primary: true, onClick: async () => { await client.deleteContact(fp); close(); } },
-  ]);
-  const section = (title: string, ...content: (Node | null)[]) => h('section', {}, h('h3', {}, title), ...content);
-  const relays = [...new Set([c.addr, ...c.relays])];
-  // The nickname is saved on blur, i.e. by this click; close only once it is stored.
-  const closeSaved = busyClick(async () => { await client.saved(); close(); });
-  return h('div', { class: 'settings contact' },
-    h('header', { class: 'chathead' },
-      h('button', { class: 'back', onclick: closeSaved }, '‹'),
-      title,
-      Object.assign(iconButton(ICONS.close, t('close'), closeSaved), { className: 'icon-button close' })),
-    h('div', { class: 'settings-body' },
-      h('section', {},
-        h('div', { class: 'profile-head' }, avatar(name, c.addr, undefined, c.avatar),
-          h('span', { class: 'names' }, shownName,
-            c.lastSeen ? h('small', {}, t('chat.lastSeen', { when: formatAgo(c.lastSeen) })) : null)),
-        h('div', { class: 'row' },
-          c.blocked ? null : h('button', { class: 'primary', onclick: busyClick(async () => open(await client.chatWith(fp))) }, t('contact.sendMessage')),
-          c.publicKey ? h('button', { onclick: () => shareContactDialog(client, fp, open) }, t('contact.share')) : null)),
-      h('section', {}, field(t('group.name'), nickname, t('contact.nicknameHint', { name: c.name || c.addr }))),
-      section(t('contact.sharedChats'),
-        shared.length
-          ? h('ul', { class: 'member-list' }, ...shared.map(g => h('li', {}, h('button', { type: 'button', class: 'link', onclick: () => open(g.id) }, client.chatTitle(g)))))
-          : h('p', {}, t('contact.noSharedChats'))),
-      section(t('e2e.title'), h('p', {}, t(c.verified ? 'e2e.invite' : 'e2e.compare')), fingerprintRows(client, fp),
-        h('h4', {}, t(relays.length > 1 ? 'contact.relays' : 'contact.relay')),
-        h('ul', { class: 'relays' }, ...relays.map(r => h('li', {}, r)))),
-      section(t(c.blocked ? 'contact.unblock' : 'contact.block'),
-        h('p', {}, t(c.blocked ? 'contact.blockedText' : 'contact.blockText')),
-        h('div', { class: 'row' }, h('button', { class: c.blocked ? '' : 'danger', onclick: confirmBlock }, t(c.blocked ? 'contact.unblock' : 'contact.block')))),
-      chat ? clearChatSection(client, chat) : null,
-      chat ? deleteChatSection(client, chat, t('chat.deleteKeepContact', { name }), close) : null,
-      c.hidden ? null : section(t('contact.delete'), h('p', {}, t('contact.deleteText')),
-        h('div', { class: 'row' }, h('button', { class: 'danger', onclick: confirmDelete }, t('contact.delete'))))));
-}
-
-/** Like Delta Chat's group profile, in place of the chat; Saved messages use it too. */
-function groupView(client: DcClient, chat: Chat, profile: (fp: string) => void, close: () => void, deleted: () => void) {
-  const active = chat.type === 'group' && !chat.left;
-  const image = () => client.chats.get(chat.id)?.avatar;
-  const confirmLeave = () => dialog(t('group.leaveTitle'), h('p', {}, t('group.leaveText')), [
-    { label: t('cancel') },
-    { label: t('group.leave'), primary: true, onClick: () => client.leaveGroup(chat.id) },
-  ]);
-  const heading = h('h3', {});
-  const removeButton = (fp: string, name: string) => {
-    const b = iconButton(ICONS.close, t('group.remove', { name }), () => dialog(t('group.removeTitle'), h('p', {}, t('group.removeText', { name })), [
-      { label: t('cancel') },
-      { label: t('group.removeConfirm'), primary: true, onClick: () => client.removeMember(chat.id, fp) },
-    ]));
-    b.classList.add('icon-button');
-    return b;
-  };
-  const members = searchList({
-    label: t('group.searchMembers'), class: 'members-pick',
-    rows: () => {
-      const fps = client.chats.get(chat.id)?.members ?? [];
-      heading.textContent = t('chat.members', { n: fps.length + 1 });
-      const me = client.config.displayName || t('me');
-      return [
-        { name: me, sub: client.config.addr, badge: avatar(me, client.config.addr, undefined, client.config.avatar) },
-        ...fps.map(fp => {
-          const c = client.contacts.get(fp);
-          const name = client.contactName(fp);
-          return { name, sub: c?.addr, badge: avatar(name, c?.addr ?? fp, undefined, c?.avatar), onclick: () => profile(fp), extra: removeButton(fp, name) };
-        }),
-      ];
-    },
-    empty: () => '',
-  });
-  const section = (title: string, ...content: (Node | null)[]) => h('section', {}, h('h3', {}, title), ...content);
-  const el = h('div', { class: 'settings chat-info' },
-    h('header', { class: 'chathead' },
-      h('button', { class: 'back', onclick: close }, '‹'),
-      h('h2', { class: 'who' }, client.chatTitle(chat)),
-      Object.assign(iconButton(ICONS.close, t('close'), close), { className: 'icon-button close' })),
-    h('div', { class: 'settings-body' },
-      active ? section(t('group.avatar'),
-        avatarPicker(() => avatar(client.chatTitle(chat), chatAvatarKey(client, chat), undefined, image()), image, v => client.setGroupAvatar(chat.id, v))) : null,
-      active ? h('section', {}, heading, members.search, members.list,
-        h('div', { class: 'row' }, h('button', { type: 'button', onclick: () => addMembersDialog(client, chat) }, t('group.add')))) : null,
-      section(t('e2e.title'), h('p', {}, t(chat.type === 'self' ? 'e2e.self' : 'e2e.group'))),
-      active ? section(t('group.leave'),
-        h('p', {}, t('group.leaveText')),
-        h('div', { class: 'row' }, h('button', { class: 'danger', onclick: confirmLeave }, t('group.leave')))) : null,
-      clearChatSection(client, chat),
-      chat.type === 'self' ? null : deleteChatSection(client, chat, active ? t('chat.deleteKeepGroup') : '', deleted)));
-  return { el, refresh: members.refresh };
-}
-
-/** `rebuild` redraws the main view after the language changed. */
-/** The profile and the settings of this browser, saved as soon as they change. */
-function settingsView(client: DcClient, rebuild: () => void, close: () => void): Element {
-  const save = (f: () => unknown) => () => { void Promise.resolve().then(f).catch(errorDialog); };
-  const name = h('input', { type: 'text', maxlength: '100', value: client.config.displayName });
-  name.addEventListener('change', save(() => client.setDisplayName(name.value)));
-  const avatarRow = avatarPicker(() => avatar(client.config.displayName || t('me'), client.config.addr, undefined, client.config.avatar),
-    () => client.config.avatar, v => client.setAvatar(v));
-
-  const lang = languageSelect(rebuild);
-  const theme = h('select', {},
-    ...THEMES.map(v => h('option', { value: v, selected: getTheme() === v }, t(`theme.${v}`))));
-  theme.addEventListener('change', () => setTheme(theme.value as Theme));
-  const example = new Date();
-  const dateFormat = h('select', {},
-    ...DATE_LOCALES.map(l => h('option', { value: l, selected: getDateLocale() === l },
-      `${t(`date.${l}`)} – ${example.toLocaleString(dateLocale(l), { dateStyle: 'short', timeStyle: 'short' })}`)));
-  dateFormat.addEventListener('change', () => { setDateLocale(dateFormat.value as DateLocale); rebuild(); });
-
-  const receipts = h('input', { type: 'checkbox', checked: client.readReceipts });
-  receipts.addEventListener('change', save(() => client.setReadReceipts(receipts.checked)));
-  const notifyDetails = h('select', {},
-    ...(['all', 'sender', 'none'] as const).map(v => h('option', { value: v, selected: client.notifyDetails === v },
-      t(v === 'all' ? 'profile.notifyAll' : v === 'sender' ? 'profile.notifySender' : 'profile.notifyNone'))));
-  notifyDetails.addEventListener('change', save(() => client.setNotifyDetails(notifyDetails.value as 'all' | 'sender' | 'none')));
-  const permission = h('div', { class: 'notify-permission' });
-  const renderPermission = () => {
-    const state = notificationState();
-    permission.replaceChildren(
-      state === 'default' ? h('button', { onclick: busyClick(() => askNotifications().then(renderPermission)) }, t('notify.enable'))
-        : state === 'unsupported' ? '' : h('small', { class: 'hint' }, t(state === 'denied' ? 'notify.denied' : 'notify.granted')));
-  };
-  renderPermission();
-
-  const remember = rememberField();
-  void client.isRemembered().then(on => { remember.box.checked = on; });
-  remember.box.addEventListener('change', save(() => client.setRemembered(remember.box.checked)));
-
-  const section = (title: string, ...content: (Node | null)[]) => h('section', {}, h('h3', {}, title), ...content);
-  const check = (box: HTMLInputElement, label: string, hint: string) =>
-    h('div', { class: 'remember' }, h('label', { class: 'check' }, box, label), h('small', { class: 'hint' }, hint));
-  return h('div', { class: 'settings' },
-    h('header', { class: 'chathead' },
-      h('button', { class: 'back', onclick: close }, '‹'),
-      h('h2', { class: 'who' }, t('settings.title')),
-      Object.assign(iconButton(ICONS.close, t('close'), close), { className: 'icon-button close' })),
-    h('div', { class: 'settings-body' },
-      section(t('settings.profile'),
-        h('div', { class: 'field' }, h('span', {}, t('profile.avatar')), avatarRow, h('small', { class: 'hint' }, t('profile.avatarHint'))),
-        field(t('setup.displayName'), name),
-        h('div', { class: 'profile-info' },
-          h('small', {}, t('profile.address', { addr: client.config.addr })),
-          h('small', {}, t('profile.fingerprint', { fp: formatFingerprint(client.config.fingerprint) })))),
-      section(t('settings.relays'),
-        h('p', {}, t('relays.hint')),
-        h('ul', { class: 'relays' }, ...client.selfAddrs().map(a => h('li', {}, h('span', {}, a),
-          Object.assign(iconButton(ICONS.edit, t('relays.edit'), () => editRelayDialog(client, a)), { className: 'icon-button' }),
-          client.selfAddrs().length > 1 ? Object.assign(iconButton(ICONS.trash, t('relays.remove'), () => dialog(t('relays.removeAsk', { addr: a }), h('p', {}, t('relays.removeText')), [
-            { label: t('cancel') },
-            { label: t('relays.remove'), primary: true, onClick: () => client.removeRelay(a) },
-          ])), { className: 'icon-button' }) : null))),
-        client.selfAddrs().length < MAX_RELAYS ? h('div', { class: 'row' }, h('button', { type: 'button', onclick: () => addRelayDialog(client) }, t('relays.add'))) : null),
-      section(t('settings.appearance'),
-        field(t('language'), lang),
-        field(t('settings.theme'), theme),
-        field(t('profile.dateFormat'), dateFormat)),
-      section(t('settings.chats'),
-        check(receipts, t('profile.readReceipts'), t('profile.readReceiptsHint')),
-        field(t('profile.notify'), notifyDetails, t('profile.notifyHint')),
-        permission,
-        h('div', { class: 'row' }, h('button', { onclick: () => blockedDialog(client) }, t('contact.blockedTitle')))),
-      section(t('settings.devices'),
-        client.config.secured ? null : h('p', { class: 'warning callout' }, t('backup.unsecured')),
-        h('div', { class: 'way-grid' },
-          canHandoff ? actionCard(WAY_ICONS.deltaChat, t('profile.phone'), t('devices.phoneText'), () => phoneDialog(client)) : null,
-          actionCard(WAY_ICONS.otherBrowser, t('transfer.button'), t('devices.transferText'), () => transferDialog(client)),
-          actionCard(EXPORT_ICON, t('profile.export'), t('devices.exportText'), () => exportDialog(client)))),
-      section(t('settings.browser'),
-        remember.el,
-        h('div', { class: 'row' },
-          h('button', { onclick: busyClick(async () => { await client.setRemembered(false); location.reload(); }) }, t('profile.lock'))))));
-}
