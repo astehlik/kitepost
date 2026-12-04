@@ -50,6 +50,11 @@ export function canResend(chat: Chat, msgs: Message[]): boolean {
   return !chat.left && !chat.isRequest && msgs.length > 0 && msgs.every(m => m.from === 'self' && !m.info);
 }
 
+/** Like core's send_edit_request(): own text messages only. */
+export function canEdit(chat: Chat, m: Message): boolean {
+  return m.from === 'self' && !m.info && !!m.text && m.id.includes('@') && !chat.left;
+}
+
 /** Like core's is_pinnable(): a failed message did not reach everyone, pinning it raises wrong expectations. */
 export function pinnable(m: Message): boolean {
   return !m.info && m.state !== 'failed' && m.state !== 'pending' && m.id.includes('@');

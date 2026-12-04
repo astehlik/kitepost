@@ -6,6 +6,8 @@ import { blobToBase64, textDialog } from '../dom';
 import { attachEmojiCompletion, emojiPicker, insertAtCursor, popover } from '../emoji';
 import { pastedFiles, pasteIncomplete } from '../paste';
 import type { ChatHost } from './host';
+import { authorName, errorDialog } from '../widgets';
+import { canEdit } from '../../dc/client';
 
 const MAX_UPLOAD = 10 * 1024 * 1024;
 
@@ -51,7 +53,7 @@ export const Composer = defineComponent({
       } catch (e) {
         setContext('edit', m);
         input.value!.value = text;
-        host.errorDialog(e);
+        errorDialog(e);
       }
     }
 
@@ -76,7 +78,7 @@ export const Composer = defineComponent({
         if ((client.messages.get(props.chatId)?.length ?? 0) > before) return console.warn(e);
         if (input.value && !input.value.value) input.value.value = text;
         if (quoted && context.value?.kind !== 'reply') setContext('reply', quoted);
-        host.errorDialog(e);
+        errorDialog(e);
       }
     }
 
@@ -114,7 +116,7 @@ export const Composer = defineComponent({
       } else if (ev.key === 'ArrowUp' && !box.value && context.value?.kind !== 'edit') {
         const chat = client.chats.get(props.chatId);
         const last = [...client.messages.get(props.chatId) ?? []].reverse().find(m => m.from === 'self' && !m.info);
-        if (chat && last && host.canEdit(chat, last)) {
+        if (chat && last && canEdit(chat, last)) {
           ev.preventDefault();
           setContext('edit', last);
         }
@@ -148,7 +150,7 @@ export const Composer = defineComponent({
           <div class="reply" hidden={!c}>
             {c ? [
               <div>
-                <strong>{c.kind === 'edit' ? t('chat.editing') : host.authorName(c.m.from)}</strong>
+                <strong>{c.kind === 'edit' ? t('chat.editing') : authorName(client, c.m.from)}</strong>
                 <span>{c.m.text || c.m.attachments[0]?.filename || ''}</span>
               </div>,
               <button type="button" class="icon" title={cancel} aria-label={cancel} onClick={() => { setContext(); input.value!.focus(); }}>✕</button>,

@@ -11,6 +11,7 @@ import { chatScroll, type ChatScroll, type JumpState } from './scroll';
 import { Icon, IconButton } from '../components/Icon';
 import { chatAvatar } from '../components/Avatar';
 import { busyClick } from '../widgets';
+import { savedInfo, showInvite, timerDialog } from '../dialogs';
 
 export interface ChatPaneApi {
   readonly chatId: string;
@@ -185,11 +186,11 @@ const ChatPane = defineComponent({
           {subtitle ? <small>{subtitle}</small> : null}
         </button>
         {chat.ephemeralTimer
-          ? <button class="icon-button" title={timerLabel} aria-label={timerLabel} onClick={() => host.timerDialog(chat)}><Icon d={ICONS.timer} /></button>
+          ? <button class="icon-button" title={timerLabel} aria-label={timerLabel} onClick={() => timerDialog(client, chat)}><Icon d={ICONS.timer} /></button>
           : null}
-        {chat.type === 'group' ? <button onClick={busyClick(() => host.showInvite(chat))}>{t('invite.link')}</button> : null}
+        {chat.type === 'group' ? <button onClick={busyClick(() => showInvite(client, chat.id))}>{t('invite.link')}</button> : null}
         {chat.type === 'self'
-          ? <button class="icon-button" title={t('saved.about')} aria-label={t('saved.about')} onClick={host.savedInfo}><Icon d={ICONS.info} /></button>
+          ? <button class="icon-button" title={t('saved.about')} aria-label={t('saved.about')} onClick={savedInfo}><Icon d={ICONS.info} /></button>
           : null}
         <button class="icon-button edit-chat" title={t('chat.settings')} aria-label={t('chat.settings')} onClick={settings}><Icon d={ICONS.edit} /></button>
       </header>;

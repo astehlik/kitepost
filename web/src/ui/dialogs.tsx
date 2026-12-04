@@ -15,6 +15,7 @@ import { QrCode } from './components/QrCode';
 import { CopyButton } from './components/form';
 import { field } from './components/form';
 import { SearchList, type ListRow } from './components/SearchList';
+import { formatDuration } from '../dc/client';
 
 /** A new random address on the first candidate relay that answers through the bridge. */
 export function createOnAnyRelay<T>(bridgeUrl: string, hosts: readonly string[], use: (host: string) => Promise<T>) {
@@ -151,7 +152,7 @@ export const PhoneSetup = defineComponent({
   },
 });
 
-export const TRANSFER_BASE = 'kitepost.transferBase';
+const TRANSFER_BASE = 'kitepost.transferBase';
 
 /** Offers the profile to another Kitepost, or a patched Delta Chat, through the relay's iroh relay. */
 const Transfer = defineComponent({
@@ -311,7 +312,7 @@ export function addRelayDialog(client: DcClient) {
   ]);
 }
 
-export function addNewRelay(client: DcClient, host: string) {
+function addNewRelay(client: DcClient, host: string) {
   const add = (h: string) => client.addRelay(`${randomAlnum(9)}@${h}`, randomAlnum(22));
   if (host) return add(host);
   const used = new Set(client.selfAddrs().map(a => a.split('@')[1]));
@@ -446,4 +447,26 @@ export function exportDialog(client: DcClient, done?: () => void) {
       },
     },
   ]);
+}
+
+/** Like Delta Chat's ephemeral timer dialog; the choices of Delta Chat Desktop. */
+export function timerDialog(client: DcClient, chat: Chat) {
+  const current = chat.ephemeralTimer ?? 0;
+  const choices = [0, 300, 1800, 3600, 86_400, 604_800, 3_024_000, 31_536_000];
+  if (!choices.includes(current)) choices.push(current);
+  let chosen = current;
+  vueDialog(t('timer.title'), () => <div>
+    <p>{t('timer.text')}</p>
+    <select aria-label={t('timer.title')} onChange={(ev: Event) => { chosen = Number((ev.target as HTMLSelectElement).value); }}>
+      {choices.sort((a, b) => a - b).map(s => <option value={String(s)} selected={s === current}>{s ? formatDuration(s) : t('timer.off')}</option>)}
+    </select>
+  </div>, [
+    { label: t('cancel') },
+    { label: t('save'), primary: true, onClick: () => client.setEphemeralTimer(chat.id, chosen) },
+  ]);
+}
+
+/** What "Saved messages" are, like Delta Chat's explanation. */
+export function savedInfo() {
+  textDialog(t('chat.saved'), [t('saved.notes'), t('saved.copies'), t('saved.sync')], [{ label: t('close') }]);
 }

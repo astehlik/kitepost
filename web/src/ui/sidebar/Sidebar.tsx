@@ -1,30 +1,21 @@
 import { createApp, defineComponent, onMounted, ref, watchEffect, type PropType } from 'vue';
 import type { DcClient } from '../../dc/client';
-import type { AttachmentData } from '../../wasm';
 import type { Chat } from '../../dc/types';
 import { t } from '../../i18n';
 import { ICONS } from '../icons';
 import { Icon, MetaMark } from '../components/Icon';
 import { Avatar, chatAvatar } from '../components/Avatar';
-import { busyClick } from '../widgets';
+import { askNotifications, attachmentSummary, busyClick, errorDialog, listenForItemMenu, notifyAsk, setNotifyLater, showMenu } from '../widgets';
+import { canHandoff } from '../config';
+import { exportDialog, phoneDialog, showInvite, timerDialog } from '../dialogs';
 
+/** What the sidebar takes from the main view. */
 export interface SidebarHost {
   client: DcClient;
   current(): string | undefined;
-  canHandoff(): boolean;
-  notifyAsk(): boolean;
   open(chatId: string): void;
   openSettings(): void;
   newChat(): void;
-  showInvite(): Promise<unknown>;
-  askNotifications(): Promise<unknown>;
-  notifyLater(): void;
-  phoneDialog(): void;
-  exportDialog(): void;
-  attachmentSummary(a: AttachmentData | undefined): string;
-  /** Adds the pin/archive menu to the chat list. */
-  listenForChatMenu(list: HTMLElement): void;
-  errorDialog(e: unknown): void;
 }
 
 export interface SidebarApi {
@@ -41,6 +32,20 @@ export function mountSidebar(el: HTMLElement, host: SidebarHost): SidebarApi {
 }
 
 
+/** Pin and archive like Delta Chat's chatlist menu: right click, or a long press on touch screens. */
+function listenForChatMenu(client: DcClient, chatList: HTMLElement) {
+  listenForItemMenu(chatList, 'li[data-chat]', (li, at) => {
+    const chat = client.chats.get(li.dataset.chat!);
+    if (!chat) return;
+    const set = (v: Chat['visibility']) => () => void client.setVisibility(chat.id, v).catch(errorDialog);
+    showMenu(li, [
+      chat.left || chat.isRequest ? null : [t('timer.title'), ICONS.timer, () => timerDialog(client, chat)],
+      chat.visibility === 'pinned' ? [t('chat.unpinChat'), ICONS.pin, set(undefined)] : [t('chat.pinChat'), ICONS.pin, set('pinned')],
+      chat.visibility === 'archived' ? [t('chat.unarchive'), ICONS.archive, set(undefined)] : [t('chat.archive'), ICONS.archive, set('archived')],
+    ], { at });
+  });
+}
+
 const Sidebar = defineComponent({
   props: {
     host: { type: Object as PropType<SidebarHost>, required: true },
@@ -51,7 +56,7 @@ const Sidebar = defineComponent({
     const { client } = host;
     const showArchived = ref(false);
     const list = ref<HTMLElement>();
-    onMounted(() => host.listenForChatMenu(list.value!));
+    onMounted(() => listenForChatMenu(client, list.value!));
     watchEffect(() => {
       void props.rev.value;
       if (!client.sortedChats().some(c => c.visibility === 'archived')) showArchived.value = false;
@@ -82,11 +87,11 @@ const Sidebar = defineComponent({
       const warn = client.foreignKeyWarning;
       return <div class="key-warning" role="alert" hidden={!warn}>
         {warn ? [
-          <p>{`${t('key.warning')} ${t(host.canHandoff() ? 'key.replacePhone' : 'key.replaceBackup')}`}</p>,
+          <p>{`${t('key.warning')} ${t(canHandoff ? 'key.replacePhone' : 'key.replaceBackup')}`}</p>,
           <div class="row">
-            {host.canHandoff()
-              ? <button class="primary" onClick={host.phoneDialog}>{t('profile.phone')}</button>
-              : <button class="primary" onClick={host.exportDialog}>{t('profile.export')}</button>}
+            {canHandoff
+              ? <button class="primary" onClick={() => phoneDialog(client)}>{t('profile.phone')}</button>
+              : <button class="primary" onClick={() => exportDialog(client)}>{t('profile.export')}</button>}
             <button onClick={busyClick(() => client.hideForeignKeyWarning())}>{t('key.hide')}</button>
           </div>,
         ] : null}
@@ -94,13 +99,13 @@ const Sidebar = defineComponent({
     }
 
     function notifyBar() {
-      const ask = host.notifyAsk();
+      const ask = notifyAsk();
       return <div class="notify-bar" hidden={!ask}>
         {ask ? [
           <p>{t('notify.ask')}</p>,
           <div class="row">
-            <button class="primary" onClick={busyClick(host.askNotifications)}>{t('notify.enable')}</button>
-            <button onClick={() => { host.notifyLater(); props.rev.value++; }}>{t('notify.later')}</button>
+            <button class="primary" onClick={busyClick(askNotifications)}>{t('notify.enable')}</button>
+            <button onClick={() => { setNotifyLater(); props.rev.value++; }}>{t('notify.later')}</button>
           </div>,
         ] : null}
       </div>;
@@ -110,7 +115,7 @@ const Sidebar = defineComponent({
       const msgs = client.messages.get(chat.id) ?? [];
       const last = msgs[msgs.length - 1];
       const preview = chat.isRequest ? t('list.request')
-        : last ? `${last.from === 'self' && !last.info ? t('list.mePrefix') : ''}${last.text || host.attachmentSummary(last.attachments[0])}`
+        : last ? `${last.from === 'self' && !last.info ? t('list.mePrefix') : ''}${last.text || attachmentSummary(last.attachments[0])}`
         : chat.type === 'self' ? t('chat.savedSubtitle') : '';
       return <li key={chat.id} class={chat.id === current ? 'active' : ''} data-chat={chat.id} onClick={() => host.open(chat.id)}>
         {chatAvatar(client, chat)}
@@ -157,7 +162,7 @@ const Sidebar = defineComponent({
         {keyWarning()}
         {notifyBar()}
         <nav class="nav-actions">
-          <button onClick={busyClick(host.showInvite)}><Icon d={ICONS.qr} /><span>{t('nav.myInvite')}</span></button>
+          <button onClick={busyClick(() => showInvite(client))}><Icon d={ICONS.qr} /><span>{t('nav.myInvite')}</span></button>
           <button onClick={host.newChat}><Icon d={ICONS.newChat} /><span>{t('nav.newChat')}</span></button>
         </nav>
         {chatList()}

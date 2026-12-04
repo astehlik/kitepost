@@ -1,5 +1,5 @@
 import type { DcClient } from '../dc/client';
-import type { Chat } from '../dc/types';
+import type { Chat, Message } from '../dc/types';
 import { t } from '../i18n';
 import { isVcard, parseVcard, type VcardContact } from '../dc/vcard';
 import type { AttachmentData } from '../wasm';
@@ -8,11 +8,21 @@ import { emojiPicker, popover } from './emoji';
 import { sendErrorKind } from './send-error';
 import { ICONS } from './icons';
 
-export const INLINE_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
-export const INLINE_VIDEO_TYPES = new Set(['video/mp4', 'video/webm', 'video/ogg']);
-export const playableVideo = (mime: string) => INLINE_VIDEO_TYPES.has(mime) && document.createElement('video').canPlayType(mime) !== '';
+const INLINE_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
+const INLINE_VIDEO_TYPES = new Set(['video/mp4', 'video/webm', 'video/ogg']);
+const playableVideo = (mime: string) => INLINE_VIDEO_TYPES.has(mime) && document.createElement('video').canPlayType(mime) !== '';
 
 export const root = () => document.getElementById('app')!;
+
+export const mediaKind = (mime: string) => INLINE_IMAGE_TYPES.has(mime) ? 'image' : playableVideo(mime) ? 'video' : undefined;
+
+export const authorName = (client: DcClient, from: string) => from === 'self' ? t('me') : client.contactName(from);
+
+/** The chat of the message that `m` is a saved copy of. */
+export function originChat(client: DcClient, m: Message): Chat | undefined {
+  const orig = client.originalOf(m);
+  return orig && client.chats.get(orig.chatId);
+}
 
 export function randomAlnum(n: number): string {
   const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -36,7 +46,7 @@ export function errorDialog(e: unknown) {
 export const busyClick = (job: () => Promise<unknown>) => (ev: Event) =>
   void whileBusy(ev.currentTarget as HTMLButtonElement, job).catch(errorDialog);
 
-export const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
+const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 
 export function openReactions(anchor: HTMLElement, react: (emoji: string) => void) {
   const box = h('div', { class: 'quick-reactions' });
@@ -110,13 +120,13 @@ export function showMenu(anchor: HTMLElement, items: (MenuItem | null)[], o: { a
   if (o.focus) box.querySelector('button')?.focus();
 }
 
-export function iconButton(d: string, label: string, onclick: (ev: Event) => void): HTMLButtonElement {
+function iconButton(d: string, label: string, onclick: (ev: Event) => void): HTMLButtonElement {
   const b = h('button', { type: 'button', title: label, 'aria-label': label, onclick });
   b.append(icon(d));
   return b;
 }
 
-export const NOTIFY_LATER = 'kitepost-notify-later';
+const NOTIFY_LATER = 'kitepost-notify-later';
 
 export function notificationState(): NotificationPermission | 'unsupported' {
   return 'Notification' in window ? Notification.permission : 'unsupported';
@@ -127,7 +137,10 @@ export async function askNotifications() {
   window.dispatchEvent(new Event('notify-permission'));
 }
 
-export function notifyLater(): boolean {
+/** Whether to offer notifications: the browser has not asked yet and the user did not postpone it. */
+export const notifyAsk = () => notificationState() === 'default' && !notifyLater();
+
+function notifyLater(): boolean {
   try {
     return localStorage.getItem(NOTIFY_LATER) === '1';
   } catch {

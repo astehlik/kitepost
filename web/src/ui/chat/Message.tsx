@@ -10,6 +10,9 @@ import { avatarDataUrl } from '../../dc/avatar';
 import type { ChatHost } from './host';
 import { Icon, IconButton, MetaMark, StateMark } from '../components/Icon';
 import { Avatar } from '../components/Avatar';
+import type { DcClient } from '../../dc/client';
+import { authorName, busyClick, confirmLink, lightbox, mediaFiles, mediaKind, originChat, vcardOf } from '../widgets';
+import { vuePopover } from '../emoji';
 
 type ObjectUrl = { url: string; blob: Blob };
 
@@ -39,7 +42,21 @@ function Text({ text, host }: { text: string; host: ChatHost }) {
   return <div class="text">{splitLinks(text).map(({ text, href, addr, suspicious }) => !href ? text : addr
     ? <a class="link" href={href} onClick={(ev: MouseEvent) => host.openAddress(addr, ev)}>{text}</a>
     : <a class="link" href={href} target="_blank" rel="noopener noreferrer"
-      onClick={suspicious ? (ev: MouseEvent) => { ev.preventDefault(); host.confirmLink(href); } : undefined}>{text}</a>)}</div>;
+      onClick={suspicious ? (ev: MouseEvent) => { ev.preventDefault(); confirmLink(href); } : undefined}>{text}</a>)}</div>;
+}
+
+/** Who reacted, like WhatsApp's overlay on a tap on the reactions; the own one can be removed there. */
+function openReactedBy(client: DcClient, anchor: HTMLElement, m: Message, remove?: () => Promise<unknown>) {
+  const entries = Object.entries(m.reactions).sort(([a], [b]) => Number(b === 'self') - Number(a === 'self'));
+  const close = vuePopover(anchor, () => <ul class="reacted-by" aria-label={t('info.reactions')}>
+    {entries.map(([from, r]) => <li>
+      <span class="emoji">{r}</span>
+      <span class="name">{authorName(client, from)}</span>
+      {from === 'self' && remove
+        ? <button type="button" class="link" onClick={busyClick(async () => { await remove(); close(); })}>{t('reactions.remove')}</button>
+        : null}
+    </li>)}
+  </ul>);
 }
 
 export const MessageItem = defineComponent({
@@ -58,7 +75,7 @@ export const MessageItem = defineComponent({
 
     function attachment(a: AttachmentData, url: (a: AttachmentData) => ObjectUrl) {
       const { host } = props;
-      const card = host.vcardOf(a);
+      const card = vcardOf(a);
       if (card) {
         const name = card.name || card.addr;
         return <div class="attachment">
@@ -68,15 +85,15 @@ export const MessageItem = defineComponent({
           </button>
         </div>;
       }
-      const kind = host.mediaKind(a.mime);
+      const kind = mediaKind(a.mime);
       const { url: src, blob } = url(a);
       const link = <a href={src} download={a.filename} rel="noopener">{`📎 ${a.filename}`}</a>;
       if (!kind) return <div class="attachment">{link}</div>;
-      const register = (el: unknown) => { if (el instanceof Element) host.registerMedia(el, { blob, name: a.filename }); };
+      const register = (el: unknown) => { if (el instanceof Element) mediaFiles.set(el, { blob, name: a.filename }); };
       return <div class="attachment">
         <button type="button" class={`image ${kind}`} title={t(kind === 'image' ? 'image.open' : 'video.play')}
           aria-label={kind === 'video' ? `${t('video.play')}: ${a.filename}` : undefined}
-          onClick={(ev: MouseEvent) => host.lightbox(ev.currentTarget as HTMLElement)}>
+          onClick={(ev: MouseEvent) => lightbox(ev.currentTarget as HTMLElement)}>
           {kind === 'image'
             ? <img src={src} alt={a.filename} ref={register} />
             : <video src={src} preload="metadata" muted playsinline tabindex="-1" aria-hidden="true" ref={register} />}
@@ -100,9 +117,9 @@ export const MessageItem = defineComponent({
       const mine = m.reactions.self;
       const counts = new Map<string, number>();
       for (const r of Object.values(m.reactions)) counts.set(r, (counts.get(r) ?? 0) + 1);
-      const origin = host.originChat(m);
+      const origin = originChat(client, m);
       const parent = m.quote !== undefined && m.replyTo ? client.messages.get(chat.id)?.find(x => x.id === m.replyTo) : undefined;
-      const url = objectUrls(m.attachments, a => host.mediaKind(a.mime) ? a.mime : 'application/octet-stream');
+      const url = objectUrls(m.attachments, a => mediaKind(a.mime) ? a.mime : 'application/octet-stream');
       const hover = host.actions(chat, [m]).filter(a => a.icon === ICONS.react || a.icon === ICONS.reply);
       return <div class={`msg ${out ? 'out' : 'in'}${counts.size ? ' reacted' : ''}${marks}`} data-id={m.id}>
         {!out && chat.type === 'group' ? <div class="sender">{client.contactName(m.from)}</div> : null}
@@ -113,7 +130,7 @@ export const MessageItem = defineComponent({
           : null}
         {m.quote !== undefined
           ? <blockquote class={parent ? 'quote linked' : 'quote'} onClick={parent ? () => jumpTo(parent.id) : undefined}>
-            {parent ? <strong>{host.authorName(parent.from)}</strong> : null}
+            {parent ? <strong>{authorName(client, parent.from)}</strong> : null}
             <span>{m.quote || '…'}</span>
           </blockquote>
           : null}
@@ -134,7 +151,7 @@ export const MessageItem = defineComponent({
         </div>
         {counts.size
           ? <button type="button" class="reactions" aria-label={t('info.reactions')}
-            onClick={(ev: MouseEvent) => host.openReactedBy(ev.currentTarget as HTMLElement, m,
+            onClick={(ev: MouseEvent) => openReactedBy(client, ev.currentTarget as HTMLElement, m,
               canReact && mine ? () => client.sendReaction(chat.id, m.id, '') : undefined)}>
             {[...counts].map(([r, n]) => <span class={r === mine ? 'reaction mine' : 'reaction'}>{n > 1 ? `${r} ${n}` : r}</span>)}
           </button>

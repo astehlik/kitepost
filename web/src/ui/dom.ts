@@ -42,7 +42,7 @@ export function flashLabel(button: HTMLButtonElement, text: string) {
   button.dataset.timer = String(setTimeout(() => { button.textContent = label; delete button.dataset.label; }, 2500));
 }
 
-export type DialogAction = { label: string; primary?: boolean; onClick?: (button: HTMLButtonElement) => boolean | void | Promise<boolean | void> };
+type DialogAction = { label: string; primary?: boolean; onClick?: (button: HTMLButtonElement) => boolean | void | Promise<boolean | void> };
 
 export function dialog(title: string, body: Node, actions: DialogAction[]) {
   const dlg = h('dialog', { class: 'dialog' });
