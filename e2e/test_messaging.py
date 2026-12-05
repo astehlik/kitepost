@@ -473,6 +473,8 @@ def test_composer_grows_up_to_a_limit(web, dora):
     dora.chat.send_text("latest")
     latest = page.locator(".msg.in", has_text="latest")
     expect(latest).to_be_visible()
+    # Like Safari, which does not anchor; Chromium's anchoring would hide a list that loses its end.
+    page.locator(".messages").evaluate("l => { l.style.overflowAnchor = 'none'; }")
     box = page.locator(".composer textarea")
     height = lambda: box.evaluate("el => el.offsetHeight")
     at_bottom = "() => { const l = document.querySelector('.messages'); return l.scrollHeight - l.scrollTop - l.clientHeight < 2; }"

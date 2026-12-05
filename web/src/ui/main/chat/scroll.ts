@@ -15,6 +15,8 @@ export function chatScroll(list: HTMLElement, anchor: Element | undefined, onSta
   let centered = false;
   let unseen = 0;
   let expected = NaN;
+  let size = '';
+  const measure = () => `${list.clientHeight} ${list.scrollHeight}`;
   const atEnd = () => list.scrollHeight - list.scrollTop - list.clientHeight < NEAR_END;
 
   function update() {
@@ -31,11 +33,14 @@ export function chatScroll(list: HTMLElement, anchor: Element | undefined, onSta
       list.scrollTop += centered ? at.top + at.height / 2 - box.top - list.clientHeight / 2 : at.top - box.top - ANCHOR_MARGIN;
     }
     expected = list.scrollTop;
+    size = measure();
     update();
   }
 
   // Only scrolling by the user changes what the list follows; the scroll events of apply() land on `expected`.
   list.addEventListener('scroll', () => {
+    // The list resized after apply(), e.g. twice in one frame while the composer grows: not the user.
+    if (follow && measure() !== size) return apply();
     if (Math.abs(list.scrollTop - expected) >= 1) follow = atEnd() ? 'end' : undefined;
     update();
   });
@@ -76,6 +81,7 @@ export function chatScroll(list: HTMLElement, anchor: Element | undefined, onSta
       return () => {
         list.scrollTop += ref.getBoundingClientRect().top - before;
         expected = list.scrollTop;
+        size = measure();
         update();
       };
     },
