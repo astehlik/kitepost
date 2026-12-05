@@ -8,7 +8,7 @@ import { mediaFiles } from '../lib/media';
 
 /** Shows the image or video of `opener` large, with the other images and videos of the chat a step away. */
 export function lightbox(opener: HTMLElement) {
-  const items = [...(opener.closest('.messages') ?? document).querySelectorAll<HTMLElement>('.attachment .image')];
+  const items = [...(opener.closest('.messages') ?? document).querySelectorAll<HTMLElement>('.attachment .media')];
   let index = Math.max(0, items.indexOf(opener));
   let showing = 0;
   // An own URL, because a redrawn message revokes those of its old node.

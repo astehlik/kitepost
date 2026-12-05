@@ -130,7 +130,7 @@ export const MessageItem = defineComponent({
         if (!a.width && width && height) void client.setMediaSize(m, a.file, width, height);
       };
       return <div class="attachment">
-        <button type="button" class={`image ${kind}${sized ? ' sized' : ''}${file ? '' : ' loading'}`} style={sized}
+        <button type="button" class={`media ${kind}${sized ? ' sized' : ''}${file ? '' : ' loading'}`} style={sized}
           title={t(kind === 'image' ? 'image.open' : 'video.play')}
           aria-label={kind === 'video' ? `${t('video.play')}: ${a.filename}` : undefined}
           ref={register} onClick={(ev: MouseEvent) => lightbox(ev.currentTarget as HTMLElement)}>

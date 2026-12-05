@@ -717,7 +717,7 @@ def test_images_open_in_a_lightbox(web, dora, tmp_path):
     for name in ("first.png", "second.png"):
         (tmp_path / name).write_bytes(solid_png(64, 48))
         dora.chat.send_file(str(tmp_path / name))
-    images = page.locator(".msg.in .attachment .image")
+    images = page.locator(".msg.in .attachment .media")
     expect(images).to_have_count(2)
     images.first.click()
     box = page.locator("dialog.lightbox")
@@ -734,7 +734,7 @@ def test_images_open_in_a_lightbox(web, dora, tmp_path):
     expect(box).to_have_count(0)
     expect(images.first).to_be_focused()
 
-    msg = page.locator(".msg.in").filter(has=page.locator(".attachment .image")).first
+    msg = page.locator(".msg.in").filter(has=page.locator(".attachment .media")).first
     message_action(page, msg, "Select")
     images.nth(1).click()
     expect(page.locator(".msg.selected")).to_have_count(2)
@@ -762,7 +762,7 @@ def test_media_keeps_its_size_until_it_is_loaded(web, dora, tmp_path):
     open_chat(page, "Dora")
     expect(page.locator(".msg.in", has_text="line 79")).to_be_visible()
 
-    box = page.locator(".msg.in .attachment .image")
+    box = page.locator(".msg.in .attachment .media")
     expect(box).to_have_class(re.compile(r"\bsized\b"))
     expect(box).to_have_class(re.compile(r"\bloading\b"))
     expect(box.locator("img")).to_have_count(0)
