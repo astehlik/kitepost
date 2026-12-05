@@ -11,7 +11,7 @@ from deltachat_rpc_client import EventType
 from deltachat_rpc_client.const import MessageState
 from playwright.sync_api import expect
 
-from helpers import open_chat_info, EVENT_TIMEOUT, PNG, addr_of, import_backup, mailbox_size, message_action, open_chat, open_profile, own_addr, own_state, set_nickname, set_passphrase, solid_png, wait_event, wait_own_msg, wait_text, web_send
+from helpers import open_chat_info, EVENT_TIMEOUT, PNG, addr_of, import_backup, mailbox_size, message_action, open_chat, open_profile, own_addr, own_state, set_nickname, set_passphrase, solid_png, wait_event, wait_msg_state, wait_own_msg, wait_text, web_send
 
 
 @pytest.fixture
@@ -127,10 +127,7 @@ def test_read_state_syncs_both_ways(imported):
     imported.bob_chat.send_text("read me in the browser")
     expect(page.locator(".msg.in", has_text="read me in the browser")).to_be_visible()
     on_phone = wait_text(phone, "read me in the browser")
-    deadline = time.time() + 60
-    while phone.get_message_by_id(on_phone.id).get_snapshot().state != MessageState.IN_SEEN:
-        assert time.time() < deadline, "the phone did not mark the message read"
-        time.sleep(0.5)
+    wait_msg_state(phone, on_phone.id, MessageState.IN_SEEN)
 
     open_chat(page, "Backup group")
     imported.bob_chat.send_text("read me on the phone")

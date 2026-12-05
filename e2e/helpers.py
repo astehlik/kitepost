@@ -52,6 +52,24 @@ def solid_png(width, height):
             + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
 
 
+def wait_msg_state(acc, msg_id, state, timeout=60):
+    """Waits for a core message's state; on timeout reports the account's last events, e.g. ignored receipts."""
+    deadline = time.monotonic() + timeout
+    queue = acc._rpc.get_queue(acc.id)
+    seen = deque(maxlen=80)
+    while (current := acc.get_message_by_id(msg_id).get_snapshot().state) != state:
+        if time.monotonic() > deadline:
+            log = "\n".join(seen) or "(none)"
+            raise AssertionError(f"message {msg_id} of account {acc.id} stayed in state {current}, last events:\n{log}")
+        try:
+            while True:
+                ev = AttrDict(queue.get_nowait())
+                seen.append(f"{time.strftime('%H:%M:%S')} {ev.kind} " + " ".join(f"{k}={v}" for k, v in ev.items() if k != "kind"))
+        except Empty:
+            pass
+        time.sleep(0.5)
+
+
 def wait_event(acc, kind, pred=lambda e: True, timeout=EVENT_TIMEOUT):
     """Like `acc.wait_for_event()` with a timeout that reports the account's last events."""
     deadline = time.monotonic() + timeout
