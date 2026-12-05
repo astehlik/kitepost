@@ -1,4 +1,7 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+
+const jsxRuntime = fileURLToPath(new URL('./src/jsx/jsx-runtime.ts', import.meta.url));
 
 export default defineConfig({
   base: './',
@@ -8,7 +11,14 @@ export default defineConfig({
     __VUE_PROD_DEVTOOLS__: 'false',
     __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',
   },
-  oxc: { jsx: { runtime: 'automatic', importSource: 'vue' } },
+  // tsc checks JSX against Vue's types; the bundle uses our runtime, which passes children as slots.
+  oxc: { jsx: { runtime: 'automatic', importSource: 'kitepost-jsx' } },
+  resolve: {
+    alias: {
+      'kitepost-jsx/jsx-runtime': jsxRuntime,
+      'kitepost-jsx/jsx-dev-runtime': jsxRuntime,
+    },
+  },
   server: {
     proxy: {
       '/bridge': { target: 'ws://127.0.0.1:8080', ws: true },
