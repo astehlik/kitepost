@@ -102,6 +102,10 @@ export interface SetupParams {
   bridgeUrl: string;
 }
 
+let leaving = false;
+addEventListener('beforeunload', () => { leaving = true; });
+addEventListener('pageshow', () => { leaving = false; });
+
 export class DcClient extends EventTarget {
   contacts = new Map<string, Contact>();
   chats = new Map<string, Chat>();
@@ -2327,7 +2331,8 @@ export class DcClient extends EventTarget {
       } catch (e) {
         imap?.close();
         if (signal.aborted) break;
-        console.warn('IMAP error', addr, e);
+        // Firefox closes the connections as soon as the page is left, before it stops the scripts.
+        if (!leaving) console.warn('IMAP error', addr, e);
         if (main()) this.setStatus(`offline: ${e instanceof Error ? e.message : String(e)}`);
         await sleep(backoff, signal);
         backoff = Math.min(backoff * 2, 60_000);
