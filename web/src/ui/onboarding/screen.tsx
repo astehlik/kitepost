@@ -1,10 +1,8 @@
-import { ref, type VNodeChild } from 'vue';
+import type { VNodeChild } from 'vue';
 import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../../i18n';
 import { root } from '../lib/dom';
 import { Icon } from '../components/Icon';
 import { showPage } from '../page';
-
-const language = ref(getLanguage());
 
 export interface ScreenOptions {
   title: () => string;
@@ -20,7 +18,6 @@ export interface ScreenOptions {
 export function screen(o: ScreenOptions, body: () => VNodeChild) {
   void showPage({
     render: () => {
-      const lang = language.value;
       return <main class="onboarding">
         <div class={o.wide ? 'card wide' : 'card'}>
           {o.back ? <button type="button" class="link way-back" onClick={o.back}>{t('setup.back')}</button> : null}
@@ -28,11 +25,8 @@ export function screen(o: ScreenOptions, body: () => VNodeChild) {
           <h1>{o.title()}</h1>
           {body()}
           <div class="card-footer">
-            <select aria-label={t('language')} onChange={(ev: Event) => {
-              setLanguage((ev.target as HTMLSelectElement).value as Lang);
-              language.value = getLanguage();
-            }}>
-              {Object.entries(LANGUAGES).map(([code, name]) => <option value={code} selected={code === lang}>{name}</option>)}
+            <select aria-label={t('language')} onChange={(ev: Event) => setLanguage((ev.target as HTMLSelectElement).value as Lang)}>
+              {Object.entries(LANGUAGES).map(([code, name]) => <option value={code} selected={code === getLanguage()}>{name}</option>)}
             </select>
           </div>
         </div>

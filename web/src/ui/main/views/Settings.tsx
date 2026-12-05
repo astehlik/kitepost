@@ -1,4 +1,4 @@
-import { defineComponent, ref, watch, type PropType } from 'vue';
+import { defineComponent, ref, watch } from 'vue';
 import { MAX_RELAYS } from '../../../dc/client';
 import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../../../i18n';
 import { canHandoff } from '../../lib/config';
@@ -24,15 +24,10 @@ const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
 
 /** The profile and the settings of this browser, saved as soon as they change. */
 export const SettingsView = defineComponent({
-  props: {
-    ...viewProps,
-    /** Redraws the main view after the language changed. */
-    rebuild: { type: Function as PropType<() => void>, required: true },
-  },
+  props: viewProps,
   setup(props) {
     const main = useMain();
     const { client } = main;
-    const { rebuild } = props;
     const save = (f: () => unknown) => { void Promise.resolve().then(f).catch(errorDialog); };
     const name = ref(client.config.displayName);
     watch(() => { main.version(...VIEW_CHANGES); return client.config.displayName; }, v => { name.value = v; });
@@ -99,13 +94,13 @@ export const SettingsView = defineComponent({
           </Section>
           {relays()}
           <Section title={t('settings.appearance')}>
-            <Field label={t('language')}><select aria-label={t('language')} onChange={(ev: Event) => { setLanguage(selected(ev) as Lang); rebuild(); }}>
+            <Field label={t('language')}><select aria-label={t('language')} onChange={(ev: Event) => setLanguage(selected(ev) as Lang)}>
               {Object.entries(LANGUAGES).map(([code, label]) => <option value={code} selected={code === getLanguage()}>{label}</option>)}
             </select></Field>
             <Field label={t('settings.theme')}><select onChange={(ev: Event) => setTheme(selected(ev) as Theme)}>
               {THEMES.map(v => <option value={v} selected={getTheme() === v}>{t(`theme.${v}`)}</option>)}
             </select></Field>
-            <Field label={t('profile.dateFormat')}><select onChange={(ev: Event) => { setDateLocale(selected(ev) as DateLocale); rebuild(); }}>
+            <Field label={t('profile.dateFormat')}><select onChange={(ev: Event) => setDateLocale(selected(ev) as DateLocale)}>
               {DATE_LOCALES.map(l => <option value={l} selected={getDateLocale() === l}>
                 {`${t(`date.${l}`)} – ${example.toLocaleString(dateLocale(l), { dateStyle: 'short', timeStyle: 'short' })}`}
               </option>)}

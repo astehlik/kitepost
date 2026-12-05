@@ -1,3 +1,4 @@
+import { shallowRef } from 'vue';
 import { getLanguage } from '../../i18n';
 
 export function formatFingerprint(fp: string): string {
@@ -10,24 +11,24 @@ export const DATE_LOCALES = ['auto', 'en-US', 'en-GB', 'de-DE'] as const;
 
 export type DateLocale = (typeof DATE_LOCALES)[number];
 
-let chosenDateLocale: DateLocale | undefined;
+const chosenDateLocale = shallowRef<DateLocale>();
 
 /** The date format chosen in this browser; "auto" follows the browser's language. */
 export function getDateLocale(): DateLocale {
-  if (!chosenDateLocale) {
+  if (!chosenDateLocale.value) {
     let saved: string | null = null;
     try {
       saved = localStorage.getItem(DATE_LOCALE);
     } catch {
       // Storage can be blocked.
     }
-    chosenDateLocale = DATE_LOCALES.find(l => l === saved) ?? 'auto';
+    chosenDateLocale.value = DATE_LOCALES.find(l => l === saved) ?? 'auto';
   }
-  return chosenDateLocale;
+  return chosenDateLocale.value;
 }
 
 export function setDateLocale(locale: DateLocale) {
-  chosenDateLocale = locale;
+  chosenDateLocale.value = locale;
   try {
     if (locale === 'auto') localStorage.removeItem(DATE_LOCALE);
     else localStorage.setItem(DATE_LOCALE, locale);

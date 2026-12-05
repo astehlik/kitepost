@@ -1,3 +1,4 @@
+import { ref } from 'vue';
 import { de } from './de';
 import { en } from './en';
 
@@ -31,15 +32,16 @@ function detect(): Lang {
   return 'en';
 }
 
-let lang: Lang = detect();
-document.documentElement.lang = lang;
+// A ref, so that everything rendered with t() is redrawn when the language changes.
+const lang = ref<Lang>(detect());
+document.documentElement.lang = lang.value;
 
 export function getLanguage(): Lang {
-  return lang;
+  return lang.value;
 }
 
 export function setLanguage(next: Lang) {
-  lang = next;
+  lang.value = next;
   document.documentElement.lang = next;
   document.cookie = `${COOKIE}=${next}; Path=/; Max-Age=31536000; SameSite=Lax`;
   try {
@@ -50,5 +52,5 @@ export function setLanguage(next: Lang) {
 }
 
 export function t(key: Key, params: Record<string, string | number> = {}): string {
-  return MESSAGES[lang][key].replace(/\{(\w+)\}/g, (m, name: string) => (name in params ? String(params[name]) : m));
+  return MESSAGES[lang.value][key].replace(/\{(\w+)\}/g, (m, name: string) => (name in params ? String(params[name]) : m));
 }

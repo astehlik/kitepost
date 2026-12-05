@@ -15,9 +15,9 @@ import { GroupView } from './views/Group';
 import { NewChatView } from './views/NewChat';
 import { SettingsView } from './views/Settings';
 
-export function startMain(client: DcClient, initialChat?: string, initialSettings = false) {
+export function startMain(client: DcClient) {
   // Started once the main view listens to it.
-  void showPage(MainView, { client, initialChat, initialSettings }).then(() => {
+  void showPage(MainView, { client }).then(() => {
     client.start();
     void handoffAvailable(handoffBase(), client.config.addr).then(setCanHandoff);
   });
@@ -59,12 +59,10 @@ function listen(main: Main) {
 const MainView = defineComponent({
   props: {
     client: { type: Object as PropType<DcClient>, required: true },
-    initialChat: String,
-    initialSettings: Boolean,
   },
   setup(props) {
     const { client } = props;
-    const main = createMain(client, props.initialChat, props.initialSettings);
+    const main = createMain(client);
     provideMain(main);
     onBeforeUnmount(listen(main));
     onBeforeUnmount(syncHistory(main));
@@ -93,7 +91,7 @@ const MainView = defineComponent({
         return <NewChatView key="newChat" open={main.open} profile={(fp: string) => main.showContact(fp, 'newChat')} close={main.closeCurrent} />;
       }
       if (view === 'settings') {
-        return <SettingsView key="settings" rebuild={() => startMain(client, undefined, true)} close={main.closeCurrent} />;
+        return <SettingsView key="settings" close={main.closeCurrent} />;
       }
       if (typeof view === 'object' && 'group' in view) {
         const chatId = view.group;

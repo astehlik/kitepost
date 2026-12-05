@@ -22,7 +22,8 @@ function unreadDivider(chat: Chat, msgs: Message[]) {
   const incoming = msgs.filter(m => m.from !== 'self' && !m.info);
   const first = incoming[Math.max(0, incoming.length - chat.unread)];
   if (!first) return undefined;
-  return { before: first.id, text: chat.unread === 1 ? t('chat.unreadOne') : t('chat.unread', { n: chat.unread }) };
+  const n = chat.unread;
+  return { before: first.id, text: () => n === 1 ? t('chat.unreadOne') : t('chat.unread', { n }) };
 }
 
 /** Messages rendered when a chat opens and added with every step back in its history. */
@@ -286,7 +287,7 @@ export const ChatPane = defineComponent({
       const from = firstIndex(msgs);
       const items: VNode[] = from ? [<div class="older" key={`older-${from}`} aria-hidden="true" />] : [];
       for (const m of msgs.slice(from)) {
-        if (m.id === divider?.before) items.push(<div class="unread-divider" key="unread-divider" ref={dividerEl}>{divider.text}</div>);
+        if (m.id === divider?.before) items.push(<div class="unread-divider" key="unread-divider" ref={dividerEl}>{divider.text()}</div>);
         items.push(<MessageItem key={m.id} chat={chat} m={m} rev={rev}
           selected={selected.has(m.id)} flash={flash.value === m.id} jumpTo={jumpTo} />);
       }

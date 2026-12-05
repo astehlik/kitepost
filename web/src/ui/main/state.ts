@@ -11,10 +11,10 @@ export const CHAT_CHANGES = (chatId: string) => ['chats', 'contacts', `messages:
 export const VIEW_CHANGES = ['chats', 'contacts', 'config', 'tick'];
 
 /** The state of the main view: what is open, and a counter per kind of change of the client's data. */
-export function createMain(client: DcClient, initialChat?: string, initialSettings = false) {
+export function createMain(client: DcClient) {
   // The client changes its objects in place, so components read these counters to be redrawn.
   const counts = shallowReactive<Record<string, number>>({});
-  const nav = reactive<{ chat?: string; view?: View; jump?: string }>({ chat: initialChat, view: initialSettings ? 'settings' : undefined });
+  const nav = reactive<{ chat?: string; view?: View; jump?: string }>({});
 
   const show = (view: View | undefined) => {
     nav.view = view;

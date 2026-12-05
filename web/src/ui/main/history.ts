@@ -9,7 +9,7 @@ const ENTRY = { kitepostOpen: true };
  */
 export function syncHistory(main: Main) {
   const { nav } = main;
-  // A reload or a rebuilt main view starts on top of the entry of the previous one.
+  // After a reload the page may start on top of the entry the previous page pushed.
   let pushed = history.state?.kitepostOpen === true;
   let ownBack = false;
 
