@@ -127,6 +127,8 @@ export const ChatPane = defineComponent({
         const arrived = fresh.filter(m => m.from !== 'self' && !m.info).length;
         if (fresh.some(m => m.from === 'self' && !m.info) || (arrived && wasAtEnd)) scroll?.toEnd();
         else scroll?.arrived(arrived);
+        // A chat that stays open at its end would otherwise keep every message that arrives.
+        if (!selected.size && scroll?.atEnd() && msgs.length - firstIndex(msgs) > 2 * BATCH) showFrom(msgs, msgs.length - BATCH);
       });
     });
 

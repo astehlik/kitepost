@@ -90,6 +90,7 @@ def test_long_chat_renders_older_messages_on_the_way_up(web, dora):
     dora.chat.send_message(text="about the first one", quoted_msg=sent[0].id)
     expect(page.locator(".msg.in", has_text="about the first one")).to_be_visible(timeout=120_000)
     messages = page.locator(".messages .msg")
+    assert messages.count() <= 200
     first = lambda i: page.locator(".msg.in .text").get_by_text(f"old {i}", exact=True)
 
     open_chat(page, "Saved messages")
