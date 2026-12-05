@@ -146,13 +146,35 @@ async fn receive(qr: &str, on_data: &Function, confirm: &Function) -> Result<()>
     ))
     .await
     .map_err(|e| anyhow::anyhow!("{}", e.as_string().unwrap_or_else(|| format!("{e:?}"))))?;
-    if ok.as_bool() == Some(true) {
-        send.write_all(b".").await?;
-        send.finish()?;
-        let _ = send.stopped().await;
-    }
-    endpoint.close().await;
-    Ok(())
+    let goodbye = async {
+        if ok.as_bool() == Some(true) {
+            send.write_all(b".").await?;
+            send.finish()?;
+            let _ = send.stopped().await;
+        }
+        endpoint.close().await;
+        anyhow::Ok(())
+    };
+    // Core's provider leaves once it has read the ack; if its close is lost on the relay, stopped()
+    // would wait for QUIC's idle timeout although the backup is already imported.
+    goodbye
+        .or(async {
+            sleep(GOODBYE_MS).await;
+            Ok(())
+        })
+        .await
+}
+
+const GOODBYE_MS: i32 = 3000;
+
+async fn sleep(ms: i32) {
+    let set_timeout: Function = js_sys::Reflect::get(&js_sys::global(), &"setTimeout".into())
+        .expect("setTimeout")
+        .into();
+    let done = Promise::new(&mut |resolve, _| {
+        let _ = set_timeout.call2(&JsValue::NULL, &resolve, &ms.into());
+    });
+    let _ = JsFuture::from(done).await;
 }
 
 /// Receives the tar stream, passing chunks to `on_data(chunk, received, total)`. Once complete,
