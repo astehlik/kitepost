@@ -16,6 +16,8 @@ export const de: Record<keyof typeof en, string> = {
 
   'unlock.title': 'Kitepost entsperren',
   'unlock.button': 'Entsperren',
+  'loading.title': 'Deine Chats werden geöffnet',
+  'loading.hint': 'Große Profile brauchen einige Sekunden.',
   'unlock.forgot': 'Passphrase vergessen? Profil löschen',
   'unlock.deleteTitle': 'Profil löschen?',
   'unlock.deleteText': 'Alle Nachrichten und Schlüssel in diesem Browser werden gelöscht. Das lässt sich nicht rückgängig machen.',

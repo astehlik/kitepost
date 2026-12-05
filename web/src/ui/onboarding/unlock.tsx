@@ -7,6 +7,7 @@ import { formJob, passwordManagerUsername, bind, rememberField } from './form';
 import { openStore } from './boot';
 import { renderAccountSetup } from './setup';
 import { onboarding } from './state';
+import { initCore } from '../../wasm';
 import { Field } from '../components/Field';
 
 export function renderUnlock() {
@@ -41,6 +42,7 @@ export function renderPassphraseSetup() {
     if (pass.value !== pass2.value) throw new Error(t('passphrase.mismatch'));
     const store = await Store.create(pass.value);
     if (remember.value) await store.remember();
+    await initCore();
     renderAccountSetup(store);
   })}>
     <p>{t('welcome.text')}</p>

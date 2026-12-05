@@ -1,3 +1,4 @@
+import { ref } from 'vue';
 import { DcClient } from '../../dc/client';
 import { parseTransfer } from '../../dc/transfer-link';
 import { t } from '../../i18n';
@@ -9,6 +10,8 @@ import { textDialog } from '../overlays/dialog';
 import { renderPassphraseSetup, renderUnlock } from './unlock';
 import { renderAccountSetup } from './setup';
 import { onboarding, type Login } from './state';
+import { initCore } from '../../wasm';
+import { renderLoading } from './loading';
 
 // Credentials from an invite page arrive in the fragment, which never reaches a server.
 function takeLoginFromUrl(): Login | undefined {
@@ -44,7 +47,12 @@ export async function boot() {
 }
 
 export async function openStore(store: Store) {
-  const client = await DcClient.load(store);
+  const share = ref<number>();
+  // Short loads would only flash the screen.
+  const timer = setTimeout(() => renderLoading(share), 300);
+  const client = await initCore()
+    .then(() => DcClient.load(store, s => { share.value = s; }))
+    .finally(() => clearTimeout(timer));
   if (!client) return renderAccountSetup(store);
   startMain(client);
   if (onboarding.transfer) {

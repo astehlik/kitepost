@@ -14,6 +14,8 @@ export const en = {
 
   'unlock.title': 'Unlock Kitepost',
   'unlock.button': 'Unlock',
+  'loading.title': 'Opening your chats',
+  'loading.hint': 'Large profiles take a few seconds.',
   'unlock.forgot': 'Forgot passphrase? Delete profile',
   'unlock.deleteTitle': 'Delete profile?',
   'unlock.deleteText': 'All messages and keys stored in this browser will be erased. This cannot be undone.',

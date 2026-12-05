@@ -351,6 +351,7 @@ button[aria-busy="true"]::after { content: ''; display: inline-block; width: .85
 .card > .way-icon { width: 56px; height: 56px; margin-bottom: .8rem; }
 .card > .way-icon svg { width: 28px; height: 28px; }
 .card-logo { display: block; width: 48px; height: 48px; margin-bottom: .8rem; }
+.loading-profile progress { width: 100%; height: .5rem; accent-color: var(--accent); }
 .way-back { display: block; margin-bottom: .6rem; font-size: .9rem; color: var(--muted); }
 .way-back::before { content: '← ' / ''; }
 .card details .field { margin-top: .6rem; }

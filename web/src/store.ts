@@ -179,12 +179,18 @@ export class Store {
   }
 
   /** Returns all records whose id starts with `prefix`. */
-  async list<T>(prefix: string): Promise<{ id: string; value: T }[]> {
+  /** `progress` gets the share of the records decrypted so far, at most every 1000 records. */
+  async list<T>(prefix: string, progress?: (share: number) => void): Promise<{ id: string; value: T }[]> {
     const range = IDBKeyRange.bound(prefix, `${prefix}￿`);
     const store = this.db.transaction('records').objectStore('records');
     const [ids, values] = await Promise.all([req(store.getAllKeys(range)), req(store.getAll(range))]);
+    let done = 0;
     return Promise.all(
-      ids.map(async (id, i) => ({ id: String(id), value: await unseal<T>(this.key, values[i], String(id)) })),
+      ids.map(async (id, i) => {
+        const value = await unseal<T>(this.key, values[i], String(id));
+        if (progress && ++done % 1000 === 0) progress(done / ids.length);
+        return { id: String(id), value };
+      }),
     );
   }
 

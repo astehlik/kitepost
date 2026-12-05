@@ -173,7 +173,8 @@ export class DcClient extends EventTarget {
     return (await DcClient.load(store))!;
   }
 
-  static async load(store: Store): Promise<DcClient | undefined> {
+  /** `progress` gets the share of the messages read so far. */
+  static async load(store: Store, progress?: (share: number) => void): Promise<DcClient | undefined> {
     const config = await store.get<Config>('config');
     if (!config) return undefined;
     const c = new DcClient(store, config);
@@ -181,7 +182,7 @@ export class DcClient extends EventTarget {
     for (const { value } of await store.list<Chat>('chat/')) c.chats.set(value.id, value);
     for (const { value } of await store.list<AuthToken>('token/')) c.tokens.set(value.token, value);
     for (const { value } of await store.list<BobState>('bob/')) c.bob.set(value.id, value);
-    for (let { id, value } of await store.list<NewMessage>('msg/')) {
+    for (let { id, value } of await store.list<NewMessage>('msg/', progress)) {
       // Attachments stored inside the message before they had their own records.
       if (value.attachments.some(isNew)) {
         value = await storeAttachments(store, value, false);
