@@ -133,3 +133,35 @@ def test_bench_import(web, browser, browser_name, tmp_path):
     print(json.dumps(result))
     with RESULTS.open("a") as f:
         f.write(json.dumps(result) + "\n")
+
+
+UNLOCK = [int(n) for n in os.environ.get("BENCH_UNLOCK", "20000,50000,100000,200000").split(",")]
+
+
+@pytest.mark.parametrize("messages", UNLOCK, ids=[f"{m}msgs" for m in UNLOCK])
+def test_bench_unlock_phases(web, browser_name, messages):
+    """How much of unlocking goes into reading all messages, which loading only the newest would save."""
+    page = web.page
+    filled = fill(page, messages, 0)
+    cdp = page.context.new_cdp_session(page) if browser_name == "chromium" else None
+    result = {"browser": browser_name, "test": "unlock_phases", "messages": messages, "fill_s": filled["seconds"]}
+    for throttle in ([1, 4] if cdp else [1]):
+        key = f"x{throttle}"
+        page.goto(page.url.split("#")[0].rstrip("/") + "/bench.html")
+        page.wait_for_function("() => typeof unlockPhases === 'function'")
+        if cdp:
+            cdp = page.context.new_cdp_session(page)
+            cdp.send("Emulation.setCPUThrottlingRate", {"rate": throttle})
+        phases = page.evaluate("p => unlockPhases(p)", PASSPHRASE)
+        assert phases.pop("count") >= messages
+        result.update({f"{k}_{key}": v for k, v in phases.items()})
+        result[f"heap_loaded_mb_{key}"] = heap_mb(cdp)
+        page.goto(page.url.replace("bench.html", ""))
+        if cdp:
+            cdp = page.context.new_cdp_session(page)
+            cdp.send("Emulation.setCPUThrottlingRate", {"rate": throttle})
+        result[f"unlock_ui_s_{key}"] = unlock(page)
+        result[f"heap_ui_mb_{key}"] = heap_mb(cdp)
+    print(json.dumps(result))
+    with RESULTS.open("a") as f:
+        f.write(json.dumps(result) + "\n")
