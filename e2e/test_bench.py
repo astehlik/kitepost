@@ -10,7 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from helpers import PASSPHRASE
+from playwright.sync_api import expect
+
+from helpers import PASSPHRASE, import_backup, set_passphrase
 
 # Messages and images per profile; a quarter of the messages is in the chat that is opened.
 SIZES = [tuple(map(int, s.split(":"))) for s in os.environ.get("BENCH_SIZES", "5000:100,20000:300,50000:600").split(",")]
@@ -25,6 +27,30 @@ def timed(page, act, condition):
     act()
     page.wait_for_function(f"() => {condition}", polling="raf", timeout=120_000)
     return round(time.perf_counter() - start, 2)
+
+
+def heap_now(cdp):
+    """JS heap and ArrayBuffer memory (byte arrays, the WebAssembly database) in MB."""
+    usage = cdp.send("Runtime.getHeapUsage")
+    return (usage["usedSize"] + usage.get("backingStorageSize", 0)) / 2**20
+
+
+def peak_while(cdp, page, done):
+    """Seconds and the highest memory use until `done()`, sampled every 50 ms."""
+    start, peak = time.perf_counter(), 0.0
+    while not done():
+        if cdp:
+            peak = max(peak, heap_now(cdp))
+        page.wait_for_timeout(50)
+    return round(time.perf_counter() - start, 2), round(peak) if cdp else None
+
+
+def fill(page, messages, images):
+    page.goto(page.url.split("#")[0].rstrip("/") + "/bench.html")
+    page.wait_for_function("() => typeof fillProfile === 'function'")
+    filled = page.evaluate("o => fillProfile(o)", {"passphrase": PASSPHRASE, "chats": CHATS, "messages": messages, "longest": 0.25, "images": images})
+    page.goto(page.url.replace("bench.html", ""))
+    return filled
 
 
 def heap_mb(cdp):
@@ -52,10 +78,7 @@ def open_chat(page, name, newest):
 @pytest.mark.parametrize("messages,images", SIZES, ids=[f"{m}msgs" for m, _ in SIZES])
 def test_bench(web, browser_name, messages, images):
     page = web.page
-    page.goto(page.url.split("#")[0].rstrip("/") + "/bench.html")
-    page.wait_for_function("() => typeof fillProfile === 'function'")
-    filled = page.evaluate("o => fillProfile(o)", {"passphrase": PASSPHRASE, "chats": CHATS, "messages": messages, "longest": 0.25, "images": images})
-    page.goto(page.url.replace("bench.html", ""))
+    filled = fill(page, messages, images)
     cdp = page.context.new_cdp_session(page) if browser_name == "chromium" else None
 
     result = {"browser": browser_name, "messages": messages, "images": filled["images"], "longest": filled["longest"], "fill_s": filled["seconds"]}
@@ -72,6 +95,41 @@ def test_bench(web, browser_name, messages, images):
         result[f"reopen_longest_s_{key}"] = open_chat(page, filled["firstChat"], filled["firstNewest"])
     if cdp:
         cdp.send("Emulation.setCPUThrottlingRate", {"rate": 1})
+    print(json.dumps(result))
+    with RESULTS.open("a") as f:
+        f.write(json.dumps(result) + "\n")
+
+
+IMPORT = tuple(map(int, os.environ.get("BENCH_IMPORT", "20000:150").split(":")))
+
+
+def test_bench_import(web, browser, browser_name, tmp_path):
+    """Exports a large profile and imports it in a new browser profile, with the highest memory use of both."""
+    page = web.page
+    filled = fill(page, *IMPORT)
+    unlock(page)
+    cdp = page.context.new_cdp_session(page) if browser_name == "chromium" else None
+    page.get_by_role("button", name="Settings").click()
+    page.get_by_role("button", name="Export backup").click()
+    with page.expect_download(timeout=600_000) as download:
+        page.get_by_role("button", name="Download").click()
+        export_s, export_peak = peak_while(cdp, page, lambda: page.locator(".settings").get_by_role("button", name="Export backup").is_enabled() and not page.locator("dialog[open]").count())
+    backup = tmp_path / "bench.tar"
+    download.value.save_as(backup)
+
+    fresh = browser.new_context()
+    try:
+        other = fresh.new_page()
+        set_passphrase(other)
+        cdp = fresh.new_cdp_session(other) if browser_name == "chromium" else None
+        base = heap_now(cdp) if cdp else None
+        import_backup(other, str(backup))
+        import_s, import_peak = peak_while(cdp, other, lambda: other.locator(".status.ok").count() > 0)
+        expect(other.locator(".chatlist li", has_text=filled["firstChat"]).first).to_be_attached()
+    finally:
+        fresh.close()
+    result = {"browser": browser_name, "test": "import", "messages": IMPORT[0], "images": filled["images"], "backup_mb": round(backup.stat().st_size / 2**20),
+              "export_s": export_s, "export_peak_mb": export_peak, "import_s": import_s, "import_base_mb": base and round(base), "import_peak_mb": import_peak}
     print(json.dumps(result))
     with RESULTS.open("a") as f:
         f.write(json.dumps(result) + "\n")

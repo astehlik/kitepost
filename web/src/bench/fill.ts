@@ -1,8 +1,9 @@
 // Only in `vite build --mode bench`: fills the existing profile with generated chats for e2e/test_bench.py.
 import { toBase64 } from '../dc/base64';
 import { storeAttachment } from '../dc/files';
-import type { Attachment, Chat, Config, Contact, Message } from '../dc/types';
+import type { Attachment, Chat, Contact, Message } from '../dc/types';
 import { Store } from '../store';
+import { generateKeypair, initCore } from '../wasm';
 
 export interface FillOptions {
   passphrase: string;
@@ -32,6 +33,15 @@ async function photo(rnd: () => number, width: number, height: number): Promise<
       g.fillRect(x, y, 40, 40);
     }
   }
+  // Noise, so that the JPEG is about as large as a phone photo.
+  const pixels = g.getImageData(0, 0, width, height);
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    const n = (rnd() - 0.5) * 80;
+    pixels.data[i] += n;
+    pixels.data[i + 1] += n;
+    pixels.data[i + 2] += n;
+  }
+  g.putImageData(pixels, 0, 0);
   const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.85 });
   return new Uint8Array(await blob.arrayBuffer());
 }
@@ -43,13 +53,14 @@ async function inBatches<T>(items: T[], job: (item: T) => Promise<unknown>) {
 async function fill(o: FillOptions) {
   const started = performance.now();
   const store = await Store.unlock(o.passphrase);
-  const config = (await store.get<Config>('config'))!;
   const rnd = random(1);
-  const hex = () => Array.from({ length: 40 }, () => '0123456789ABCDEF'[Math.floor(rnd() * 16)]).join('');
-  const contacts: Contact[] = Array.from({ length: o.chats }, (_, i) => ({
-    fingerprint: hex(), addr: `bench${i}@bench.invalid`, name: `Bench contact ${i + 1}`, publicKey: config.publicKey,
-    relays: [], verified: true, blocked: false,
-  }));
+  await initCore();
+  // Real keys, because importing a backup identifies contacts by them.
+  const contacts: Contact[] = Array.from({ length: o.chats }, (_, i) => {
+    const addr = `bench${i}@bench.invalid`;
+    const keys = generateKeypair(addr, [addr]);
+    return { fingerprint: keys.fingerprint, addr, name: `Bench contact ${i + 1}`, publicKey: keys.public, relays: [], verified: true, blocked: false };
+  });
   const now = Date.now();
   const chats: Chat[] = contacts.map((c, i) => ({
     id: `bench-chat-${i}`, type: 'single', name: c.name, contact: c.fingerprint, members: [c.fingerprint],
@@ -57,7 +68,6 @@ async function fill(o: FillOptions) {
   }));
 
   const sizes = [[1600, 1200], [1200, 1600], [1920, 1080]];
-  const photos = await Promise.all(sizes.map(([w, h]) => photo(rnd, w, h)));
   const longest = Math.round(o.messages * o.longest);
   const messages: Message[] = [];
   let images = 0;
@@ -68,9 +78,10 @@ async function fill(o: FillOptions) {
     const attachments: Attachment[] = [];
     // Spread over the whole profile, so that the opened chat holds its share of them.
     if (images < o.images && rnd() < o.images / o.messages) {
-      const n = images++ % photos.length;
+      // A new photo every time: export stores identical files only once.
+      const n = images++ % sizes.length;
       attachments.push(await storeAttachment(store, {
-        filename: `IMG_${1000 + images}.jpg`, mime: 'image/jpeg', data_b64: toBase64(photos[n]),
+        filename: `IMG_${1000 + images}.jpg`, mime: 'image/jpeg', data_b64: toBase64(await photo(rnd, sizes[n][0], sizes[n][1])),
         width: sizes[n][0], height: sizes[n][1],
       }));
     }
