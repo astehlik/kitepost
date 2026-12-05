@@ -33,3 +33,25 @@ export function trustedSvg(svg: string): Element {
 export const inputValue = (ev: Event) => (ev.target as HTMLInputElement).value;
 
 export const selectAll = (ev: FocusEvent) => (ev.target as HTMLInputElement).select();
+
+const nearObservers = new WeakMap<Element, { observer: IntersectionObserver; callbacks: WeakMap<Element, () => void> }>();
+
+/** Calls `cb` once `el` comes within a screen height of the visible part of its scrolling ancestor `scroller`. */
+export function whenNear(el: Element, scroller: Element, cb: () => void) {
+  let near = nearObservers.get(scroller);
+  if (!near) {
+    const callbacks = new WeakMap<Element, () => void>();
+    const observer = new IntersectionObserver(entries => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        observer.unobserve(e.target);
+        callbacks.get(e.target)?.();
+        callbacks.delete(e.target);
+      }
+    }, { root: scroller, rootMargin: '100% 0px' });
+    near = { observer, callbacks };
+    nearObservers.set(scroller, near);
+  }
+  near.callbacks.set(el, cb);
+  near.observer.observe(el);
+}

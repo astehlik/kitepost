@@ -1,8 +1,9 @@
 import { t } from '../i18n';
 import type { Database, SqlValue } from 'sql.js';
-import type { AttachmentData } from '../wasm';
+import type { NewMessage } from './files';
 import { avatarDataUrl } from './avatar';
-import { SELF_CHAT, type AuthToken, type Chat, type Contact, type Message, type MessageState, type Relay } from './types';
+import { SELF_CHAT, type AuthToken, type Chat, type Contact, type MessageState, type NewAttachment, type Relay } from './types';
+import { toBase64 } from './base64';
 
 // Reads an unencrypted Delta Chat backup (`delta-chat-backup-*.tar`, see core src/imex.rs).
 
@@ -42,7 +43,7 @@ export interface BackupProfile {
   lastUid: number;
   contacts: Contact[];
   chats: Chat[];
-  messages: Message[];
+  messages: NewMessage[];
   tokens: AuthToken[];
   seen: string[];
 }
@@ -99,11 +100,6 @@ export async function listTar(readAt: ReadAt, total: number): Promise<Map<string
   return entries;
 }
 
-function toBase64(bytes: Uint8Array): string {
-  let s = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(s);
-}
 
 function rows(db: Database, sql: string, params: SqlValue[] = []): Record<string, SqlValue>[] {
   const stmt = db.prepare(sql);
@@ -314,7 +310,7 @@ export async function readBackup(
       owner.avatarAt = owner.avatar ? at || undefined : undefined;
     }
 
-    const messages: Message[] = [];
+    const messages: NewMessage[] = [];
     const chatById = new Map(chats.map(c => [c.id, c]));
     // Backups of older core versions have no pinned column.
     const pinned = rows(db, "SELECT 1 FROM pragma_table_info('msgs') WHERE name = 'pinned'").length ? 'pinned' : '0 AS pinned';
@@ -329,13 +325,14 @@ export async function readBackup(
         if (!from) continue;
         const p = params(r.param);
         const info = fromId === CONTACT_INFO || (p.has('S') && p.get('S') !== '0');
-        const attachments: AttachmentData[] = [];
+        const attachments: NewAttachment[] = [];
         const file = p.get('f');
         const blob = file ? blobs.get(file.split('/').pop()!) : undefined;
         if (blob && blob.size <= MAX_BLOB) {
           attachments.push({
             filename: p.get('v') || file!.split('/').pop()!, mime: p.get('m') || 'application/octet-stream',
             data_b64: toBase64(await readAt(blob.offset, blob.size)), size: blob.size,
+            width: Number(p.get('w')) || undefined, height: Number(p.get('h')) || undefined,
           });
         }
         const text = str(r.txt) || (file && !blob ? t('backup.notImported', { name: p.get('v') ?? file.split('/').pop()! }) : '');

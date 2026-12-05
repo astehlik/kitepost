@@ -354,6 +354,7 @@ export const en = {
   'image.open': 'Show large',
   'video.play': 'Play video',
   'image.download': 'Download',
+  'image.missing': 'This file is no longer stored on this device.',
   'image.previous': 'Previous image',
   'image.next': 'Next image',
   'chat.removeFile': 'Remove file',

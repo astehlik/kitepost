@@ -1,8 +1,7 @@
-import { defineComponent, onBeforeUnmount, type PropType } from 'vue';
-import type { Chat, Message } from '../../../dc/types';
+import { defineComponent, nextTick, onBeforeUnmount, shallowReactive, type PropType } from 'vue';
+import type { Attachment, Chat, Message } from '../../../dc/types';
 import { t } from '../../../i18n';
-import type { AttachmentData } from '../../../wasm';
-import { base64ToBlob } from '../../lib/encoding';
+import { whenNear } from '../../lib/dom';
 import { formatTime } from '../../lib/format';
 import { popover } from '../../overlays/popover';
 import { ICONS } from '../../icons';
@@ -18,33 +17,53 @@ import { StateMark } from '../../components/StateMark';
 import { Avatar } from '../../components/Avatar';
 import type { DcClient } from '../../../dc/client';
 import { authorName, originChat } from '../../lib/chat';
-import { busyClick } from '../../overlays/dialog';
+import { busyClick, errorDialog } from '../../overlays/dialog';
 import { confirmLink } from '../../dialogs/chat';
 import { lightbox } from '../../overlays/lightbox';
-import { mediaFiles, mediaKind, vcardOf } from '../../lib/media';
+import { mediaFiles, mediaKind } from '../../lib/media';
 
-type ObjectUrl = { url: string; blob: Blob };
+type Loaded = { url: string; blob: Blob } | null;
 
-/** One object URL per attachment for the lifetime of the message, revoked when it goes away. */
-function useObjectUrls() {
-  const urls = new Map<AttachmentData, ObjectUrl>();
-  onBeforeUnmount(() => { for (const u of urls.values()) URL.revokeObjectURL(u.url); });
-  return (attachments: AttachmentData[], mime: (a: AttachmentData) => string) => {
-    for (const [a, u] of urls) {
-      if (attachments.includes(a)) continue;
-      URL.revokeObjectURL(u.url);
-      urls.delete(a);
-    }
-    return (a: AttachmentData) => {
-      let u = urls.get(a);
-      if (!u) {
-        const blob = base64ToBlob(a.data_b64, mime(a));
-        u = { blob, url: URL.createObjectURL(blob) };
-        urls.set(a, u);
-      }
-      return u;
-    };
+/** The files of a message's media, loaded from the store when they come near the visible part of the chat. */
+function useMediaFiles(client: DcClient) {
+  const loaded = shallowReactive(new Map<string, Loaded>());
+  const watched = new WeakSet<Element>();
+  let unmounted = false;
+  onBeforeUnmount(() => {
+    unmounted = true;
+    for (const f of loaded.values()) if (f) URL.revokeObjectURL(f.url);
+  });
+  const load = async (a: Attachment) => {
+    if (loaded.has(a.file)) return;
+    const blob = await client.attachmentBlob(a);
+    if (unmounted || loaded.has(a.file)) return;
+    loaded.set(a.file, blob ? { blob, url: URL.createObjectURL(blob) } : null);
   };
+  return {
+    get: (a: Attachment) => loaded.get(a.file),
+    /** A ref callback for the element that shows `a`. */
+    watch: (a: Attachment) => (el: unknown) => {
+      if (!(el instanceof Element) || watched.has(el)) return;
+      watched.add(el);
+      // Function refs run while the element is patched, possibly before it is attached to the list.
+      void nextTick(() => {
+        const scroller = el.closest('.messages');
+        if (scroller) whenNear(el, scroller, () => void load(a));
+        else void load(a);
+      });
+    },
+    async blob(a: Attachment) {
+      await load(a);
+      return loaded.get(a.file)?.blob;
+    },
+  };
+}
+
+function download(blob: Blob | undefined, filename: string) {
+  if (!blob) throw new Error(t('image.missing'));
+  const url = URL.createObjectURL(blob);
+  Object.assign(document.createElement('a'), { href: url, download: filename }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 function Text({ text, openAddress }: { text: string; openAddress: (addr: string, ev: Event) => void }) {
@@ -81,10 +100,10 @@ export const MessageItem = defineComponent({
   setup(props) {
     const { client } = useMain();
     const actions = useChatActions();
-    const objectUrls = useObjectUrls();
+    const media = useMediaFiles(client);
 
-    function attachment(a: AttachmentData, url: (a: AttachmentData) => ObjectUrl) {
-      const card = vcardOf(a);
+    function attachment(m: Message, a: Attachment) {
+      const card = a.card;
       if (card) {
         const name = card.name || card.addr;
         return <div class="attachment">
@@ -95,17 +114,30 @@ export const MessageItem = defineComponent({
         </div>;
       }
       const kind = mediaKind(a.mime);
-      const { url: src, blob } = url(a);
-      const link = <a href={src} download={a.filename} rel="noopener">{`📎 ${a.filename}`}</a>;
+      const link = <a href="#" class="file" onClick={(ev: MouseEvent) => {
+        ev.preventDefault();
+        void media.blob(a).then(blob => download(blob, a.filename)).catch(errorDialog);
+      }}>{`📎 ${a.filename}`}</a>;
       if (!kind) return <div class="attachment">{link}</div>;
-      const register = (el: unknown) => { if (el instanceof Element) mediaFiles.set(el, { blob, name: a.filename }); };
+      const file = media.get(a);
+      const sized = a.width && a.height ? { '--w': a.width, '--h': a.height } : undefined;
+      const register = (el: unknown) => {
+        if (!(el instanceof Element)) return;
+        mediaFiles.set(el, { name: a.filename, video: kind === 'video', load: () => media.blob(a) });
+        media.watch(a)(el);
+      };
+      const measured = (width: number, height: number) => {
+        if (!a.width && width && height) void client.setMediaSize(m, a.file, width, height);
+      };
       return <div class="attachment">
-        <button type="button" class={`image ${kind}`} title={t(kind === 'image' ? 'image.open' : 'video.play')}
+        <button type="button" class={`image ${kind}${sized ? ' sized' : ''}${file ? '' : ' loading'}`} style={sized}
+          title={t(kind === 'image' ? 'image.open' : 'video.play')}
           aria-label={kind === 'video' ? `${t('video.play')}: ${a.filename}` : undefined}
-          onClick={(ev: MouseEvent) => lightbox(ev.currentTarget as HTMLElement)}>
-          {kind === 'image'
-            ? <img src={src} alt={a.filename} ref={register} />
-            : <video src={src} preload="metadata" muted playsinline tabindex="-1" aria-hidden="true" ref={register} />}
+          ref={register} onClick={(ev: MouseEvent) => lightbox(ev.currentTarget as HTMLElement)}>
+          {!file ? null : kind === 'image'
+            ? <img src={file.url} alt={a.filename} onLoad={(ev: Event) => { const i = ev.target as HTMLImageElement; measured(i.naturalWidth, i.naturalHeight); }} />
+            : <video src={file.url} preload="metadata" muted playsinline tabindex="-1" aria-hidden="true"
+              onLoadedmetadata={(ev: Event) => { const v = ev.target as HTMLVideoElement; measured(v.videoWidth, v.videoHeight); }} />}
           {kind === 'video' ? <span class="play"><Icon d={ICONS.play} /></span> : null}
         </button>
         {link}
@@ -127,7 +159,6 @@ export const MessageItem = defineComponent({
       for (const r of Object.values(m.reactions)) counts.set(r, (counts.get(r) ?? 0) + 1);
       const origin = originChat(client, m);
       const parent = m.quote !== undefined && m.replyTo ? client.messages.get(chat.id)?.find(x => x.id === m.replyTo) : undefined;
-      const url = objectUrls(m.attachments, a => mediaKind(a.mime) ? a.mime : 'application/octet-stream');
       const hover = actions.actions(chat, [m]).filter(a => a.icon === ICONS.react || a.icon === ICONS.reply);
       return <div class={`msg ${out ? 'out' : 'in'}${counts.size ? ' reacted' : ''}${marks}`} data-id={m.id}>
         {!out && chat.type === 'group' ? <div class="sender">{client.contactName(m.from)}</div> : null}
@@ -142,7 +173,7 @@ export const MessageItem = defineComponent({
             <span>{m.quote || '…'}</span>
           </blockquote>
           : null}
-        {m.attachments.map(a => attachment(a, url))}
+        {m.attachments.map(a => attachment(m, a))}
         {m.text ? <Text text={m.text} openAddress={actions.openAddress} /> : null}
         <div class="meta">
           {m.ephemeralTimer ? <MetaMark d={ICONS.timer} label={t('mark.ephemeral')} /> : null}

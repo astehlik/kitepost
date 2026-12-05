@@ -52,7 +52,7 @@ export function chatActions(main: Main, pane: PaneControls) {
     const reactions = Object.entries(m.reactions);
     if (reactions.length) rows.push([t('info.reactions'), <ul>{reactions.map(([from, r]) => <li>{`${r} ${authorName(client, from)}`}</li>)}</ul>]);
     for (const a of m.attachments) {
-      rows.push([t('info.attachment'), `${a.filename} · ${a.mime} · ${Math.ceil((a.size ?? a.data_b64.length * 3 / 4) / 1024)} KB`]);
+      rows.push([t('info.attachment'), `${a.filename} · ${a.mime} · ${Math.ceil(a.size / 1024)} KB`]);
     }
     if (m.error) rows.push([t('info.error'), m.error]);
     if (m.id.includes('@')) rows.push([t('info.messageId'), <span class="message-id">{m.id}</span>]);

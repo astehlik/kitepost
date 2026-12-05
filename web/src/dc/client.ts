@@ -11,7 +11,8 @@ import {
 import { avatarBase64, avatarDataUrl, avatarHeader, parseAvatarHeader } from './avatar';
 import { buildContactInvite, buildGroupInvite, parseInvite, type Invite } from './invite';
 import { makeVcard, type VcardContact } from './vcard';
-import { byChatOrder, contactName, SELF_CHAT, type AuthToken, type BobState, type Chat, type Config, type Contact, type Message, type Relay, type ServerUid } from './types';
+import { attachmentData, deleteOrphans, deleteUnused, isNew, readFile, storeAttachment, storeAttachments, type NewMessage } from './files';
+import { byChatOrder, contactName, SELF_CHAT, type Attachment, type AuthToken, type BobState, type Chat, type Config, type Contact, type Message, type Relay, type ServerUid } from './types';
 
 const RESEND_AVATAR_MS = 14 * 86_400_000;
 
@@ -161,7 +162,7 @@ export class DcClient extends EventTarget {
     };
     for (const c of b.contacts) await store.put(`contact/${c.fingerprint}`, c);
     for (const c of b.chats) await store.put(`chat/${c.id}`, c);
-    for (const m of b.messages) await store.put(`msg/${m.chatId}/${m.id}`, m);
+    for (const m of b.messages) await store.put(`msg/${m.chatId}/${m.id}`, await storeAttachments(store, m));
     for (const t of b.tokens) await store.put(`token/${t.token}`, t);
     await store.put('seen', b.seen);
     await store.put('config', config);
@@ -176,13 +177,19 @@ export class DcClient extends EventTarget {
     for (const { value } of await store.list<Chat>('chat/')) c.chats.set(value.id, value);
     for (const { value } of await store.list<AuthToken>('token/')) c.tokens.set(value.token, value);
     for (const { value } of await store.list<BobState>('bob/')) c.bob.set(value.id, value);
-    for (const { value } of await store.list<Message>('msg/')) {
+    for (let { id, value } of await store.list<NewMessage>('msg/')) {
+      // Attachments stored inside the message before they had their own records.
+      if (value.attachments.some(isNew)) {
+        value = await storeAttachments(store, value, false);
+        await store.put(id, value);
+      }
       const list = c.messages.get(value.chatId) ?? [];
-      list.push(value);
+      list.push(value as Message);
       c.messages.set(value.chatId, list);
       c.seen.add(value.id);
     }
     for (const list of c.messages.values()) list.sort(byChatOrder);
+    await deleteOrphans(store, c.messages.values());
     for (const id of (await store.get<string[]>('seen')) ?? []) c.seen.add(id);
     for (const key of ['seenQueue', 'deleteQueue'] as const) {
       // Before several relays, the queue was a list for the own address.
@@ -288,6 +295,23 @@ export class DcClient extends EventTarget {
 
   private async saveQueue(key: 'seenQueue' | 'deleteQueue') {
     await this.store.put(key, Object.fromEntries([...this[key]].map(([addr, uids]) => [addr, [...uids]])));
+  }
+
+  /** The bytes of an attachment, undefined if they are gone. */
+  async attachmentBlob(a: Attachment): Promise<Blob | undefined> {
+    const data = await readFile(this.store, a);
+    return data && new Blob([data as BlobPart], { type: a.mime });
+  }
+
+  /** Records the size of an image or video that was stored without one. */
+  async setMediaSize(m: Message, file: string, width: number, height: number) {
+    const current = this.messageById(m.id);
+    if (!current?.attachments.some(a => a.file === file && !a.width)) return;
+    await this.saveMessage({ ...current, attachments: current.attachments.map(a => a.file === file ? { ...a, width, height } : a) });
+  }
+
+  private deleteFiles(dropped: Message[]) {
+    return deleteUnused(this.store, dropped.flatMap(m => m.attachments), this.messages.values());
   }
 
   private messageById(id: string): Message | undefined {
@@ -583,8 +607,10 @@ export class DcClient extends EventTarget {
   }
 
   private async removeChat(chatId: string) {
-    for (const m of this.messages.get(chatId) ?? []) await this.store.delete(`msg/${chatId}/${m.id}`);
+    const msgs = this.messages.get(chatId) ?? [];
+    for (const m of msgs) await this.store.delete(`msg/${chatId}/${m.id}`);
     this.messages.delete(chatId);
+    await this.deleteFiles(msgs);
     this.chats.delete(chatId);
     await this.store.delete(`chat/${chatId}`);
     this.changed('chats');
@@ -699,6 +725,7 @@ export class DcClient extends EventTarget {
       chats: [...this.chats.values()],
       messages: [...this.messages.values()].flat().filter(m => !m.id.startsWith('pending-')),
       tokens: [...this.tokens.values()],
+      readFile: a => readFile(this.store, a),
     });
     if (!this.config.bccSelf) {
       this.config.bccSelf = true;
@@ -981,7 +1008,7 @@ export class DcClient extends EventTarget {
 
     const local: Message = {
       id: `pending-${createId()}`, chatId, from: 'self', text, timestamp: Date.now(), addedAt: Date.now(), state: 'pending',
-      quote, replyTo: quoted?.id, attachments: attachment ? [attachment] : [], reactions: {}, ephemeralTimer: chat.ephemeralTimer,
+      quote, replyTo: quoted?.id, attachments: attachment ? [await storeAttachment(this.store, attachment)] : [], reactions: {}, ephemeralTimer: chat.ephemeralTimer,
     };
     await this.saveMessage(local);
     if (chat.isRequest) await this.acceptChat(chatId);
@@ -1027,7 +1054,8 @@ export class DcClient extends EventTarget {
         const mid = await this.sendToChat(chat, members, {
           rfc724_mid: m.id.includes('@') ? m.id : createMid(),
           timestamp: Math.floor(m.timestamp / 1000),
-          text: m.text, quote: m.quote, headers: this.chatHeaders(chat, members, m.replyTo), attachment: m.attachments[0],
+          text: m.text, quote: m.quote, headers: this.chatHeaders(chat, members, m.replyTo),
+          attachment: m.attachments[0] && await attachmentData(this.store, m.attachments[0]),
           gossip: members.length > 1 ? members.map(c => ({ addr: c.addr, key: c.publicKey })) : [],
         });
         const state = m.state === 'read' ? 'read' : 'sent';
@@ -1744,6 +1772,7 @@ export class DcClient extends EventTarget {
     if (!m) return;
     this.messages.set(m.chatId, (this.messages.get(m.chatId) ?? []).filter(x => x.id !== id));
     await this.store.delete(`msg/${m.chatId}/${id}`);
+    await this.deleteFiles([m]);
     this.changed(`messages:${m.chatId}`);
     const orig = this.originalOf(m);
     if (orig) this.changed(`messages:${orig.chatId}`);
@@ -1795,6 +1824,7 @@ export class DcClient extends EventTarget {
         if (orig && orig.from === from) {
           this.messages.set(orig.chatId, (this.messages.get(orig.chatId) ?? []).filter(m => m.id !== id));
           await this.store.delete(`msg/${orig.chatId}/${id}`);
+          await this.deleteFiles([orig]);
           this.changed(`messages:${orig.chatId}`);
         }
       }
@@ -1838,7 +1868,7 @@ export class DcClient extends EventTarget {
     await this.saveMessage({
       id: mid, chatId: chat.id, from, text: p.text, timestamp: this.timestamp(p),
       quote: p.quote ?? undefined, replyTo: p.quote !== null ? stripMid(p.headers['in-reply-to']) || undefined : undefined,
-      state: own ? 'sent' : 'received', attachments: p.attachments, reactions: {},
+      state: own ? 'sent' : 'received', attachments: await Promise.all(p.attachments.map(a => storeAttachment(this.store, a))), reactions: {},
       unseenUid: own ? undefined : this.current,
       wantsMdn: !own && p.encrypted && !!p.headers['chat-disposition-notification-to'] || undefined,
       ...this.ephemeralFields(p, own),
@@ -2186,6 +2216,7 @@ export class DcClient extends EventTarget {
       const stored = this.messageById(mid);
       if (stored && stored.chatId === chat.id) {
         await this.saveMessage({ ...stored, info: true, text: this.systemInfo(p, from) ?? stored.text, replyTo: target.id, quote: undefined, attachments: [] });
+        await this.deleteFiles([stored]);
       }
     }
     this.config.pinsRepaired = true;

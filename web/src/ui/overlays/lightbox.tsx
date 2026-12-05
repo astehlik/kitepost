@@ -8,25 +8,28 @@ import { mediaFiles } from '../lib/media';
 
 /** Shows the image or video of `opener` large, with the other images and videos of the chat a step away. */
 export function lightbox(opener: HTMLElement) {
-  const items = [...(opener.closest('.messages') ?? document).querySelectorAll<HTMLElement>('.attachment .image > :is(img, video)')];
-  let index = Math.max(0, items.findIndex(el => opener.contains(el)));
+  const items = [...(opener.closest('.messages') ?? document).querySelectorAll<HTMLElement>('.attachment .image')];
+  let index = Math.max(0, items.indexOf(opener));
+  let showing = 0;
   // An own URL, because a redrawn message revokes those of its old node.
   const shown = ref<{ url: string; name: string; video: boolean }>();
   const video = ref<HTMLVideoElement>();
-  const step = (d: number) => items.length > 1 && show(index + d);
-  function show(i: number) {
+  const step = (d: number) => items.length > 1 && void show(index + d);
+  async function show(i: number) {
     index = (i + items.length) % items.length;
     const file = mediaFiles.get(items[index]);
     if (!file) return;
+    const current = ++showing;
+    const blob = await file.load();
+    if (current !== showing || !dlg.open) return;
     video.value?.pause();
     if (shown.value) URL.revokeObjectURL(shown.value.url);
-    shown.value = { url: URL.createObjectURL(file.blob), name: file.name, video: items[index] instanceof HTMLVideoElement };
+    shown.value = blob && { url: URL.createObjectURL(blob), name: file.name, video: file.video };
     void nextTick(() => {
       if (shown.value?.video) video.value?.play().catch(() => undefined);
       else video.value?.load();
     });
   }
-  show(index);
   const dlg = showModal({
     class: 'lightbox', label: t('image.title'),
     onClose: () => { video.value?.pause(); if (shown.value) URL.revokeObjectURL(shown.value.url); opener.focus(); },
@@ -51,4 +54,5 @@ export function lightbox(opener: HTMLElement) {
     else if (ev.key === 'ArrowRight') step(1);
   });
   dlg.querySelector<HTMLElement>('.close')?.focus();
+  void show(index);
 }

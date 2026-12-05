@@ -1,4 +1,5 @@
 import type { AttachmentData } from '../wasm';
+import type { VcardContact } from './vcard';
 
 /** A further relay of the profile, like a row of core's `transports` table. */
 export interface Relay {
@@ -119,6 +120,22 @@ export interface Chat {
   unpromoted?: boolean;
 }
 
+/** An attachment of a stored message; its bytes are in the store record `file/<file>`. */
+export interface Attachment {
+  file: string;
+  filename: string;
+  mime: string;
+  size: number;
+  /** Of images and videos, so that the chat reserves their space before they are loaded. */
+  width?: number;
+  height?: number;
+  /** A vCard's contact, so that lists show it without reading the file. */
+  card?: VcardContact;
+}
+
+/** An attachment before it is stored; backups bring core's width and height along. */
+export type NewAttachment = AttachmentData & { width?: number; height?: number };
+
 export type MessageState = 'pending' | 'sent' | 'failed' | 'received' | 'read';
 
 export interface Message {
@@ -139,7 +156,7 @@ export interface Message {
   addedAt?: number;
   /** Read receipts of own messages: contact fingerprint to time, like core's msgs_mdns. */
   readBy?: Record<string, number>;
-  attachments: AttachmentData[];
+  attachments: Attachment[];
   reactions: Record<string, string>;
   pinned?: boolean;
   /** Like core's msgs.ephemeral_timer (seconds) and ephemeral_timestamp (here ms), set once the message was read. */

@@ -2,7 +2,8 @@ import type { SqlValue } from 'sql.js';
 import schema from './backup-schema.sql?raw';
 import { openDatabase } from './backup';
 import { avatarBase64, avatarExtension } from './avatar';
-import { byChatOrder, contactName, SELF_CHAT, type AuthToken, type Chat, type Config, type Contact, type Message, type Relay } from './types';
+import { byChatOrder, contactName, SELF_CHAT, type AuthToken, type Chat, type Config, type Attachment, type Contact, type Message, type Relay } from './types';
+import { fromBase64 } from './base64';
 
 // Writes a backup that Delta Chat imports with "Restore from backup" (see core src/imex.rs).
 // The schema is a fresh profile of core; core migrates it to its own version on import.
@@ -29,11 +30,9 @@ export interface BackupSource {
   chats: Chat[];
   messages: Message[];
   tokens: AuthToken[];
+  readFile(a: Attachment): Promise<Uint8Array | undefined>;
 }
 
-function fromBase64(b64: string): Uint8Array {
-  return Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-}
 
 function viewtype(mime: string): number {
   if (mime === 'image/gif') return 21;
@@ -213,9 +212,8 @@ export async function buildBackup(src: BackupSource): Promise<Blob> {
         const out = from === CONTACT_SELF;
         const att = m.attachments[0];
         let file: string | undefined;
-        if (att) {
-          file = await addBlob(fromBase64(att.data_b64), att.filename);
-        }
+        const data = att && await src.readFile(att);
+        if (att && data) file = await addBlob(data, att.filename);
         const state = m.info ? STATE.seen
           : !out ? (fresh.has(m.id) ? STATE.fresh : STATE.seen)
           : m.state === 'read' ? STATE.read : m.state === 'sent' ? STATE.delivered : STATE.failed;
@@ -227,8 +225,8 @@ export async function buildBackup(src: BackupSource): Promise<Blob> {
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, 0, ?, '', ?, '', '', '', ?, ?, ?)`,
         [id, m.id.includes('@') ? m.id : `${crypto.randomUUID()}@localhost`, chatId, from,
           m.info ? CONTACT_INFO : out ? (single ?? (chat.type === 'self' ? CONTACT_SELF : 0)) : CONTACT_SELF,
-          ts, att ? viewtype(att.mime) : 10, state, att ? att.data_b64.length * 3 / 4 : m.text.length, m.text,
-          params([['f', file && `$BLOBDIR/${file}`], ['m', att?.mime], ['v', att?.filename], ['c', m.info ? undefined : 1],
+          ts, att && file ? viewtype(att.mime) : 10, state, att && file ? att.size : m.text.length, m.text,
+          params([['f', file && `$BLOBDIR/${file}`], ['m', att?.mime], ['v', att?.filename], ['w', att?.width], ['h', att?.height], ['c', m.info ? undefined : 1],
             ['q', m.quote]]),
           ts, !out && m.addedAt ? Math.floor(m.addedAt / 1000) : ts, m.error ?? '', m.replyTo ? `<${m.replyTo}>` : '', m.pinned ? 1 : 0,
           m.ephemeralTimer ?? 0, m.ephemeralAt ? Math.ceil(m.ephemeralAt / 1000) : 0]);

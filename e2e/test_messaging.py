@@ -741,6 +741,61 @@ def test_images_open_in_a_lightbox(web, dora, tmp_path):
     expect(box).to_have_count(0)
 
 
+FILE_RECORDS = """() => new Promise((resolve, reject) => {
+    const open = indexedDB.open('kitepost');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+        const keys = open.result.transaction('records').objectStore('records').getAllKeys(IDBKeyRange.bound('file/', 'file/\\uffff'));
+        keys.onsuccess = () => { open.result.close(); resolve(keys.result.length); };
+    };
+})"""
+
+
+def test_media_keeps_its_size_until_it_is_loaded(web, dora, tmp_path):
+    page = web.page
+    page.set_viewport_size({"width": 390, "height": 600})
+    (tmp_path / "wide.png").write_bytes(solid_png(640, 480))
+    dora.chat.send_file(str(tmp_path / "wide.png"))
+    dora.chat.send_text("\n".join(f"line {i}" for i in range(80)))
+    expect(page.locator(".msg.in", has_text="line 79")).to_be_visible()
+    reload_and_unlock(page)
+    open_chat(page, "Dora")
+    expect(page.locator(".msg.in", has_text="line 79")).to_be_visible()
+
+    box = page.locator(".msg.in .attachment .image")
+    expect(box).to_have_class(re.compile(r"\bsized\b"))
+    expect(box).to_have_class(re.compile(r"\bloading\b"))
+    expect(box.locator("img")).to_have_count(0)
+    before = box.bounding_box()
+    assert abs(before["width"] / before["height"] - 640 / 480) < 0.02 and before["height"] <= 320.5, before
+
+    box.scroll_into_view_if_needed()
+    expect(box.locator("img")).to_be_visible()
+    expect(box).not_to_have_class(re.compile(r"\bloading\b"))
+    after = box.bounding_box()
+    assert abs(after["width"] - before["width"]) < 0.5 and abs(after["height"] - before["height"]) < 0.5, (before, after)
+
+
+def test_files_download_and_disappear_with_their_message(web, dora, tmp_path):
+    page = web.page
+    (tmp_path / "notes.txt").write_text("the notes")
+    dora.chat.send_file(str(tmp_path / "notes.txt"))
+    link = page.locator(".msg.in .attachment a", has_text="notes.txt")
+    with page.expect_download() as download:
+        link.click()
+    assert download.value.suggested_filename == "notes.txt"
+    assert Path(download.value.path()).read_text() == "the notes"
+    assert page.evaluate(FILE_RECORDS) == 1
+
+    message_action(page, page.locator(".msg.in", has_text="notes.txt"), "Delete message")
+    page.locator("dialog").get_by_role("button", name="Delete for me").click()
+    expect(link).to_have_count(0)
+    deadline = time.monotonic() + 15
+    while page.evaluate(FILE_RECORDS):
+        assert time.monotonic() < deadline, "the file of the deleted message is still stored"
+        page.wait_for_timeout(100)
+
+
 def test_videos_play_in_the_lightbox(web, dora, tmp_path):
     page = web.page
     (tmp_path / "pic.png").write_bytes(solid_png(64, 48))

@@ -47,6 +47,20 @@ async function seal(key: CryptoKey, value: unknown, aad: string): Promise<Sealed
   return { iv, ct };
 }
 
+async function sealBytes(key: CryptoKey, data: Uint8Array, aad: string): Promise<Sealed> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(aad) }, key, data as BufferSource);
+  return { iv, ct };
+}
+
+async function unsealBytes(key: CryptoKey, sealed: Sealed, aad: string): Promise<Uint8Array> {
+  return new Uint8Array(await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: sealed.iv as BufferSource, additionalData: new TextEncoder().encode(aad) },
+    key,
+    sealed.ct,
+  ));
+}
+
 async function unseal<T>(key: CryptoKey, sealed: Sealed, aad: string): Promise<T> {
   const pt = await crypto.subtle.decrypt(
     { name: 'AES-GCM', iv: sealed.iv as BufferSource, additionalData: new TextEncoder().encode(aad) },
@@ -137,9 +151,18 @@ export class Store {
   }
 
   put(id: string, value: unknown): Promise<void> {
+    return this.write(id, () => seal(this.key, value, id));
+  }
+
+  /** Stores bytes as they are, without the JSON encoding of put(). */
+  putBytes(id: string, data: Uint8Array): Promise<void> {
+    return this.write(id, () => sealBytes(this.key, data, id));
+  }
+
+  private write(id: string, sealed: () => Promise<Sealed>): Promise<void> {
     const write = (async () => {
-      const sealed = await seal(this.key, value, id);
-      await req(this.db.transaction('records', 'readwrite').objectStore('records').put(sealed, id));
+      const value = await sealed();
+      await req(this.db.transaction('records', 'readwrite').objectStore('records').put(value, id));
     })();
     this.writes.add(write);
     void write.catch(() => undefined).finally(() => this.writes.delete(write));
@@ -163,6 +186,17 @@ export class Store {
     return Promise.all(
       ids.map(async (id, i) => ({ id: String(id), value: await unseal<T>(this.key, values[i], String(id)) })),
     );
+  }
+
+  /** The ids of all records whose id starts with `prefix`, without reading them. */
+  async keys(prefix: string): Promise<string[]> {
+    const range = IDBKeyRange.bound(prefix, `${prefix}￿`);
+    return (await req(this.db.transaction('records').objectStore('records').getAllKeys(range))).map(String);
+  }
+
+  async getBytes(id: string): Promise<Uint8Array | undefined> {
+    const sealed = await req(this.db.transaction('records').objectStore('records').get(id));
+    return sealed === undefined ? undefined : unsealBytes(this.key, sealed, id);
   }
 
   async get<T>(id: string): Promise<T | undefined> {

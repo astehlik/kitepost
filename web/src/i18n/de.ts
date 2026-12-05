@@ -356,6 +356,7 @@ export const de: Record<keyof typeof en, string> = {
   'video.play': 'Video abspielen',
   'image.open': 'Groß anzeigen',
   'image.download': 'Herunterladen',
+  'image.missing': 'Diese Datei ist auf diesem Gerät nicht mehr gespeichert.',
   'image.previous': 'Vorheriges Bild',
   'image.next': 'Nächstes Bild',
   'chat.removeFile': 'Datei entfernen',

@@ -1,6 +1,5 @@
 import { t } from '../../i18n';
-import { isVcard, parseVcard, type VcardContact } from '../../dc/vcard';
-import type { AttachmentData } from '../../wasm';
+import type { Attachment } from '../../dc/types';
 
 const INLINE_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
 
@@ -10,20 +9,10 @@ const playableVideo = (mime: string) => INLINE_VIDEO_TYPES.has(mime) && document
 
 export const mediaKind = (mime: string) => INLINE_IMAGE_TYPES.has(mime) ? 'image' : playableVideo(mime) ? 'video' : undefined;
 
-export function vcardOf(a: AttachmentData): VcardContact | undefined {
-  if (!isVcard(a)) return undefined;
-  try {
-    return parseVcard(new TextDecoder().decode(Uint8Array.from(atob(a.data_b64), c => c.charCodeAt(0))))[0];
-  } catch {
-    return undefined;
-  }
-}
-
 /** Like core's summary of a vCard: the contact's name. */
-export function attachmentSummary(a: AttachmentData | undefined): string {
+export function attachmentSummary(a: Attachment | undefined): string {
   if (!a) return '';
-  const card = vcardOf(a);
-  return card ? `👤 ${card.name || card.addr}` : a.filename;
+  return a.card ? `👤 ${a.card.name || a.card.addr}` : a.filename;
 }
 
 export function attachmentKind(mime: string): string {
@@ -32,4 +21,5 @@ export function attachmentKind(mime: string): string {
   return t(kind === 'image' ? 'notify.image' : kind === 'video' ? 'notify.video' : kind === 'audio' ? 'notify.audio' : 'notify.file');
 }
 
-export const mediaFiles = new WeakMap<Element, { blob: Blob; name: string }>();
+/** The media of the chat's attachment buttons, for the lightbox. */
+export const mediaFiles = new WeakMap<Element, { name: string; video: boolean; load(): Promise<Blob | undefined> }>();

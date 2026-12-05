@@ -212,7 +212,11 @@ button[aria-busy="true"]::after { content: ''; display: inline-block; width: .85
 .attachment .video video { min-width: 200px; min-height: 112px; object-fit: contain; background: #000; }
 .attachment .play { position: absolute; inset: 0; display: grid; place-items: center; }
 .attachment .play svg { width: 48px; height: 48px; padding: 12px 10px 12px 14px; box-sizing: border-box; border-radius: 50%; background: rgba(0,0,0,.55); fill: #fff; }
-.attachment .image { display: block; padding: 0; border: 0; background: none; border-radius: 8px; cursor: zoom-in; }
+.attachment .image { display: block; padding: 0; border: 0; background: none; border-radius: 8px; cursor: zoom-in; max-width: 100%; }
+.attachment .image.loading { width: 200px; height: 150px; background: var(--border); }
+/* The stored size reserves the space before the file is loaded, scaled down like the image itself. */
+.attachment .image.sized { width: min(100%, calc(var(--w) * 1px), calc(320px * var(--w) / var(--h))); height: auto; aspect-ratio: var(--w) / var(--h); }
+.attachment .image.sized > :is(img, video) { width: 100%; height: 100%; min-width: 0; min-height: 0; max-height: none; object-fit: contain; }
 .chips { display: flex; flex-wrap: wrap; gap: .25rem .6rem; }
 .chips:empty { display: none; }
 .chips .chip { max-width: 100%; padding: 0; border: 0; background: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
