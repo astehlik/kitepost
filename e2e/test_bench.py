@@ -23,7 +23,7 @@ pytestmark = [pytest.mark.bench, pytest.mark.timeout(3600)]
 def timed(page, act, condition):
     start = time.perf_counter()
     act()
-    page.wait_for_function(f"() => {condition}", polling="raf", timeout=600_000)
+    page.wait_for_function(f"() => {condition}", polling="raf", timeout=120_000)
     return round(time.perf_counter() - start, 2)
 
 
@@ -38,14 +38,15 @@ def unlock(page):
     page.reload()
     page.locator('input[type="password"]').fill(PASSPHRASE)
     last = f"Bench contact {CHATS}"
-    return timed(page, lambda: page.get_by_role("button", name="Unlock").click(timeout=600_000),
+    return timed(page, lambda: page.get_by_role("button", name="Unlock").click(timeout=120_000),
                  f"[...document.querySelectorAll('.chatlist li')].some(li => li.textContent.includes({json.dumps(last)}))")
 
 
-def open_chat(page, name, count):
+def open_chat(page, name, newest):
+    """Until the chat's newest message is rendered, which comes last however many are rendered."""
     rows = page.locator(".chatlist li", has_text=name).first
-    return timed(page, lambda: rows.click(timeout=600_000),
-                 f"document.querySelectorAll('.messages .msg').length >= {count} && document.querySelector('.chathead')?.textContent.includes({json.dumps(name)})")
+    return timed(page, lambda: rows.click(timeout=120_000),
+                 f"!!document.querySelector('.messages [data-id=\"{newest}\"]') && document.querySelector('.chathead')?.textContent.includes({json.dumps(name)})")
 
 
 @pytest.mark.parametrize("messages,images", SIZES, ids=[f"{m}msgs" for m, _ in SIZES])
@@ -64,11 +65,11 @@ def test_bench(web, browser_name, messages, images):
         key = f"x{throttle}"
         result[f"unlock_s_{key}"] = unlock(page)
         result[f"heap_mb_{key}"] = heap_mb(cdp)
-        # Rows with only a timer or a reaction are not counted, so wait for most of them.
-        result[f"open_longest_s_{key}"] = open_chat(page, filled["firstChat"], int(filled["longest"] * 0.9))
+        result[f"open_longest_s_{key}"] = open_chat(page, filled["firstChat"], filled["firstNewest"])
         result[f"heap_open_mb_{key}"] = heap_mb(cdp)
-        result[f"open_other_s_{key}"] = open_chat(page, f"Bench contact {CHATS}", 1)
-        result[f"reopen_longest_s_{key}"] = open_chat(page, filled["firstChat"], int(filled["longest"] * 0.9))
+        result[f"rendered_{key}"] = page.locator(".messages .msg").count()
+        result[f"open_other_s_{key}"] = open_chat(page, filled["otherChat"], filled["otherNewest"])
+        result[f"reopen_longest_s_{key}"] = open_chat(page, filled["firstChat"], filled["firstNewest"])
     if cdp:
         cdp.send("Emulation.setCPUThrottlingRate", {"rate": 1})
     print(json.dumps(result))

@@ -86,7 +86,12 @@ async function fill(o: FillOptions) {
   await inBatches(messages, m => store.put(`msg/${m.chatId}/${m.id}`, m));
   await store.settled();
   store.close();
-  return { seconds: Math.round(performance.now() - started) / 1000, images, longest, firstChat: chats[0].name };
+  const newest = (chat: Chat) => messages.findLast(m => m.chatId === chat.id)!.id;
+  const other = chats[chats.length - 1];
+  return {
+    seconds: Math.round(performance.now() - started) / 1000, images, longest,
+    firstChat: chats[0].name, firstNewest: newest(chats[0]), otherChat: other.name, otherNewest: newest(other),
+  };
 }
 
 (window as unknown as { fillProfile: typeof fill }).fillProfile = fill;
