@@ -114,7 +114,7 @@ export const MessageItem = defineComponent({
         </div>;
       }
       const kind = mediaKind(a.mime);
-      const link = <a href="#" class="file" onClick={(ev: MouseEvent) => {
+      const link = <a href="#" class="file" download={a.filename} onClick={(ev: MouseEvent) => {
         ev.preventDefault();
         void media.blob(a).then(blob => download(blob, a.filename)).catch(errorDialog);
       }}>{`📎 ${a.filename}`}</a>;

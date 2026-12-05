@@ -787,6 +787,14 @@ def test_files_download_and_disappear_with_their_message(web, dora, tmp_path):
     assert Path(download.value.path()).read_text() == "the notes"
     assert page.evaluate(FILE_RECORDS) == 1
 
+    message_action(page, page.locator(".msg.in", has_text="notes.txt"), "Select")
+    with page.expect_download() as download:
+        link.click()
+    assert download.value.suggested_filename == "notes.txt"
+    expect(page.locator(".msg.selected")).to_have_count(1)
+    page.keyboard.press("Escape")
+    expect(page.locator(".msg.selected")).to_have_count(0)
+
     message_action(page, page.locator(".msg.in", has_text="notes.txt"), "Delete message")
     page.locator("dialog").get_by_role("button", name="Delete for me").click()
     expect(link).to_have_count(0)
