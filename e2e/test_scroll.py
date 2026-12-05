@@ -82,3 +82,31 @@ def test_jump_button_counts_messages_that_arrive_above_the_end(web, dora):
     page.wait_for_function(AT_BOTTOM)
     web_send(page, "own reply")
     expect(jump).to_be_hidden()
+
+
+def test_long_chat_renders_older_messages_on_the_way_up(web, dora):
+    page = web.page
+    sent = [dora.chat.send_text(f"old {i}") for i in range(250)]
+    dora.chat.send_message(text="about the first one", quoted_msg=sent[0].id)
+    expect(page.locator(".msg.in", has_text="about the first one")).to_be_visible(timeout=120_000)
+    messages = page.locator(".messages .msg")
+    first = lambda i: page.locator(".msg.in .text").get_by_text(f"old {i}", exact=True)
+
+    open_chat(page, "Saved messages")
+    open_chat(page, "Dora")
+    expect(page.locator(".msg.in", has_text="about the first one")).to_be_visible()
+    expect(messages).to_have_count(100)
+    expect(first(151)).to_be_attached()
+    expect(first(150)).to_have_count(0)
+
+    page.locator(".messages").evaluate("l => { l.scrollTop = 0; }")
+    top = first(151).evaluate("e => e.getBoundingClientRect().top")
+    expect(messages).to_have_count(200)
+    assert abs(first(151).evaluate("e => e.getBoundingClientRect().top") - top) < 2
+
+    open_chat(page, "Saved messages")
+    open_chat(page, "Dora")
+    expect(messages).to_have_count(100)
+    page.locator(".msg.in", has_text="about the first one").locator(".quote").click()
+    expect(first(0)).to_be_in_viewport()
+    expect(page.locator(".msg.flash", has_text="old 0")).to_have_count(1)

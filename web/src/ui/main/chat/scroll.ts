@@ -65,6 +65,20 @@ export function chatScroll(list: HTMLElement, anchor: Element | undefined, onSta
       follow = 'end';
       apply();
     },
+    /** Keeps the messages in view in place while older ones are added above them; call the result after the redraw. */
+    keepPosition(): () => void {
+      // While following the end or an anchor, apply() holds the position already.
+      if (follow) return () => undefined;
+      const top = list.getBoundingClientRect().top;
+      const ref = [...list.querySelectorAll(':scope > [data-id]')].find(c => c.getBoundingClientRect().bottom > top);
+      if (!ref) return () => undefined;
+      const before = ref.getBoundingClientRect().top;
+      return () => {
+        list.scrollTop += ref.getBoundingClientRect().top - before;
+        expected = list.scrollTop;
+        update();
+      };
+    },
     arrived(n: number) {
       if (follow !== 'end') unseen += n;
       apply();

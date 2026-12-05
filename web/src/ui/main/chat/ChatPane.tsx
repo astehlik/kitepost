@@ -1,6 +1,6 @@
-import { defineComponent, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, type VNode } from 'vue';
+import { defineComponent, nextTick, onBeforeUnmount, onMounted, onUpdated, reactive, ref, shallowRef, watch, type VNode } from 'vue';
 import { formatDuration } from '../../../dc/client';
-import type { Chat, Message } from '../../../dc/types';
+import { byChatOrder, type Chat, type Message } from '../../../dc/types';
 import { t } from '../../../i18n';
 import { formatAgo } from '../../lib/format';
 import { ICONS } from '../../icons';
@@ -24,6 +24,11 @@ function unreadDivider(chat: Chat, msgs: Message[]) {
   if (!first) return undefined;
   return { before: first.id, text: chat.unread === 1 ? t('chat.unreadOne') : t('chat.unread', { n: chat.unread }) };
 }
+
+/** Messages rendered when a chat opens and added with every step back in its history. */
+const BATCH = 100;
+/** Older messages rendered before a message that is jumped to or the unread divider. */
+const CONTEXT = 20;
 
 /** Long press on touch screens and Ctrl/Cmd+click select messages, like Android's action mode. */
 function listenForSelection(list: HTMLElement, selecting: () => boolean, toggle: (id: string) => void,
@@ -89,6 +94,20 @@ export const ChatPane = defineComponent({
     const list = ref<HTMLElement>();
     const dividerEl = ref<HTMLElement>();
     const divider = unreadDivider(client.chats.get(chatId)!, messages());
+    // The oldest rendered message; a message rather than an index, so that new and deleted messages do not shift it.
+    const first = shallowRef<Message>();
+    const firstIndex = (msgs: Message[]) => {
+      const from = first.value;
+      if (!from) return 0;
+      const i = msgs.findIndex(m => byChatOrder(m, from) >= 0);
+      return i < 0 ? msgs.length : i;
+    };
+    const showFrom = (msgs: Message[], index: number) => { first.value = msgs[Math.max(0, index)]; };
+    {
+      const msgs = messages();
+      const unread = divider ? msgs.findIndex(m => m.id === divider.before) - CONTEXT : msgs.length;
+      showFrom(msgs, Math.min(msgs.length - BATCH, unread));
+    }
     const listeners = new AbortController();
     let scroll: ChatScroll | undefined;
     const composer = ref<ComposerApi>();
@@ -111,7 +130,41 @@ export const ChatPane = defineComponent({
       });
     });
 
+    function loadOlder() {
+      const msgs = messages();
+      const from = firstIndex(msgs);
+      if (!from) return;
+      const restore = scroll?.keepPosition();
+      showFrom(msgs, from - BATCH);
+      void nextTick(() => restore?.());
+    }
+
+    let older: IntersectionObserver | undefined;
+    const watchOlder = () => {
+      // A new element for every batch, so that the observer reports it even if it stays near.
+      const el = list.value?.querySelector(':scope > .older');
+      if (el) older?.observe(el);
+    };
+    onMounted(() => {
+      older = new IntersectionObserver(entries => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          older!.unobserve(e.target);
+          loadOlder();
+        }
+      }, { root: list.value, rootMargin: '100% 0px' });
+      watchOlder();
+    });
+    onUpdated(watchOlder);
+
     function jumpTo(id: string) {
+      const msgs = messages();
+      const index = msgs.findIndex(m => m.id === id);
+      if (index >= 0 && index < firstIndex(msgs)) {
+        showFrom(msgs, index - CONTEXT);
+        void nextTick(() => jumpTo(id));
+        return;
+      }
       const node = list.value?.querySelector(`[data-id="${CSS.escape(id)}"]`);
       if (!node) return;
       scroll?.center(node);
@@ -153,6 +206,7 @@ export const ChatPane = defineComponent({
     });
     onBeforeUnmount(() => {
       scroll?.stop();
+      older?.disconnect();
       listeners.abort();
       if (main.chatPane.value === dropTarget) main.chatPane.value = undefined;
     });
@@ -227,8 +281,9 @@ export const ChatPane = defineComponent({
       const msgs = messages();
       shownIds = new Set(msgs.map(m => m.id));
       const chosen = msgs.filter(m => selected.has(m.id));
-      const items: VNode[] = [];
-      for (const m of msgs) {
+      const from = firstIndex(msgs);
+      const items: VNode[] = from ? [<div class="older" key={`older-${from}`} aria-hidden="true" />] : [];
+      for (const m of msgs.slice(from)) {
         if (m.id === divider?.before) items.push(<div class="unread-divider" key="unread-divider" ref={dividerEl}>{divider.text}</div>);
         items.push(<MessageItem key={m.id} chat={chat} m={m} rev={rev}
           selected={selected.has(m.id)} flash={flash.value === m.id} jumpTo={jumpTo} />);
