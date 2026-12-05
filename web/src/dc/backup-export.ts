@@ -88,12 +88,12 @@ function tarHeader(name: string, size: number, mtime: number): Uint8Array {
   return h;
 }
 
-function tar(files: { name: string; data: Uint8Array }[]): Blob {
+function tar(files: { name: string; data: Blob }[]): Blob {
   const mtime = Math.floor(Date.now() / 1000);
   const parts: BlobPart[] = [];
   for (const f of files) {
-    parts.push(tarHeader(f.name, f.data.length, mtime) as BlobPart, f.data as BlobPart);
-    const pad = (512 - (f.data.length % 512)) % 512;
+    parts.push(tarHeader(f.name, f.data.size, mtime) as BlobPart, f.data);
+    const pad = (512 - (f.data.size % 512)) % 512;
     if (pad) parts.push(new Uint8Array(pad));
   }
   parts.push(new Uint8Array(1024));
@@ -112,13 +112,14 @@ export async function buildBackup(src: BackupSource): Promise<Blob> {
     db.exec(schema);
     const run = (sql: string, values: SqlValue[]) => db.run(sql, values);
 
-    const files: { name: string; data: Uint8Array }[] = [];
+    // Blobs, so that the bytes do not stay on the JS heap until the tar is built.
+    const files: { name: string; data: Blob }[] = [];
     const blobs = new Set<string>();
     const addBlob = async (data: Uint8Array, filename: string) => {
       const file = await blobName(data, filename);
       if (!blobs.has(file)) {
         blobs.add(file);
-        files.push({ name: `blobs_backup/${file}`, data });
+        files.push({ name: `blobs_backup/${file}`, data: new Blob([data as BlobPart]) });
       }
       return file;
     };
@@ -245,7 +246,7 @@ export async function buildBackup(src: BackupSource): Promise<Blob> {
       if (m.savedFrom) run('UPDATE msgs SET starred = (SELECT id FROM msgs WHERE rfc724_mid = ?) WHERE rfc724_mid = ?', [m.savedFrom, m.id]);
     }
 
-    return tar([{ name: DB_NAME, data: db.export() }, ...files]);
+    return tar([{ name: DB_NAME, data: new Blob([db.export() as BlobPart]) }, ...files]);
   } finally {
     db.close();
   }

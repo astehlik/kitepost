@@ -7,14 +7,19 @@ import { isVcard, parseVcard } from './vcard';
 
 const FILES = 'file/';
 
-/** A message as received, imported or stored before attachments had their own records. */
-export type NewMessage = Omit<Message, 'attachments'> & { attachments: (Attachment | NewAttachment)[] };
+/** An attachment of a backup, read from it only when it is stored. */
+export type BackupAttachment = { filename: string; mime: string; width?: number; height?: number; read(): Promise<Uint8Array> };
 
-export const isNew = (a: Attachment | NewAttachment): a is NewAttachment => 'data_b64' in a;
+type Unstored = NewAttachment | BackupAttachment;
+
+/** A message as received, imported or stored before attachments had their own records. */
+export type NewMessage = Omit<Message, 'attachments'> & { attachments: (Attachment | Unstored)[] };
+
+export const isNew = (a: Attachment | Unstored): a is Unstored => !('file' in a);
 
 /** Stores the bytes of `a` in their own record and returns what the message keeps of it. */
-export async function storeAttachment(store: Store, a: NewAttachment, measure = true): Promise<Attachment> {
-  const data = fromBase64(a.data_b64);
+export async function storeAttachment(store: Store, a: Unstored, measure = true): Promise<Attachment> {
+  const data = 'read' in a ? await a.read() : fromBase64(a.data_b64);
   const file = crypto.randomUUID();
   await store.putBytes(FILES + file, data);
   const size = a.width && a.height ? { width: a.width, height: a.height } : measure ? await mediaSize(data, a.mime) : undefined;

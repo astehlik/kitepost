@@ -1,8 +1,8 @@
 import { t } from '../i18n';
 import type { Database, SqlValue } from 'sql.js';
-import type { NewMessage } from './files';
+import type { BackupAttachment, NewMessage } from './files';
 import { avatarDataUrl } from './avatar';
-import { SELF_CHAT, type AuthToken, type Chat, type Contact, type MessageState, type NewAttachment, type Relay } from './types';
+import { SELF_CHAT, type AuthToken, type Chat, type Contact, type MessageState, type Relay } from './types';
 import { toBase64 } from './base64';
 
 // Reads an unencrypted Delta Chat backup (`delta-chat-backup-*.tar`, see core src/imex.rs).
@@ -325,13 +325,13 @@ export async function readBackup(
         if (!from) continue;
         const p = params(r.param);
         const info = fromId === CONTACT_INFO || (p.has('S') && p.get('S') !== '0');
-        const attachments: NewAttachment[] = [];
+        const attachments: BackupAttachment[] = [];
         const file = p.get('f');
         const blob = file ? blobs.get(file.split('/').pop()!) : undefined;
         if (blob && blob.size <= MAX_BLOB) {
           attachments.push({
             filename: p.get('v') || file!.split('/').pop()!, mime: p.get('m') || 'application/octet-stream',
-            data_b64: toBase64(await readAt(blob.offset, blob.size)), size: blob.size,
+            read: () => readAt(blob.offset, blob.size),
             width: Number(p.get('w')) || undefined, height: Number(p.get('h')) || undefined,
           });
         }
