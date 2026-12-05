@@ -48,6 +48,14 @@ export function createMain(client: DcClient, initialChat?: string, initialSettin
       if (chat.type === 'single' && chat.contact) return main.showContact(chat.contact, chat.id);
       show({ group: chat.id });
     },
+    /** What the back button of the open chat or view does: a group's profile returns to its chat. */
+    closeCurrent() {
+      const view = nav.view;
+      if (typeof view === 'object' && 'group' in view) return main.open(view.group);
+      if (typeof view === 'object') return main.back(view.from);
+      if (view) return show(undefined);
+      main.closeChat();
+    },
     /** Leaves a contact's profile to where it was opened from, if that still exists. */
     back(from: string | GroupView | undefined) {
       if (from === 'newChat') show('newChat');

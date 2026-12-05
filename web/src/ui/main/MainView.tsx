@@ -6,6 +6,7 @@ import { showPage } from '../page';
 import { handoffBase, setCanHandoff } from '../lib/config';
 import { checkForUpdate } from '../update';
 import { ChatPane } from './chat/ChatPane';
+import { syncHistory } from './history';
 import { notify, type Incoming } from './notify';
 import { Sidebar } from './sidebar/Sidebar';
 import { createMain, provideMain, type Main } from './state';
@@ -66,6 +67,7 @@ const MainView = defineComponent({
     const main = createMain(client, props.initialChat, props.initialSettings);
     provideMain(main);
     onBeforeUnmount(listen(main));
+    onBeforeUnmount(syncHistory(main));
     const { nav } = main;
 
     // Leaves a blocked chat, or a profile whose chat or contact is gone.
@@ -88,18 +90,18 @@ const MainView = defineComponent({
     function pane() {
       const { view } = nav;
       if (view === 'newChat') {
-        return <NewChatView key="newChat" open={main.open} profile={(fp: string) => main.showContact(fp, 'newChat')} close={main.closeView} />;
+        return <NewChatView key="newChat" open={main.open} profile={(fp: string) => main.showContact(fp, 'newChat')} close={main.closeCurrent} />;
       }
       if (view === 'settings') {
-        return <SettingsView key="settings" rebuild={() => startMain(client, undefined, true)} close={main.closeView} />;
+        return <SettingsView key="settings" rebuild={() => startMain(client, undefined, true)} close={main.closeCurrent} />;
       }
       if (typeof view === 'object' && 'group' in view) {
         const chatId = view.group;
         return <GroupView key={`group:${chatId}`} chatId={chatId} profile={(fp: string) => main.showContact(fp, view)}
-          close={() => main.open(chatId)} deleted={main.closeView} />;
+          close={main.closeCurrent} deleted={main.closeView} />;
       }
       if (typeof view === 'object') {
-        return <ContactView key={`contact:${view.contact}:${JSON.stringify(view.from)}`} fp={view.contact} open={main.open} close={() => main.back(view.from)} />;
+        return <ContactView key={`contact:${view.contact}:${JSON.stringify(view.from)}`} fp={view.contact} open={main.open} close={main.closeCurrent} />;
       }
       const chat = nav.chat ? client.chats.get(nav.chat) : undefined;
       return chat ? <ChatPane key={chat.id} chatId={chat.id} /> : <Placeholder />;

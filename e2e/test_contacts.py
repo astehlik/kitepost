@@ -234,3 +234,23 @@ def test_share_with_a_contact_without_chat(web, dora):
     is_card = lambda e: dora.acc.get_message_by_id(e.msg_id).get_snapshot().view_type == ViewType.VCARD
     snap = dora.acc.get_message_by_id(wait_event(dora.acc, EventType.INCOMING_MSG, is_card).msg_id).get_snapshot()
     assert snap.chat_id == dora.chat.id, snap
+
+
+def test_browser_back_closes_the_profile_and_the_chat(web, dora):
+    page = web.page
+    page.set_viewport_size({"width": 390, "height": 844})
+    chatlist = page.locator(".chatlist")
+    expect(chatlist).to_be_hidden()
+
+    page.locator(".chathead .who").click()
+    page.locator(".settings.contact").get_by_role("textbox", name="Name").fill("Dora B.")
+    page.go_back()
+    expect(page.locator(".chathead strong")).to_have_text("Dora B.")
+    page.go_back()
+    expect(chatlist).to_be_visible()
+    expect(page.locator(".chathead")).to_have_count(0)
+
+    open_chat(page, "Dora B.")
+    page.locator(".chathead .back").click()
+    expect(chatlist).to_be_visible()
+    page.wait_for_function("history.state === null")
