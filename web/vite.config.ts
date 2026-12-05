@@ -3,7 +3,7 @@ import { defineConfig } from 'vite';
 
 const jsxRuntime = fileURLToPath(new URL('./src/jsx/jsx-runtime.ts', import.meta.url));
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base: './',
   // Vue's runtime-only build: templates are JSX compiled ahead of time, so the CSP needs no 'unsafe-eval'.
   define: {
@@ -27,5 +27,7 @@ export default defineConfig({
   build: {
     target: 'es2022',
     assetsInlineLimit: 0,
+    // bench.html fills a profile for e2e/test_bench.py; normal builds leave it out.
+    rollupOptions: mode === 'bench' ? { input: { index: 'index.html', bench: 'bench.html' } } : undefined,
   },
-});
+}));

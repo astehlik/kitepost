@@ -204,6 +204,7 @@ work/venv/bin/pytest e2e -k reactions       # a single test, once the app is bui
 work/venv/bin/pytest e2e --browser firefox  # in Firefox (playwright install firefox)
 work/venv/bin/pytest e2e -n 4               # in parallel, without the exclusive tests
 work/venv/bin/pytest e2e -m exclusive       # tests that change the whole relay, alone
+work/venv/bin/pytest e2e -m bench -s        # timings with large generated profiles, see below
 ```
 
 Each pytest-xdist worker starts its own bridge on port 8099 plus its number. Tests marked
@@ -211,6 +212,11 @@ Each pytest-xdist worker starts its own bridge on port 8099 plus its number. Tes
 run in a second, sequential pass; `e2e/run-local.sh` and CI do both. More workers than CPU cores or
 memory allow make chatmail refuse registrations (`min_available_memory`); `E2E_WORKERS` sets the
 number for `e2e/run-local.sh`.
+
+`e2e/test_bench.py` times unlocking and opening chats in profiles with 5,000 to 50,000 generated
+messages (`BENCH_SIZES=messages:images,...`), in Chromium also with the CPU slowed down four times. It
+needs the bench build, which adds `bench.html` to fill the profile: `(cd web && pnpm exec vite build
+--mode bench)`; rebuild normally before the other tests. Results are appended to `work/bench.jsonl`.
 
 Each test aborts after 90 seconds. Failed tests leave a Playwright trace (`playwright show-trace`)
 and a screenshot in `work/test-results`; CI uploads them as the `e2e-results` artifact.

@@ -34,6 +34,11 @@ def pytest_collection_modifyitems(config, items):
         for item in items:
             if "local_relay" in item.keywords:
                 item.add_marker(skip)
+    if "bench" not in (config.getoption("markexpr") or ""):
+        bench = [item for item in items if "bench" in item.keywords]
+        if bench:
+            config.hook.pytest_deselected(items=bench)
+            items[:] = [item for item in items if "bench" not in item.keywords]
     if parallel(config):
         exclusive = [item for item in items if "exclusive" in item.keywords]
         if exclusive:

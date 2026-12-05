@@ -1,0 +1,76 @@
+"""Unlock and chat opening times with a large generated profile.
+
+Needs the bench build: (cd web && pnpm exec vite build --mode bench), and `-m bench`.
+"""
+
+import json
+import os
+import time
+from pathlib import Path
+
+import pytest
+
+from helpers import PASSPHRASE
+
+# Messages and images per profile; a quarter of the messages is in the chat that is opened.
+SIZES = [tuple(map(int, s.split(":"))) for s in os.environ.get("BENCH_SIZES", "5000:100,20000:300,50000:600").split(",")]
+CHATS = 50
+RESULTS = Path(__file__).parent.parent / "work/bench.jsonl"
+
+pytestmark = [pytest.mark.bench, pytest.mark.timeout(3600)]
+
+
+def timed(page, act, condition):
+    start = time.perf_counter()
+    act()
+    page.wait_for_function(f"() => {condition}", polling="raf", timeout=600_000)
+    return round(time.perf_counter() - start, 2)
+
+
+def heap_mb(cdp):
+    if not cdp:
+        return None
+    cdp.send("HeapProfiler.collectGarbage")
+    return round(cdp.send("Runtime.getHeapUsage")["usedSize"] / 2**20)
+
+
+def unlock(page):
+    page.reload()
+    page.locator('input[type="password"]').fill(PASSPHRASE)
+    last = f"Bench contact {CHATS}"
+    return timed(page, lambda: page.get_by_role("button", name="Unlock").click(timeout=600_000),
+                 f"[...document.querySelectorAll('.chatlist li')].some(li => li.textContent.includes({json.dumps(last)}))")
+
+
+def open_chat(page, name, count):
+    rows = page.locator(".chatlist li", has_text=name).first
+    return timed(page, lambda: rows.click(timeout=600_000),
+                 f"document.querySelectorAll('.messages .msg').length >= {count} && document.querySelector('.chathead')?.textContent.includes({json.dumps(name)})")
+
+
+@pytest.mark.parametrize("messages,images", SIZES, ids=[f"{m}msgs" for m, _ in SIZES])
+def test_bench(web, browser_name, messages, images):
+    page = web.page
+    page.goto(page.url.split("#")[0].rstrip("/") + "/bench.html")
+    page.wait_for_function("() => typeof fillProfile === 'function'")
+    filled = page.evaluate("o => fillProfile(o)", {"passphrase": PASSPHRASE, "chats": CHATS, "messages": messages, "longest": 0.25, "images": images})
+    page.goto(page.url.replace("bench.html", ""))
+    cdp = page.context.new_cdp_session(page) if browser_name == "chromium" else None
+
+    result = {"browser": browser_name, "messages": messages, "images": filled["images"], "longest": filled["longest"], "fill_s": filled["seconds"]}
+    for throttle in ([1, 4] if cdp else [1]):
+        if cdp:
+            cdp.send("Emulation.setCPUThrottlingRate", {"rate": throttle})
+        key = f"x{throttle}"
+        result[f"unlock_s_{key}"] = unlock(page)
+        result[f"heap_mb_{key}"] = heap_mb(cdp)
+        # Rows with only a timer or a reaction are not counted, so wait for most of them.
+        result[f"open_longest_s_{key}"] = open_chat(page, filled["firstChat"], int(filled["longest"] * 0.9))
+        result[f"heap_open_mb_{key}"] = heap_mb(cdp)
+        result[f"open_other_s_{key}"] = open_chat(page, f"Bench contact {CHATS}", 1)
+        result[f"reopen_longest_s_{key}"] = open_chat(page, filled["firstChat"], int(filled["longest"] * 0.9))
+    if cdp:
+        cdp.send("Emulation.setCPUThrottlingRate", {"rate": 1})
+    print(json.dumps(result))
+    with RESULTS.open("a") as f:
+        f.write(json.dumps(result) + "\n")
