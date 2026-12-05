@@ -64,7 +64,9 @@ body {
 }
 body { display: flex; flex-direction: column; }
 #app { flex: 1; min-height: 0; }
-.loading { padding: 2rem; color: var(--muted); }
+/* Language-neutral, because index.html is shown before the app knows the language. */
+.boot { display: grid; place-items: center; min-height: 100%; }
+.boot img { animation: pulse 1s ease-in-out infinite alternate; }
 
 button {
   font: inherit;
@@ -102,7 +104,11 @@ button[aria-busy="true"]::after { content: ''; display: inline-block; width: .85
 :is(.nav-actions button, .msg .actions button, .selbar button, .icon-button)[aria-busy="true"] { animation: pulse 1s ease-in-out infinite alternate; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes pulse { to { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { button[aria-busy="true"], button[aria-busy="true"]::after { animation-duration: 3s; } }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  button[aria-busy="true"], button[aria-busy="true"]::after, .boot img { animation-duration: 3s; }
+  .attachment .media.loading { animation: none; }
+}
 
 .onboarding { display: grid; place-items: center; min-height: 100%; padding: 1rem; }
 .card { background: var(--panel); border-radius: 14px; padding: 1.5rem; width: min(440px, 100%); box-shadow: 0 2px 12px rgba(0,0,0,.08); }
@@ -214,7 +220,7 @@ button[aria-busy="true"]::after { content: ''; display: inline-block; width: .85
 .attachment .play { position: absolute; inset: 0; display: grid; place-items: center; }
 .attachment .play svg { width: 48px; height: 48px; padding: 12px 10px 12px 14px; box-sizing: border-box; border-radius: 50%; background: rgba(0,0,0,.55); fill: #fff; }
 .attachment .media { display: block; padding: 0; border: 0; background: none; border-radius: 8px; cursor: zoom-in; max-width: 100%; }
-.attachment .media.loading { width: 200px; height: 150px; background: var(--border); }
+.attachment .media.loading { width: 200px; height: 150px; background: linear-gradient(90deg, var(--border) 35%, var(--panel) 50%, var(--border) 65%) 0 0 / 300% 100%; animation: shimmer 1.5s linear infinite; }
 /* The stored size reserves the space before the file is loaded, scaled down like the image itself. */
 .attachment .media.sized { width: min(100%, calc(var(--w) * 1px), calc(320px * var(--w) / var(--h))); height: auto; aspect-ratio: var(--w) / var(--h); }
 .attachment .media.sized > :is(img, video) { width: 100%; height: 100%; min-width: 0; min-height: 0; max-height: none; object-fit: contain; }
