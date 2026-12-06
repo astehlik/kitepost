@@ -183,6 +183,13 @@ async function createSetupLink(account, req) {
 }
 
 /** The page after redeeming an invite; it can be opened again until a device has logged in. */
+/** Outline icons of the result page's choices, drawn like the web client's. */
+const ICONS = {
+  browser: 'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 9h18M6 6.5h.01M9 6.5h.01',
+  phone: 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',
+  bookmark: 'M7 3h10a1 1 0 0 1 1 1v17l-6-4-6 4V4a1 1 0 0 1 1-1z',
+};
+
 async function setupPage(lang, link, req) {
   const T = translator(lang);
   if (!link.sealed) {
@@ -190,47 +197,50 @@ async function setupPage(lang, link, req) {
 <p>${T('setupUsedText', { addr: esc(link.addr) })}</p>`, { root: '../' });
   }
   const mobile = isMobile(req);
-  const web = `<section class="way"><h2>${T('readyWebHeading')}</h2>
-  <p>${T('readyWebText')}</p>
-  <p><a class="button${mobile ? '' : ' primary'}" data-web>${T('readyWebButton')}</a></p></section>`;
-  const phone = mobile
-    ? `<section class="way"><h2>${T('readyThisPhoneHeading')}</h2>
-  <ol class="steps">
-    <li><h3>${T('installTitle')}</h3>
-      <p>${T('readyThisInstallText')}</p>
-      <p><a class="button" href="${DOWNLOAD_URL}" rel="noopener noreferrer">${T('installTitle')}</a></p></li>
-    <li><h3>${T('readyThisAppHeading')}</h3>
-      <p>${T('readyThisAppText')}</p>
-      <p><a class="button primary" data-app>${T('readyAppButton')}</a></p>
-      <p class="warn">${T('readyAppOnce')}</p></li>
-  </ol>
-  <p class="small">${T('readyPhoneOnlyLater')}</p></section>`
-    : `<section class="way"><h2>${T('readyPhoneOnlyHeading')}</h2>
-  <ol class="steps">
-    <li><h3>${T('readyInstallHeading')}</h3>
-      <p>${T('readyInstallText')}</p>
-      <img class="qr" src="${await qrCode(DOWNLOAD_URL)}" alt="${T('readyInstallQrAlt')}" width="320" height="320">
-      <p><a class="button" href="${DOWNLOAD_URL}" rel="noopener noreferrer">${T('readyInstallButton')}</a></p></li>
-    <li><h3>${T('readyAppHeading')}</h3>
-      <p>${T('readyAppText')}</p>
-      <img class="qr" data-login-qr alt="${T('readyQrAlt')}" width="320" height="320">
-      <p><a class="button" data-app>${T('readyAppButton')}</a></p>
-      <p class="warn">${T('readyAppOnce')}</p></li>
-  </ol>
-  <p class="small">${T('readyPhoneOnlyLater')}</p></section>`;
+  const step = (name, title, body, forward = '') => `<section class="step${name === 'save' ? ' save' : ''}" data-step="${name}" hidden>
+    <h2 tabindex="-1">${title}</h2>
+    ${body}
+    <div class="step-actions"><button type="button" data-back>${T('back')}</button><span class="step-forward">${forward}</span></div>
+  </section>`;
+  const numbered = (n, title) => T('stepOf', { n, total: 2, title });
+  const option = (to, icon, title, text) => `<button type="button" class="way-option" data-go="${to}">
+      <svg class="way-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg>
+      <span><strong>${title}</strong><small>${text}</small></span>
+      <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>`;
+  const options = [
+    option('web', ICONS.browser, T('readyWebHeading'), T('readyWebCard')),
+    option('install', ICONS.phone, T(mobile ? 'readyThisPhoneHeading' : 'readyPhoneOnlyHeading'), T('readyPhoneCard')),
+  ];
+  if (mobile) options.reverse();
+  const choose = `<section class="step" data-step="choose">
+    <h2 tabindex="-1">${T('readyChoose')}</h2>
+    <div class="ways">${options.join('')}${option('save', ICONS.bookmark, T('saveHeading'), T('saveCard'))}</div>
+  </section>`;
+  const install = mobile
+    ? step('install', numbered(1, T('installTitle')), `<p>${T('readyThisInstallText')}</p>
+    <p><a class="button" href="${DOWNLOAD_URL}" rel="noopener noreferrer">${T('installTitle')}</a></p>
+    <p class="small">${T('readyInstalledHint')}</p>`, `<button type="button" class="primary" data-go="app">${T('installed')}</button>`)
+    : step('install', numbered(1, T('readyInstallHeading')), `<p>${T('readyInstallText')}</p>
+    <img class="qr" src="${await qrCode(DOWNLOAD_URL)}" alt="${T('readyInstallQrAlt')}" width="320" height="320">
+    <p><a class="button" href="${DOWNLOAD_URL}" rel="noopener noreferrer">${T('readyInstallButton')}</a></p>
+    <p class="small">${T('readyInstalledHint')}</p>`, `<button type="button" class="primary" data-go="app">${T('installed')}</button>`);
+  const app = step('app', numbered(2, T(mobile ? 'readyThisAppHeading' : 'readyAppHeading')), `<p>${T(mobile ? 'readyThisAppText' : 'readyAppText')}</p>
+    ${mobile ? '' : `<img class="qr" data-login-qr alt="${T('readyQrAlt')}" width="320" height="320">`}
+    <p class="warn">${T('readyAppOnce')}</p>
+    <p class="small">${T('readyPhoneOnlyLater')}</p>`, `<a class="button${mobile ? ' primary' : ''}" data-app>${T('readyAppButton')}</a>`);
+  const web = step('web', T('readyWebHeading'), `<p>${T('readyWebText')}</p>`, `<a class="button primary" data-web>${T('readyWebButton')}</a>`);
+  const save = step('save', T('saveHeading'), `<p>${T('saveText')}</p>
+    <img class="qr" data-link-qr alt="${T('saveQrAlt')}" width="320" height="320">
+    <p><input type="text" readonly aria-label="${T('saveLinkLabel')}"></p>
+    <p class="buttons"><button type="button" data-copy data-copied="${T('saveCopied')}">${T('saveCopy')}</button>
+      <button type="button" data-print>${T('savePrint')}</button></p>`);
   return page(lang, T('readyTitle'), `<h1>${T('readyTitle')}</h1>
 <p>${T('readyAddress', { addr: esc(link.addr) })}</p>
 <div id="setup" data-sealed="${esc(link.sealed)}" data-app-url="${esc(appUrlFrom('../'))}" data-failed="${esc(T('setupFailed'))}">
   <p class="status">${T('setupLoading')}</p>
   <div class="ready" hidden>
     <p class="warn">${T('readyWarn')}</p>
-    ${mobile ? phone + web : web + phone}
-    <section class="way save"><h2>${T('saveHeading')}</h2>
-      <p>${T('saveText')}</p>
-      <img class="qr" data-link-qr alt="${T('saveQrAlt')}" width="320" height="320">
-      <p><input type="text" readonly aria-label="${T('saveLinkLabel')}"></p>
-      <p class="buttons"><button type="button" data-copy data-copied="${T('saveCopied')}">${T('saveCopy')}</button>
-        <button type="button" data-print>${T('savePrint')}</button></p></section>
+    ${choose}${web}${install}${app}${save}
   </div>
 </div>`, { script: 'setup.js', root: '../' });
 }

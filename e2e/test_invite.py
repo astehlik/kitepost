@@ -53,6 +53,11 @@ def redeem(page, link):
     return addr, page.locator('a[href^="dclogin:"]').get_attribute("href")
 
 
+def web_link(page):
+    """The link of "Continue in the browser", which sits in a step of the result page."""
+    return page.locator("a[data-web]").get_attribute("href")
+
+
 @pytest.mark.exclusive
 def test_open_registration_is_closed(page, registration_closed):
     set_passphrase(page)
@@ -125,30 +130,47 @@ def test_invite_works_once(admin, context):
     expect(admin.locator("tbody tr", has_text=addr)).to_contain_text("used")
 
 
-def test_result_page_offers_the_phone_only_path(admin, context):
+def test_result_page_leads_through_the_ways(admin, context):
     friend = context.new_page()
-    redeem(friend, create_invite(admin))
-    expect(friend.get_by_role("heading", name="Use Kitepost in the browser")).to_be_visible()
-    expect(friend.get_by_role("heading", name="Only use Delta Chat on the phone")).to_be_visible()
-    expect(friend.locator("details")).to_have_count(0)
-    expect(friend.locator(".way", has_text="Only use Delta Chat on the phone")).to_contain_text("I already use Delta Chat")
-    expect(friend.locator("ol.steps > li").last.locator(".warn")).to_contain_text("For one device only")
-    expect(friend.locator("ol.steps > li h3")).to_have_text(["Install Delta Chat on your phone", "Log in on your phone"])
-    expect(friend.locator(".way", has_text="Only use Delta Chat on the phone").locator("img.qr")).to_have_count(2)
+    _, dclogin = redeem(friend, create_invite(admin))
+    expect(friend.get_by_role("heading", name="How do you want to chat?")).to_be_visible()
+    expect(friend.locator(".way-option strong")).to_have_text(
+        ["Use Kitepost in the browser", "Only use Delta Chat on the phone", "Save for later"])
 
+    friend.get_by_role("button", name="Only use Delta Chat on the phone").click()
+    expect(friend.get_by_role("heading", name="Step 1 of 2: Install Delta Chat on your phone")).to_be_visible()
     expect(friend.get_by_role("link", name="Download page")).to_have_attribute("href", "https://get.delta.chat")
+    friend.get_by_role("button", name="Installed").click()
+    step = friend.locator('[data-step="app"]')
+    expect(step.get_by_role("heading")).to_have_text("Step 2 of 2: Log in on your phone")
+    expect(step.locator("img.qr")).to_be_visible()
+    expect(step.get_by_role("link", name="Open in Delta Chat")).to_have_attribute("href", dclogin)
+    expect(step.locator(".warn")).to_contain_text("For one device only")
+    expect(step).to_contain_text("I already use Delta Chat")
+
+    friend.reload()
+    expect(step.get_by_role("heading")).to_be_visible()
+    friend.get_by_role("button", name="Back").click()
+    expect(friend.get_by_role("heading", name="Step 1 of 2: Install Delta Chat on your phone")).to_be_visible()
+    friend.go_back()
+    friend.get_by_role("button", name="Use Kitepost in the browser").click()
+    expect(friend.get_by_role("link", name="Continue in the browser")).to_be_visible()
+    friend.get_by_role("button", name="Back").click()
+    friend.get_by_role("button", name="Save for later").click()
+    expect(friend.locator(".save input")).to_have_value(friend.url)
+    expect(friend.get_by_role("button", name="Print")).to_be_visible()
 
 
 def test_web_client_logs_in_from_invite(admin, context):
     friend = context.new_page()
     addr, _ = redeem(friend, create_invite(admin))
-    web_link = friend.get_by_role("link", name="Continue in the browser").get_attribute("href")
-    assert web_link.startswith(INVITE_APP_URL + "#login=dclogin"), web_link
-    web_link = URL + web_link.removeprefix(INVITE_APP_URL)
+    href = web_link(friend)
+    assert href.startswith(INVITE_APP_URL + "#login=dclogin"), href
+    href = URL + href.removeprefix(INVITE_APP_URL)
 
     web = context.new_page()
     web.route("**/config.json", lambda route: route.fulfill(json={"handoffUrl": INVITE}))
-    set_passphrase(web, web_link)
+    set_passphrase(web, href)
     expect(web.locator(".field", has_text="E-mail address").locator("input")).to_have_value(addr)
     expect(web.locator(".field", has_text="Chatmail relay")).to_be_hidden()
     expect(web.get_by_role("button", name="Back", exact=True)).to_have_count(0)
@@ -224,9 +246,9 @@ def test_deleted_account_is_gone_from_the_relay(admin, context):
 def test_second_key_on_the_same_address_is_reported(admin, context, rpc):
     friend = context.new_page()
     addr, dclogin = redeem(friend, create_invite(admin))
-    web_link = friend.get_by_role("link", name="Continue in the browser").get_attribute("href")
+    href = web_link(friend)
     web = context.new_page()
-    set_passphrase(web, URL + web_link.removeprefix(INVITE_APP_URL))
+    set_passphrase(web, URL + href.removeprefix(INVITE_APP_URL))
     web.get_by_role("button", name="Log in").click()
     skip_phone(web)
     expect(web.locator(".status.ok")).to_be_visible()
@@ -251,16 +273,16 @@ def test_second_key_on_the_same_address_is_reported(admin, context, rpc):
 def test_setup_link_works_until_the_first_login(admin, context, rpc):
     friend = context.new_page()
     addr, dclogin = redeem(friend, create_invite(admin))
-    web_link = friend.get_by_role("link", name="Continue in the browser").get_attribute("href")
+    web = web_link(friend)
     link = friend.url
     expect(friend.locator(".save input")).to_have_value(link)
     friend.reload()
-    expect(friend.get_by_role("link", name="Open in Delta Chat")).to_have_attribute("href", dclogin)
+    expect(friend.locator("a[data-app]")).to_have_attribute("href", dclogin)
 
     later = context.new_page()
     later.goto(link)
-    expect(later.get_by_role("link", name="Open in Delta Chat")).to_have_attribute("href", dclogin)
-    expect(later.get_by_role("link", name="Continue in the browser")).to_have_attribute("href", web_link)
+    expect(later.locator("a[data-app]")).to_have_attribute("href", dclogin)
+    expect(later.locator("a[data-web]")).to_have_attribute("href", web)
 
     password = dclogin.split("?p=", 1)[1].split("&", 1)[0]
     acc = DeltaChat(rpc).add_account()
@@ -270,7 +292,7 @@ def test_setup_link_works_until_the_first_login(admin, context, rpc):
         again = context.new_page()
         again.goto(link)
         expect(again.locator("h1")).to_have_text("This address is already set up")
-        expect(again.get_by_role("link", name="Open in Delta Chat")).to_have_count(0)
+        expect(again.locator("a[data-app]")).to_have_count(0)
         expect(again.locator("main")).to_contain_text("Set up phone")
     finally:
         acc.stop_io()
@@ -287,12 +309,14 @@ def test_phone_installs_first_and_opens_delta_chat(admin, browser):
         page.goto(link)
         expect(page.get_by_role("link", name="Install Delta Chat")).to_have_attribute("href", "https://get.delta.chat")
         addr, dclogin = redeem(page, link)
-        ways = page.locator(".ready > .way")
-        expect(ways.first.locator("h2")).to_have_text("Use Delta Chat on this phone")
-        expect(ways.first.get_by_role("link", name="Open in Delta Chat")).to_have_attribute("href", dclogin)
-        expect(ways.first.locator("img.qr")).to_have_count(0)
-        expect(ways.first.get_by_role("link", name="Install Delta Chat")).to_have_attribute("href", "https://get.delta.chat")
-        expect(ways.nth(1).locator("h2")).to_have_text("Use Kitepost in the browser")
+        expect(page.locator(".way-option strong")).to_have_text(
+            ["Use Delta Chat on this phone", "Use Kitepost in the browser", "Save for later"])
+        page.get_by_role("button", name="Use Delta Chat on this phone").click()
+        expect(page.get_by_role("heading", name="Step 1 of 2: Install Delta Chat")).to_be_visible()
+        expect(page.get_by_role("link", name="Install Delta Chat")).to_have_attribute("href", "https://get.delta.chat")
+        page.get_by_role("button", name="Installed").click()
+        expect(page.get_by_role("link", name="Open in Delta Chat")).to_have_attribute("href", dclogin)
+        expect(page.locator('[data-step="app"] img.qr')).to_have_count(0)
     finally:
         phone.close()
 

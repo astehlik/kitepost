@@ -21,6 +21,26 @@ try {
   box.querySelector('.status').textContent = box.dataset.failed;
 }
 
+// Each step is a history entry with the page's own URL, so the back button and a reload keep the
+// fragment with the key and return to the same step, e.g. after installing the app.
+function show(name, focus) {
+  for (const step of box.querySelectorAll('[data-step]')) {
+    step.hidden = step.dataset.step !== name;
+    if (!step.hidden && focus) step.querySelector('h2').focus();
+  }
+}
+box.addEventListener('click', ev => {
+  const go = ev.target.closest('[data-go]');
+  if (go) {
+    history.pushState({ step: go.dataset.go }, '');
+    show(go.dataset.go, true);
+  } else if (ev.target.closest('[data-back]')) {
+    history.back();
+  }
+});
+addEventListener('popstate', () => show(history.state?.step ?? 'choose', true));
+show(history.state?.step ?? 'choose', false);
+
 const save = box.querySelector('.save');
 const copy = save.querySelector('[data-copy]');
 copy.addEventListener('click', async () => {

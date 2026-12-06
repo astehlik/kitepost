@@ -31,13 +31,25 @@ button[aria-busy="true"]::after { content: ''; display: inline-block; width: .85
 .steps { padding-left: 1.2rem; }
 .steps li { margin-bottom: 1.8rem; }
 .buttons { display: flex; flex-wrap: wrap; gap: .6rem; }
-.way { margin-top: 1.2rem; padding: 1rem 1.2rem; border: 1px solid var(--line); border-radius: 12px; }
-.way > h2 { margin-bottom: .6rem; }
+.step { margin-top: 1.4rem; }
+.step > h2 { margin-bottom: .6rem; }
+.step > h2:focus { outline: none; }
+.ways { display: grid; gap: .6rem; }
+.way-option { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .9rem; width: 100%; text-align: start; padding: .85rem 1rem; border: 1px solid var(--line); border-radius: 12px; background: none; color: inherit; font-weight: normal; }
+.way-option:hover, .way-option:focus-visible { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.way-option span { display: grid; gap: .15rem; }
+.way-option small { color: var(--muted); font-size: .88rem; line-height: 1.4; }
+.way-option svg { fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.way-icon { width: 42px; height: 42px; padding: 11px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 18%, transparent); stroke: var(--accent); }
+.way-option .chevron { width: 18px; height: 18px; stroke: var(--muted); transition: transform .15s; }
+.way-option:hover .chevron, .way-option:focus-visible .chevron { stroke: var(--accent); transform: translateX(2px); }
+.step-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: 1.4rem; }
+.step-forward { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; margin-left: auto; }
+.step-forward:empty { display: none; }
 .save input { font-family: ui-monospace, monospace; font-size: .85rem; }
 @media print {
   body { padding: 0; }
-  main > :not(h1, #setup), #setup > .status, .ready > :not(.save), .save .buttons { display: none; }
-  .save { border: none; }
+  main > :not(h1, #setup), #setup > .status, .ready > :not(.save), .save :is(.buttons, .step-actions) { display: none; }
 }
 h3 { font-size: 1rem; margin: 0 0 .3rem; }
 .qr { display: block; width: min(260px, 100%); height: auto; background: #fff; border-radius: 8px; }
