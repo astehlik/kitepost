@@ -316,6 +316,18 @@ def test_phone_installs_first_and_opens_delta_chat(admin, browser):
         page.get_by_role("button", name="Installed").click()
         expect(page.get_by_role("link", name="Open in Delta Chat")).to_have_attribute("href", dclogin)
         expect(page.locator('[data-step="app"] img.qr')).to_have_count(0)
+
+        page.add_init_script("navigator.share = async data => { window.shared = data; }")
+        page.reload()
+        page.get_by_role("button", name="Back").click()
+        page.get_by_role("button", name="Back").click()
+        page.get_by_role("button", name="Save for later").click()
+        save = page.locator('[data-step="save"]')
+        expect(save.locator("img.qr")).to_have_count(0)
+        expect(save.get_by_role("button", name="Print")).to_have_count(0)
+        expect(save.get_by_role("button", name="Copy")).to_be_visible()
+        save.get_by_role("button", name="Share").click()
+        assert page.evaluate("() => window.shared.url") == page.url
     finally:
         phone.close()
 

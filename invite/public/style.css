@@ -14,6 +14,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 "Color Emoji", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: grid; place-items: start center; min-height: 100vh; padding: 2rem 1rem; }
 .card { background: var(--card); border-radius: 14px; padding: 1.5rem; width: min(560px, 100%); box-shadow: 0 2px 12px rgba(0,0,0,.08); }
 .card.wide { width: min(880px, 100%); }

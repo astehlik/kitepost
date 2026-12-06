@@ -230,7 +230,13 @@ async function setupPage(lang, link, req) {
     <p class="warn">${T('readyAppOnce')}</p>
     <p class="small">${T('readyPhoneOnlyLater')}</p>`, `<a class="button${mobile ? ' primary' : ''}" data-app>${T('readyAppButton')}</a>`);
   const web = step('web', T('readyWebHeading'), `<p>${T('readyWebText')}</p>`, `<a class="button primary" data-web>${T('readyWebButton')}</a>`);
-  const save = step('save', T('saveHeading'), `<p>${T('saveText')}</p>
+  // A phone can neither scan its own screen nor print easily, so it shares or copies the link.
+  const save = step('save', T('saveHeading'), mobile
+    ? `<p>${T('saveText')} ${T('saveTextMobile')}</p>
+    <p><input type="text" readonly aria-label="${T('saveLinkLabel')}"></p>
+    <p class="buttons"><button type="button" class="primary" data-share hidden>${T('saveShare')}</button>
+      <button type="button" data-copy data-copied="${T('saveCopied')}">${T('saveCopy')}</button></p>`
+    : `<p>${T('saveText')}</p>
     <img class="qr" data-link-qr alt="${T('saveQrAlt')}" width="320" height="320">
     <p><input type="text" readonly aria-label="${T('saveLinkLabel')}"></p>
     <p class="buttons"><button type="button" data-copy data-copied="${T('saveCopied')}">${T('saveCopy')}</button>

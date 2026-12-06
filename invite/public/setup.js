@@ -51,4 +51,9 @@ copy.addEventListener('click', async () => {
     save.querySelector('input').select();
   }
 });
-save.querySelector('[data-print]').addEventListener('click', () => window.print());
+save.querySelector('[data-print]')?.addEventListener('click', () => window.print());
+const share = save.querySelector('[data-share]');
+if (share && navigator.share) {
+  share.hidden = false;
+  share.addEventListener('click', () => navigator.share({ title: document.title, url: location.href }).catch(() => {}));
+}
