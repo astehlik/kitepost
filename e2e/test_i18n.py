@@ -72,6 +72,6 @@ def test_invite_pages_in_german(german, context):
 def test_switching_the_language_keeps_what_was_typed(page):
     page.goto(URL)
     page.locator('input[type="password"]').nth(0).fill("typed text")
-    page.locator(".card-footer select").select_option("de")
+    page.locator(".card-lang").select_option("de")
     expect(page.locator(".card h1")).to_have_text("Willkommen bei Kitepost")
     expect(page.locator('input[type="password"]').nth(0)).to_have_value("typed text")

@@ -108,7 +108,6 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
         {oneKey}
         <div class="import">
           {statusBox}
-          <div class="row">{importButtonEl}</div>
           {fileInput}
         </div>
         <details class="fallback">
@@ -117,7 +116,7 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
           <div class="row">{scanButton}</div>
         </details>
         {advanced.render()}
-        {back ? <StepActions back={back} /> : null}
+        <StepActions back={back}>{importButtonEl}</StepActions>
       </div>;
     }
     return <div class={cls}>
@@ -126,10 +125,7 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
         <Field label={t('transfer.pasteLabel')}><input type="text" spellcheck="false" autocomplete="off" placeholder="https://…/#transfer=…" {...bind(code)}
           onKeydown={(ev: KeyboardEvent) => { if (ev.key === 'Enter') void take(); }} /></Field>
         {statusBox}
-        <div class="row">
-          <button type="button" class="primary" ref={takeButton} onClick={() => void take()}>{t('transfer.take')}</button>
-          {scanButton}
-        </div>
+        <div class="row">{scanButton}</div>
       </div>
       {oneKey}
       <details class="fallback">
@@ -139,7 +135,9 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
         {fileInput}
       </details>
       {advanced.render()}
-      {back ? <StepActions back={back} /> : null}
+      <StepActions back={back}>
+        <button type="button" class="primary" ref={takeButton} onClick={() => void take()}>{t('transfer.take')}</button>
+      </StepActions>
     </div>;
   };
 }

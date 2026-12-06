@@ -45,7 +45,7 @@ def test_existing_profile_ways_explain_the_backup(page):
     way = page.locator(".way")
     expect(way).to_contain_text("Settings → Chats and media → Export backup")
     expect(way).to_contain_text("different key")
-    expect(way.get_by_role("button", name="Import backup file")).to_be_visible()
+    expect(way.get_by_role("button", name="Import backup file")).to_be_focused()
     scan = way.locator("details", has_text="Transfer with a QR code")
     expect(scan.locator("button")).to_be_hidden()
     scan.locator("summary").click()

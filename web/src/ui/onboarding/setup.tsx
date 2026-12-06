@@ -75,7 +75,7 @@ function renderWay(store: Store, way: Way) {
   const content = way === 'new' || way === 'login' ? profileForm(store, way, back) : importView(store, way, back);
   screen({
     title: () => t(`way.${way}`), badge: WAY_ICONS[way],
-    focus: '.card > :is(form, .way) :is(input:not([type=hidden]):not([readonly]), button)',
+    focus: '.card > :is(form, .way) :is(input:not([type=hidden], [hidden], [readonly]), .step-forward button):not(details:not([open]) *)',
   }, content);
 }
 
