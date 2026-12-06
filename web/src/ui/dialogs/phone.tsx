@@ -28,7 +28,7 @@ const ConnectCode = defineComponent({
     return () => <div class="invite">
       <p>{t(props.here ? 'connect.textHere' : 'connect.text')}</p>
       {!link.value ? <p class="hint">{t('phone.preparing')}</p>
-        : props.here ? <p><a class="button" href={link.value}>{t('connect.open')}</a></p>
+        : props.here ? <p><a class="button primary" href={link.value}>{t('connect.open')}</a></p>
         : [<QrCode text={link.value} />, <input type="text" readonly value={link.value} aria-label={t('invite.link')} onFocus={selectAll} />]}
     </div>;
   },
@@ -161,9 +161,12 @@ export const PhoneWizard = defineComponent({
           }
           return codeShown.value ? to(t('phone.saved'), 'restore') : null;
         case 'replace': return <button type="button" class="danger" onClick={replace}>{t('phone.replaceButton')}</button>;
-        case 'restore': case 'done': case 'connect':
-          if (props.finish) return <button type="button" class="primary" onClick={props.finish}>{t('continue')}</button>;
-          return props.close ? <button type="button" class="primary" onClick={props.close}>{t('phone.finished')}</button> : null;
+        case 'restore': case 'done': case 'connect': {
+          // On a phone the connect step's main action is opening the invite in Delta Chat.
+          const cls = step() === 'connect' && here ? undefined : 'primary';
+          if (props.finish) return <button type="button" class={cls} onClick={props.finish}>{t('continue')}</button>;
+          return props.close ? <button type="button" class={cls} onClick={props.close}>{t('phone.finished')}</button> : null;
+        }
         default: return null;
       }
     }

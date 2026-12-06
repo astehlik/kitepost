@@ -189,4 +189,5 @@ def test_wizard_on_a_phone_links_instead_of_showing_codes(page):
     page.get_by_role("button", name="Yes, I already chat there").click()
     page.get_by_role("button", name="Only connect as contacts").click()
     expect(page.get_by_role("link", name="Open in Delta Chat")).to_have_attribute("href", re.compile(r"^https://i\.delta\.chat/#"))
+    expect(page.locator(".phone-wizard .primary")).to_have_text(["Open in Delta Chat"])
     expect(page.locator(".phone-wizard .qr")).to_have_count(0)
