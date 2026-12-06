@@ -68,7 +68,7 @@ def test_admin_needs_the_token(context):
 def test_admin_offers_a_message_with_both_steps(admin):
     link = create_invite(admin)
     message = admin.get_by_label("Message for the invited person")
-    expect(message).to_have_value(re.compile(r"1\. Install Delta Chat: " + re.escape(INVITE + "install?lang=en")))
+    expect(message).to_have_value(re.compile(r"1\. Install Delta Chat: https://get\.delta\.chat\n"))
     expect(message).to_have_value(re.compile(re.escape(f"tap “Create my address”, then “Open in Delta Chat”: {link}?lang=en")))
     admin.get_by_label("Language of the message").select_option("de")
     expect(message).to_have_value(re.compile(re.escape(f"tippe auf „Meine Adresse erstellen“ und dann auf „In Delta Chat öffnen“: {link}?lang=de")))
@@ -133,12 +133,7 @@ def test_result_page_offers_the_phone_only_path(admin, context):
     expect(friend.locator("ol.steps > li h3")).to_have_text(["Install Delta Chat on your phone", "Log in on your phone"])
     expect(friend.locator(".way", has_text="Only use Delta Chat on the phone").locator("img.qr")).to_have_count(2)
 
-    friend.get_by_role("link", name="Download page").click()
-    assert friend.url == INVITE + "install"
-    expect(friend.get_by_role("link", name="Google Play")).to_have_attribute(
-        "href", "https://play.google.com/store/apps/details?id=chat.delta")
-    expect(friend.get_by_role("link", name="F-Droid")).to_have_attribute(
-        "href", "https://f-droid.org/packages/com.b44t.messenger/")
+    expect(friend.get_by_role("link", name="Download page")).to_have_attribute("href", "https://get.delta.chat")
 
 
 def test_web_client_logs_in_from_invite(admin, context):
@@ -287,14 +282,13 @@ def test_phone_installs_first_and_opens_delta_chat(admin, browser):
         page = phone.new_page()
         link = create_invite(admin)
         page.goto(link)
-        page.get_by_role("link", name="Install Delta Chat").click()
-        assert page.url == INVITE + "install"
-        page.go_back()
+        expect(page.get_by_role("link", name="Install Delta Chat")).to_have_attribute("href", "https://get.delta.chat")
         addr, dclogin = redeem(page, link)
         ways = page.locator(".ready > .way")
         expect(ways.first.locator("h2")).to_have_text("Use Delta Chat on this phone")
         expect(ways.first.get_by_role("link", name="Open in Delta Chat")).to_have_attribute("href", dclogin)
         expect(ways.first.locator("img.qr")).to_have_count(0)
+        expect(ways.first.get_by_role("link", name="Install Delta Chat")).to_have_attribute("href", "https://get.delta.chat")
         expect(ways.nth(1).locator("h2")).to_have_text("Use Kitepost in the browser")
     finally:
         phone.close()
@@ -305,3 +299,7 @@ def test_computer_shows_no_install_hint_before_the_invite(admin, context):
     page.goto(create_invite(admin))
     expect(page.get_by_role("button", name="Create my address")).to_be_visible()
     expect(page.get_by_role("link", name="Install Delta Chat")).to_have_count(0)
+
+
+def test_install_page_is_gone(context):
+    assert context.new_page().goto(INVITE + "install").status == 404

@@ -141,8 +141,7 @@ docker compose --profile invite up -d   # set MAIL_DOMAIN, INVITE_ADMIN_TOKEN, C
 - `/join/<token>`: the friend presses *Create my account* (a POST, so link previews in messengers
   don't use up the invite). The result page leads to the web client, already logged in; the
   credentials travel in the URL fragment, so no server sees them. A collapsed alternative is for
-  phone-only use: a QR code to the download page `/join/install` (Google Play, F-Droid,
-  get.delta.chat) and a `dclogin:` QR code and button for the app. Set `INVITE_PUBLIC_URL` if the
+  phone-only use: a QR code to get.delta.chat and a `dclogin:` QR code and button for the app. Set `INVITE_PUBLIC_URL` if the
   service is not reachable at `https://<host>/join/`.
 - **Handoff to the phone**: after creating a profile, and later under *Settings → Set up phone*,
   the web client encrypts a backup with a random AES-GCM key in chunks of 8 MB, uploads the

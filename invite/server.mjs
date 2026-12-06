@@ -24,8 +24,6 @@ const SELF_SIGNED = MAIL_DOMAIN.startsWith('_');
 const SITE_NAME = process.env.SITE_NAME ?? MAIL_DOMAIN;
 // Absolute base for QR codes; the default matches the documented /join/ location.
 const PUBLIC_URL = process.env.PUBLIC_URL;
-const PLAY_URL = 'https://play.google.com/store/apps/details?id=chat.delta';
-const FDROID_URL = 'https://f-droid.org/packages/com.b44t.messenger/';
 const DOWNLOAD_URL = 'https://get.delta.chat';
 
 if (!MAIL_DOMAIN) throw new Error('MAIL_DOMAIN is required');
@@ -160,7 +158,7 @@ function invitePage(lang, inv, mobile) {
 <p>${T('inviteText', { domain: esc(MAIL_DOMAIN) })}</p>
 ${inv.note ? `<p class="note">${esc(inv.note)}</p>` : ''}
 ${mobile ? `<section class="way install-first"><p>${T('inviteInstallFirst')}</p>
-  <p><a class="button" href="install">${T('installTitle')}</a></p></section>` : ''}
+  <p><a class="button" href="${DOWNLOAD_URL}" rel="noopener noreferrer">${T('installTitle')}</a></p></section>` : ''}
 <p class="small">${T('inviteOnce')}</p>
 <form method="post" class="actions"><button class="primary" type="submit">${T('inviteButton')}</button></form>`, { script: 'submit.js', switchLanguage: true });
 }
@@ -200,7 +198,7 @@ async function setupPage(lang, link, req) {
   <ol class="steps">
     <li><h3>${T('installTitle')}</h3>
       <p>${T('readyThisInstallText')}</p>
-      <p><a class="button" href="../install">${T('installTitle')}</a></p></li>
+      <p><a class="button" href="${DOWNLOAD_URL}" rel="noopener noreferrer">${T('installTitle')}</a></p></li>
     <li><h3>${T('readyThisAppHeading')}</h3>
       <p>${T('readyThisAppText')}</p>
       <p><a class="button primary" data-app>${T('readyAppButton')}</a></p>
@@ -211,8 +209,8 @@ async function setupPage(lang, link, req) {
   <ol class="steps">
     <li><h3>${T('readyInstallHeading')}</h3>
       <p>${T('readyInstallText')}</p>
-      <img class="qr" src="${await qrCode(publicUrl(req, 'install'))}" alt="${T('readyInstallQrAlt')}" width="320" height="320">
-      <p><a class="button" href="../install">${T('readyInstallButton')}</a></p></li>
+      <img class="qr" src="${await qrCode(DOWNLOAD_URL)}" alt="${T('readyInstallQrAlt')}" width="320" height="320">
+      <p><a class="button" href="${DOWNLOAD_URL}" rel="noopener noreferrer">${T('readyInstallButton')}</a></p></li>
     <li><h3>${T('readyAppHeading')}</h3>
       <p>${T('readyAppText')}</p>
       <img class="qr" data-login-qr alt="${T('readyQrAlt')}" width="320" height="320">
@@ -241,19 +239,6 @@ function setupGonePage(lang) {
   const T = translator(lang);
   return page(lang, T('setupGoneHeading'), `<h1>${T('setupGoneHeading')}</h1>
 <p>${T('setupGoneText')}</p>`, { root: '../' });
-}
-
-function installPage(lang) {
-  const T = translator(lang);
-  return page(lang, T('installTitle'), `<h1>${T('installTitle')}</h1>
-<p>${T('installText')}</p>
-<h2>Android</h2>
-<p class="buttons"><a class="button primary" href="${PLAY_URL}" rel="noopener noreferrer">Google Play</a>
-  <a class="button" href="${FDROID_URL}" rel="noopener noreferrer">F-Droid</a></p>
-<p class="small">${T('installApk', { url: DOWNLOAD_URL })}</p>
-<h2>${T('installOtherHeading')}</h2>
-<p>${T('installOther', { url: DOWNLOAD_URL })}</p>
-<p class="note">${T('installNext', { open: T('readyAppButton') })}</p>`, { switchLanguage: true });
 }
 
 const plain = html => html.replace(/<[^>]+>/g, '');
@@ -392,12 +377,11 @@ const server = createServer(async (req, res) => {
       if (!ADMIN_TOKEN) return html(404, page(lang, T('notFound'), `<h1>${T('notFound')}</h1>`));
       const messages = Object.fromEntries(Object.entries(LANGUAGES).map(([code, m]) => {
         const L = translator(code);
-        return [code, { name: m.langName, text: L('inviteMessage', { site: SITE_NAME, create: L('inviteButton'), open: L('readyAppButton') }) }];
+        return [code, { name: m.langName, text: L('inviteMessage', { site: SITE_NAME, install: DOWNLOAD_URL, create: L('inviteButton'), open: L('readyAppButton') }) }];
       }));
       return html(200, page(lang, T('adminTitle'), `<div id="admin" data-messages="${esc(JSON.stringify(messages))}"></div>`, { script: 'admin.js', switchLanguage: true }));
     }
     if (path.startsWith('api/')) return admin(req, res, path);
-    if (path === 'install') return html(200, installPage(lang));
     if (await handoff.api(req, res, path)) return;
     const h = /^h\/([A-Za-z0-9_-]{22})(\/data)?$/.exec(path);
     if (h && !h[2] && req.method === 'GET') return handoff.peek(h[1]) ? html(200, handoffPage(lang, h[1])) : html(410, handoffGonePage(lang));

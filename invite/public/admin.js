@@ -24,7 +24,7 @@ const MESSAGES = {
 const lang = document.documentElement.lang in MESSAGES ? document.documentElement.lang : 'en';
 const T = (key, params = {}) => MESSAGES[lang][key].replace(/\{(\w+)\}/g, (m, n) => (n in params ? String(params[n]) : m));
 let token = sessionStorage.getItem('invite-admin-token') ?? '';
-/** Per language: its name and the invite message with {install} and {link} still to fill in. */
+/** Per language: its name and the invite message with {link} still to fill in. */
 const inviteMessages = JSON.parse(root.dataset.messages);
 
 /** Disables `button` while `job` runs and shows a failure in `errorBox`. */
@@ -94,10 +94,7 @@ function messageBox(link) {
     ...Object.entries(inviteMessages).map(([code, m]) => h('option', { value: code, selected: code === lang }, m.name)));
   const text = h('textarea', { rows: '11', 'aria-label': T('message') });
   const fill = () => {
-    const query = `?lang=${select.value}`;
-    text.value = inviteMessages[select.value].text
-      .replace('{install}', new URL(`install${query}`, location.href).href)
-      .replace('{link}', link + query);
+    text.value = inviteMessages[select.value].text.replace('{link}', `${link}?lang=${select.value}`);
   };
   select.addEventListener('change', fill);
   fill();
