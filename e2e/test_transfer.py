@@ -44,6 +44,7 @@ def test_second_device_by_qr(page, patched_rpc):
     # Headless Chromium has no camera, so the code is pasted.
     set_passphrase(page)
     page.get_by_role("button", name="I already use Delta Chat").click()
+    page.locator("summary", has_text="Transfer with a QR code").click()
     page.get_by_role("button", name="Scan QR from phone").click()
     page.get_by_label("QR code text").fill(qr)
     expect(page.locator(".status.ok")).to_be_visible()
@@ -96,6 +97,7 @@ def test_relay_on_the_app_origin_passes_the_csp(page):
     qr = f'DCBACKUP5:token&{{"node_id":"{node_id}","relay_url":"http://localhost.:{PORT}/","direct_addresses":[]}}'
     set_passphrase(page, f"{origin}/")
     page.get_by_role("button", name="I already use Delta Chat").click()
+    page.locator("summary", has_text="Transfer with a QR code").click()
     page.get_by_role("button", name="Scan QR from phone").click()
     with page.expect_websocket(lambda ws: ws.url == f"ws://localhost:{PORT}/relay"):
         page.get_by_label("QR code text").fill(qr)

@@ -107,10 +107,14 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser') {
         {oneKey}
         <div class="import">
           {statusBox}
-          <div class="row">{importButtonEl}{scanButton}</div>
-          <small class="hint">{t('import.scanNote')}</small>
+          <div class="row">{importButtonEl}</div>
           {fileInput}
         </div>
+        <details class="fallback">
+          <summary>{t('import.scanMore')}</summary>
+          <p class="hint">{t('import.scanNote')}</p>
+          <div class="row">{scanButton}</div>
+        </details>
         {advanced.render()}
       </div>;
     }

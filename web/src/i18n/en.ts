@@ -58,6 +58,7 @@ export const en = {
 
   'import.file': 'Import backup file…',
   'import.scan': 'Scan QR from phone',
+  'import.scanMore': 'Transfer with a QR code',
   'import.scanNote': 'Scanning only works with a Delta Chat app that offers “Add second device” through the chatmail relay, which current releases do not do yet. If it fails, use the backup file.',
   'import.scanTitle': 'Add as second device',
   'import.scanHint': 'On your phone, open Delta Chat → Settings → Add second device and scan the QR code shown there.',

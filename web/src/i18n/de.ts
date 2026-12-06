@@ -60,6 +60,7 @@ export const de: Record<keyof typeof en, string> = {
 
   'import.file': 'Backup-Datei importieren…',
   'import.scan': 'QR-Code vom Handy scannen',
+  'import.scanMore': 'Mit QR-Code übertragen',
   'import.scanNote': 'Scannen klappt nur mit einer Delta-Chat-App, die „Zweitgerät hinzufügen“ über das Chatmail-Relay anbietet. Aktuelle Versionen können das noch nicht. Klappt es nicht, nimm die Backup-Datei.',
   'import.scanTitle': 'Als Zweitgerät hinzufügen',
   'import.scanHint': 'Öffne auf deinem Handy Delta Chat → Einstellungen → Zweitgerät hinzufügen und scanne den angezeigten QR-Code.',

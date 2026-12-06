@@ -448,3 +448,5 @@ button.emoji.more { font-size: 1.1rem; color: var(--muted); }
 .transfer-code .qr { margin-bottom: 0; }
 .card details.fallback { margin: 1rem 0; }
 .card details.fallback .steps { margin-top: .8rem; }
+.card details.fallback > .hint { margin: .8rem 0 .6rem; }
+.way > details { margin-top: 1rem; }
