@@ -26,7 +26,14 @@ function openDb(): Promise<IDBDatabase> {
     r.result.createObjectStore('meta');
     r.result.createObjectStore('records');
   };
-  return req(r);
+  return req(r).then(db => {
+    // Another tab deletes the profile, which waits until every connection is closed.
+    db.onversionchange = () => {
+      db.close();
+      location.reload();
+    };
+    return db;
+  });
 }
 
 async function deriveKey(passphrase: string, salt: Uint8Array): Promise<CryptoKey> {
@@ -146,8 +153,11 @@ export class Store {
     return new Store(db, key);
   }
 
-  static async destroy() {
-    await req(indexedDB.deleteDatabase(DB_NAME));
+  /** `blocked` runs while a tab without a `versionchange` handler, an older build, keeps the database open. */
+  static async destroy(blocked: () => void) {
+    const r = indexedDB.deleteDatabase(DB_NAME);
+    r.onblocked = blocked;
+    await req(r);
   }
 
   put(id: string, value: unknown): Promise<void> {

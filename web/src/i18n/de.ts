@@ -21,6 +21,7 @@ export const de: Record<keyof typeof en, string> = {
   'unlock.forgot': 'Passphrase vergessen? Profil löschen',
   'unlock.deleteTitle': 'Profil löschen?',
   'unlock.deleteText': 'Alle Nachrichten und Schlüssel in diesem Browser werden gelöscht. Das lässt sich nicht rückgängig machen.',
+  'unlock.deleteBlocked': 'Kitepost ist noch in einem anderen Tab geöffnet. Schließe es dort, dann wird das Profil gelöscht.',
   'unlock.wrong': 'Falsche Passphrase',
   'remember.label': 'In diesem Browser entsperrt bleiben',
   'remember.hint': 'Kitepost öffnet sich dann ohne Passphrase. Wer dieses Browserprofil benutzen kann, kann deine Chats lesen. Nutze das nur auf deinem eigenen Gerät.',

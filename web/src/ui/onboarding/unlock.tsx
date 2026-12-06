@@ -1,7 +1,7 @@
 import { ref } from 'vue';
 import { t } from '../../i18n';
 import { Store } from '../../store';
-import { textDialog } from '../overlays/dialog';
+import { dialog } from '../overlays/dialog';
 import { screen } from './screen';
 import { formJob, passwordManagerUsername, bind, rememberField } from './form';
 import { openStore } from './boot';
@@ -15,10 +15,16 @@ export function renderUnlock() {
   const pass = ref('');
   const remember = ref(false);
   const form = formJob();
-  const forgot = () => textDialog(pageOverlays(), t('unlock.deleteTitle'), t('unlock.deleteText'), [
-    { label: t('cancel') },
-    { label: t('delete'), primary: true, onClick: async () => { await Store.destroy(); location.reload(); } },
-  ]);
+  const forgot = () => {
+    const blocked = ref(false);
+    dialog(pageOverlays(), t('unlock.deleteTitle'), () => [
+      <p>{t('unlock.deleteText')}</p>,
+      blocked.value ? <p class="error">{t('unlock.deleteBlocked')}</p> : null,
+    ], [
+      { label: t('cancel') },
+      { label: t('delete'), primary: true, onClick: async () => { await Store.destroy(() => { blocked.value = true; }); location.reload(); } },
+    ]);
+  };
   screen({ title: () => t('unlock.title') }, () => <form class={form.busy.value ? 'busy' : ''} onSubmit={form.submit(async () => {
     const store = await Store.unlock(pass.value);
     if (remember.value) await store.remember();

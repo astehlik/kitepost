@@ -19,6 +19,7 @@ export const en = {
   'unlock.forgot': 'Forgot passphrase? Delete profile',
   'unlock.deleteTitle': 'Delete profile?',
   'unlock.deleteText': 'All messages and keys stored in this browser will be erased. This cannot be undone.',
+  'unlock.deleteBlocked': 'Kitepost is still open in another tab. Close it there, then the profile is deleted.',
   'unlock.wrong': 'Wrong passphrase',
   'remember.label': 'Stay unlocked in this browser',
   'remember.hint': 'Kitepost then opens without the passphrase. Anyone who can use this browser profile can read your chats, so only use this on your own device.',

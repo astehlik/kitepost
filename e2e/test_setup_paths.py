@@ -4,7 +4,7 @@ import re
 
 from playwright.sync_api import expect
 
-from helpers import PASSPHRASE, set_passphrase
+from helpers import PASSPHRASE, URL, set_passphrase
 
 
 def test_start_page_explains_the_ways_before_asking(page):
@@ -99,3 +99,32 @@ def test_back_button_closes_the_scanner(page):
     page.go_back()
     expect(page.get_by_role("heading", name="Set up your profile")).to_be_visible()
     expect(page.locator("dialog[open]")).to_have_count(0)
+
+
+def test_deleting_the_profile_closes_it_in_other_tabs(page):
+    set_passphrase(page)
+    expect(page.get_by_role("heading", name="Set up your profile")).to_be_visible()
+
+    other = page.context.new_page()
+    other.goto(URL)
+    other.get_by_role("button", name="Forgot passphrase? Delete profile").click()
+    other.locator("dialog").get_by_role("button", name="Delete").click()
+    expect(other.get_by_label("Repeat passphrase")).to_be_visible()
+    expect(page.get_by_label("Repeat passphrase")).to_be_visible()
+
+
+def test_deleting_the_profile_waits_for_tabs_of_older_builds(page):
+    set_passphrase(page)
+    expect(page.get_by_role("heading", name="Set up your profile")).to_be_visible()
+    page.reload()
+    # Like an open tab of a build that does not close its connection on versionchange.
+    page.evaluate("""() => new Promise(resolve => {
+      const r = indexedDB.open('kitepost');
+      r.onsuccess = () => { window.oldTab = r.result; resolve(); };
+    })""")
+    page.get_by_role("button", name="Forgot passphrase? Delete profile").click()
+    dialog = page.locator("dialog")
+    dialog.get_by_role("button", name="Delete").click()
+    expect(dialog).to_contain_text("still open in another tab")
+    page.evaluate("() => window.oldTab.close()")
+    expect(page.get_by_label("Repeat passphrase")).to_be_visible()
