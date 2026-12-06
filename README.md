@@ -20,7 +20,7 @@ sees ciphertext.
 
 - **New profile:** right after creating it, Kitepost shows a QR code. Scanning it with Delta Chat on
   a phone makes the two verified contacts.
-- **Same profile as the phone:** "Import backup file…" reads a backup exported in Delta Chat
+- **Same profile as the phone:** "Import backup…" reads a backup exported in Delta Chat
   (unencrypted, as the apps export it). Afterwards both devices receive all messages, and copies
   of sent messages, read state and edits are kept in sync like between two Delta Chat devices.
   "Scan QR from phone" receives the profile through Delta Chat's *Add second device* QR code, and

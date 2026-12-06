@@ -151,7 +151,7 @@ def test_wizard_replaces_the_profile_with_the_phones(page):
     page.locator('input[type="password"]').nth(1).fill(PASSPHRASE)
     page.get_by_role("button", name="Continue").click()
     expect(page.get_by_role("heading", name="I already use Delta Chat")).to_be_visible()
-    expect(page.get_by_role("button", name="Import backup file")).to_be_visible()
+    expect(page.get_by_role("button", name="Import backup")).to_be_visible()
 
 
 def test_settings_replace_the_profile_with_the_phones(page):

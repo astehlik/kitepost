@@ -2,6 +2,7 @@
 
 import re
 
+import pytest
 from playwright.sync_api import expect
 
 from helpers import PASSPHRASE, URL, set_passphrase
@@ -45,7 +46,7 @@ def test_existing_profile_ways_explain_the_backup(page):
     way = page.locator(".way")
     expect(way).to_contain_text("Settings → Chats and media → Export backup")
     expect(way).to_contain_text("could not read the messages of the other")
-    expect(way.get_by_role("button", name="Import backup file")).to_be_focused()
+    expect(way.get_by_role("button", name="Import backup")).to_be_focused()
     scan = way.locator("details", has_text="Only for modified Delta Chat apps")
     expect(scan.locator("button")).to_be_hidden()
     scan.locator("summary").click()
@@ -58,7 +59,7 @@ def test_existing_profile_ways_explain_the_backup(page):
     expect(way.get_by_role("button", name="Take over profile")).to_be_visible()
     way.locator("summary", has_text="No link? Use a backup file").click()
     expect(way).to_contain_text("Settings → Export backup")
-    expect(way.get_by_role("button", name="Import backup file")).to_be_visible()
+    expect(way.get_by_role("button", name="Import backup")).to_be_visible()
     expect(way.get_by_role("button", name="Scan QR from phone")).to_have_count(0)
     expect(way).not_to_contain_text("current releases do not do yet")
 
@@ -128,3 +129,15 @@ def test_deleting_the_profile_waits_for_tabs_of_older_builds(page):
     expect(dialog).to_contain_text("still open in another tab")
     page.evaluate("() => window.oldTab.close()")
     expect(page.get_by_label("Repeat passphrase")).to_be_visible()
+
+
+@pytest.mark.browser_context_args(locale="de-DE", viewport={"width": 360, "height": 740})
+def test_step_buttons_fit_in_one_row_on_a_small_phone(page):
+    set_passphrase(page, continue_label="Weiter")
+    for way in ("Ich nutze Delta Chat schon", "Mein Profil ist in einem anderen Browser",
+                "Mit Adresse und Passwort anmelden", "Neues Profil erstellen"):
+        page.get_by_role("button", name=way).click()
+        buttons = page.locator(".step-actions button:visible")
+        tops = {buttons.nth(i).bounding_box()["y"] for i in range(buttons.count())}
+        assert len(tops) == 1, way
+        page.get_by_role("button", name="Zurück").click()

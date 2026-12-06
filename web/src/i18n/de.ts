@@ -59,7 +59,7 @@ export const de: Record<keyof typeof en, string> = {
   'setup.bridgeHint': 'WebSocket-Bridge, die den Ende-zu-Ende-TLS-Strom weiterleitet.',
   'setup.create': 'Profil erstellen',
 
-  'import.file': 'Backup-Datei importieren…',
+  'import.file': 'Backup importieren…',
   'import.scan': 'QR-Code vom Handy scannen',
   'import.scanMore': 'Nur für angepasste Delta-Chat-Apps: mit QR-Code übertragen',
   'import.scanNote': 'Das klappt nur mit inoffiziellen, angepassten Delta-Chat-Apps, die Zweitgeräte über das Chatmail-Relay hinzufügen. Die offiziellen Apps aus den App Stores können das noch nicht; nimm mit ihnen die Backup-Datei.',
@@ -90,7 +90,7 @@ export const de: Record<keyof typeof en, string> = {
   'way.otherBrowserText': 'Wähle im anderen Browser „Einstellungen → Auf anderes Gerät übertragen“. Öffne den dort angezeigten Link in diesem Browser oder füge ihn hier ein.',
   'way.otherBrowserExport': 'Wähle im anderen Browser „Einstellungen → Backup exportieren“.',
   'way.transfer': 'Bring die Backup-Datei auf dieses Gerät, etwa per Kabel oder Cloud-Speicher, falls sie nicht schon hier ist.',
-  'way.importHere': 'Wähle unten „Backup-Datei importieren“.',
+  'way.importHere': 'Wähle unten „Backup importieren“.',
   'way.oneKey': 'Melde dich hier nicht mit Adresse und Passwort an: Sonst könnte ein Gerät die Nachrichten des anderen nicht lesen.',
   'devices.phoneText': 'Übertrage dieses Profil in Delta Chat auf dem Handy oder verbinde das eigene Profil deines Handys.',
   'devices.transferText': 'Nutze dieses Profil in einem anderen Browser oder auf einem anderen Server, per Link oder QR-Code.',

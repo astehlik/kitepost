@@ -57,7 +57,7 @@ export const en = {
   'setup.bridgeHint': 'WebSocket bridge that relays the end-to-end TLS stream.',
   'setup.create': 'Create profile',
 
-  'import.file': 'Import backup file…',
+  'import.file': 'Import backup…',
   'import.scan': 'Scan QR from phone',
   'import.scanMore': 'Only for modified Delta Chat apps: transfer with a QR code',
   'import.scanNote': 'This only works with unofficial, modified Delta Chat apps that add second devices through the chatmail relay. The official apps from the app stores cannot do this yet; use the backup file with them.',
@@ -88,7 +88,7 @@ export const en = {
   'way.otherBrowserText': 'In the other browser, choose “Settings → Transfer to another device”. Open the link shown there in this browser, or paste it here.',
   'way.otherBrowserExport': 'In the other browser, choose “Settings → Export backup”.',
   'way.transfer': 'Bring the backup file to this device, for example over a cable or cloud storage, unless it is already here.',
-  'way.importHere': 'Choose “Import backup file” below.',
+  'way.importHere': 'Choose “Import backup” below.',
   'way.oneKey': 'Do not log in here with the address and password: then one device could not read the messages of the other.',
   'devices.phoneText': "Move this profile to Delta Chat on your phone, or connect your phone's own profile.",
   'devices.transferText': 'Use this profile in another browser or on another server, with a link or QR code.',
