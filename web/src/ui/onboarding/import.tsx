@@ -13,6 +13,7 @@ import { bridgeSettings, leaveSetupUrl } from './setup';
 import { message, bind } from './form';
 import { onboarding } from './state';
 import { Field } from '../components/Field';
+import { pageOverlays } from '../overlays/host';
 
 export function importView(store: Store, way: 'deltaChat' | 'otherBrowser') {
   const advanced = bridgeSettings();
@@ -68,8 +69,8 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser') {
   };
   const scan = (ev: MouseEvent) => run(ev.currentTarget as HTMLButtonElement, async () => {
     const qr = way === 'deltaChat'
-      ? await scanQr(t('import.scanTitle'), t('import.scanHint'), text => !!parseTransfer(text))
-      : await scanQr(t('transfer.scanTitle'), t('transfer.scanHint'), text => !!parseTransfer(text));
+      ? await scanQr(pageOverlays(), t('import.scanTitle'), t('import.scanHint'), text => !!parseTransfer(text))
+      : await scanQr(pageOverlays(), t('transfer.scanTitle'), t('transfer.scanHint'), text => !!parseTransfer(text));
     return qr ? receiveFrom(parseTransfer(qr)!) : undefined;
   });
   const onFile = () => {

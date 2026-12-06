@@ -15,6 +15,7 @@ import { chatAvatar } from '../../components/Avatar';
 import { busyClick } from '../../overlays/dialog';
 import { savedInfo, timerDialog } from '../../dialogs/chat';
 import { showInvite } from '../../dialogs/invite';
+import { useOverlays } from '../../overlays/host';
 
 /** Like Delta Chat's "N new messages" marker: before the oldest of the chat's unread messages. */
 function unreadDivider(chat: Chat, msgs: Message[]) {
@@ -83,6 +84,7 @@ function listenForSelection(list: HTMLElement, selecting: () => boolean, toggle:
 export const ChatPane = defineComponent({
   props: { chatId: { type: String, required: true } },
   setup(props) {
+    const ov = useOverlays();
     const { chatId } = props;
     const main = useMain();
     const { client } = main;
@@ -231,11 +233,11 @@ export const ChatPane = defineComponent({
           {subtitle ? <small>{subtitle}</small> : null}
         </button>
         {chat.ephemeralTimer
-          ? <button class="icon-button" title={timerLabel} aria-label={timerLabel} onClick={() => timerDialog(client, chat)}><Icon d={ICONS.timer} /></button>
+          ? <button class="icon-button" title={timerLabel} aria-label={timerLabel} onClick={() => timerDialog(ov, client, chat)}><Icon d={ICONS.timer} /></button>
           : null}
-        {chat.type === 'group' ? <button onClick={busyClick(() => showInvite(client, chat.id))}>{t('invite.link')}</button> : null}
+        {chat.type === 'group' ? <button onClick={busyClick(ov, () => showInvite(ov, client, chat.id))}>{t('invite.link')}</button> : null}
         {chat.type === 'self'
-          ? <button class="icon-button" title={t('saved.about')} aria-label={t('saved.about')} onClick={savedInfo}><Icon d={ICONS.info} /></button>
+          ? <button class="icon-button" title={t('saved.about')} aria-label={t('saved.about')} onClick={() => savedInfo(ov)}><Icon d={ICONS.info} /></button>
           : null}
         <button class="icon-button edit-chat" title={t('chat.settings')} aria-label={t('chat.settings')} onClick={settings}><Icon d={ICONS.edit} /></button>
       </header>;
@@ -272,8 +274,8 @@ export const ChatPane = defineComponent({
       if (!chat.isRequest) return <Composer ref={composer} chatId={chatId} left={chat.left} />;
       return <div class="request">
         <span>{t('chat.request')}</span>
-        <button class="primary" onClick={busyClick(() => client.acceptChat(chatId, true))}>{t('accept')}</button>
-        <button onClick={busyClick(async () => { await client.blockChat(chatId); main.closeChat(); })}>{t('block')}</button>
+        <button class="primary" onClick={busyClick(ov, () => client.acceptChat(chatId, true))}>{t('accept')}</button>
+        <button onClick={busyClick(ov, async () => { await client.blockChat(chatId); main.closeChat(); })}>{t('block')}</button>
       </div>;
     }
 

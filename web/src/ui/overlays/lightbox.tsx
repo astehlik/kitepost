@@ -1,13 +1,14 @@
 import { nextTick, ref } from 'vue';
 import { t } from '../../i18n';
 import { showModal } from './dialog';
+import type { Overlays } from './host';
 import { Icon } from '../components/Icon';
 import { IconButton } from '../components/IconButton';
 import { ICONS } from '../icons';
 import { mediaFiles } from '../lib/media';
 
 /** Shows the image or video of `opener` large, with the other images and videos of the chat a step away. */
-export function lightbox(opener: HTMLElement) {
+export function lightbox(ov: Overlays, opener: HTMLElement) {
   const items = [...(opener.closest('.messages') ?? document).querySelectorAll<HTMLElement>('.attachment .media')];
   let index = Math.max(0, items.indexOf(opener));
   let showing = 0;
@@ -30,9 +31,18 @@ export function lightbox(opener: HTMLElement) {
       else video.value?.load();
     });
   }
-  const dlg = showModal({
+  const dlg = showModal(ov, {
     class: 'lightbox', label: t('image.title'),
     onClose: () => { video.value?.pause(); if (shown.value) URL.revokeObjectURL(shown.value.url); opener.focus(); },
+    onShown: el => {
+      el.addEventListener('click', ev => { if (ev.target === el) dlg.close(); });
+      el.addEventListener('keydown', ev => {
+        if (ev.target === video.value) return;
+        if (ev.key === 'ArrowLeft') step(-1);
+        else if (ev.key === 'ArrowRight') step(1);
+      });
+      el.querySelector<HTMLElement>('.close')?.focus();
+    },
   }, () => {
     const f = shown.value;
     return [
@@ -47,12 +57,5 @@ export function lightbox(opener: HTMLElement) {
       items.length > 1 ? <IconButton class="icon-button next" d={ICONS.forward} label={t('image.next')} onClick={() => step(1)} /> : null,
     ];
   });
-  dlg.addEventListener('click', ev => { if (ev.target === dlg) dlg.close(); });
-  dlg.addEventListener('keydown', ev => {
-    if (ev.target === video.value) return;
-    if (ev.key === 'ArrowLeft') step(-1);
-    else if (ev.key === 'ArrowRight') step(1);
-  });
-  dlg.querySelector<HTMLElement>('.close')?.focus();
   void show(index);
 }

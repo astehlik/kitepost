@@ -8,6 +8,7 @@ import { dialog } from '../overlays/dialog';
 import { randomAlnum } from '../lib/encoding';
 import { inputValue } from '../lib/dom';
 import { Field } from '../components/Field';
+import type { Overlays } from '../overlays/host';
 
 /** A new random address on the first candidate relay that answers through the bridge. */
 export function createOnAnyRelay<T>(bridgeUrl: string, hosts: readonly string[], use: (host: string) => Promise<T>) {
@@ -17,10 +18,10 @@ export function createOnAnyRelay<T>(bridgeUrl: string, hosts: readonly string[],
 }
 
 /** Like Delta Chat's "Edit relay", for the password only. */
-export function editRelayDialog(client: DcClient, addr: string) {
+export function editRelayDialog(ov: Overlays, client: DcClient, addr: string) {
   const password = ref('');
   const first = addr === client.config.addr;
-  dialog(t('relays.editTitle', { addr }), () => <div>
+  dialog(ov, t('relays.editTitle', { addr }), () => <div>
     <p>{t('relays.editText')}</p>
     <Field label={t('setup.password')}><input type="password" autocomplete="new-password" autofocus value={password.value}
       onInput={(ev: Event) => { password.value = inputValue(ev); }} /></Field>
@@ -32,10 +33,10 @@ export function editRelayDialog(client: DcClient, addr: string) {
 }
 
 /** Like the setup: a new random address on a chatmail relay, or the login of an existing address. */
-export function addRelayDialog(client: DcClient) {
+export function addRelayDialog(ov: Overlays, client: DcClient) {
   const form = reactive({ relay: '', existing: false, addr: '', password: '' });
   const bind = (key: 'relay' | 'addr' | 'password') => ({ value: form[key], onInput: (ev: Event) => { form[key] = inputValue(ev); } });
-  dialog(t('relays.add'), () => <div>
+  dialog(ov, t('relays.add'), () => <div>
     <p>{t('relays.addText')}</p>
     <label class="field" hidden={form.existing}>
       <span>{t('setup.relay')}</span>

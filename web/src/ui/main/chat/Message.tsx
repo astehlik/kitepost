@@ -21,6 +21,7 @@ import { busyClick, errorDialog } from '../../overlays/dialog';
 import { confirmLink } from '../../dialogs/chat';
 import { lightbox } from '../../overlays/lightbox';
 import { mediaFiles, mediaKind } from '../../lib/media';
+import { useOverlays, type Overlays } from '../../overlays/host';
 
 type Loaded = { url: string; blob: Blob } | null;
 
@@ -66,22 +67,22 @@ function download(blob: Blob | undefined, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-function Text({ text, openAddress }: { text: string; openAddress: (addr: string, ev: Event) => void }) {
+function Text({ ov, text, openAddress }: { ov: Overlays; text: string; openAddress: (addr: string, ev: Event) => void }) {
   return <div class="text">{splitLinks(text).map(({ text, href, addr, suspicious }) => !href ? text : addr
     ? <a class="link" href={href} onClick={(ev: MouseEvent) => openAddress(addr, ev)}>{text}</a>
     : <a class="link" href={href} target="_blank" rel="noopener noreferrer"
-      onClick={suspicious ? (ev: MouseEvent) => { ev.preventDefault(); confirmLink(href); } : undefined}>{text}</a>)}</div>;
+      onClick={suspicious ? (ev: MouseEvent) => { ev.preventDefault(); confirmLink(ov, href); } : undefined}>{text}</a>)}</div>;
 }
 
 /** Who reacted, like WhatsApp's overlay on a tap on the reactions; the own one can be removed there. */
-function openReactedBy(client: DcClient, anchor: HTMLElement, m: Message, remove?: () => Promise<unknown>) {
+function openReactedBy(ov: Overlays, client: DcClient, anchor: HTMLElement, m: Message, remove?: () => Promise<unknown>) {
   const entries = Object.entries(m.reactions).sort(([a], [b]) => Number(b === 'self') - Number(a === 'self'));
-  const close = popover(anchor, () => <ul class="reacted-by" aria-label={t('info.reactions')}>
+  const close = popover(ov, anchor, () => <ul class="reacted-by" aria-label={t('info.reactions')}>
     {entries.map(([from, r]) => <li>
       <span class="emoji">{r}</span>
       <span class="name">{authorName(client, from)}</span>
       {from === 'self' && remove
-        ? <button type="button" class="link" onClick={busyClick(async () => { await remove(); close(); })}>{t('reactions.remove')}</button>
+        ? <button type="button" class="link" onClick={busyClick(ov, async () => { await remove(); close(); })}>{t('reactions.remove')}</button>
         : null}
     </li>)}
   </ul>);
@@ -98,6 +99,7 @@ export const MessageItem = defineComponent({
     jumpTo: { type: Function as PropType<(id: string) => void>, required: true },
   },
   setup(props) {
+    const ov = useOverlays();
     const { client } = useMain();
     const actions = useChatActions();
     const media = useMediaFiles(client);
@@ -116,7 +118,7 @@ export const MessageItem = defineComponent({
       const kind = mediaKind(a.mime);
       const link = <a href="#" class="file" download={a.filename} onClick={(ev: MouseEvent) => {
         ev.preventDefault();
-        void media.blob(a).then(blob => download(blob, a.filename)).catch(errorDialog);
+        void media.blob(a).then(blob => download(blob, a.filename)).catch(e => errorDialog(ov, e));
       }}>{`📎 ${a.filename}`}</a>;
       if (!kind) return <div class="attachment">{link}</div>;
       const file = media.get(a);
@@ -133,7 +135,7 @@ export const MessageItem = defineComponent({
         <button type="button" class={`media ${kind}${sized ? ' sized' : ''}${file ? '' : ' loading'}`} style={sized}
           title={t(kind === 'image' ? 'image.open' : 'video.play')}
           aria-label={kind === 'video' ? `${t('video.play')}: ${a.filename}` : undefined}
-          ref={register} onClick={(ev: MouseEvent) => lightbox(ev.currentTarget as HTMLElement)}>
+          ref={register} onClick={(ev: MouseEvent) => lightbox(ov, ev.currentTarget as HTMLElement)}>
           {!file ? null : kind === 'image'
             ? <img src={file.url} alt={a.filename} onLoad={(ev: Event) => { const i = ev.target as HTMLImageElement; measured(i.naturalWidth, i.naturalHeight); }} />
             : <video src={file.url} preload="metadata" muted playsinline tabindex="-1" aria-hidden="true"
@@ -174,7 +176,7 @@ export const MessageItem = defineComponent({
           </blockquote>
           : null}
         {m.attachments.map(a => attachment(m, a))}
-        {m.text ? <Text text={m.text} openAddress={actions.openAddress} /> : null}
+        {m.text ? <Text ov={ov} text={m.text} openAddress={actions.openAddress} /> : null}
         <div class="meta">
           {m.ephemeralTimer ? <MetaMark d={ICONS.timer} label={t('mark.ephemeral')} /> : null}
           {client.savedCopy(m)
@@ -190,7 +192,7 @@ export const MessageItem = defineComponent({
         </div>
         {counts.size
           ? <button type="button" class="reactions" aria-label={t('info.reactions')}
-            onClick={(ev: MouseEvent) => openReactedBy(client, ev.currentTarget as HTMLElement, m,
+            onClick={(ev: MouseEvent) => openReactedBy(ov, client, ev.currentTarget as HTMLElement, m,
               canReact && mine ? () => client.sendReaction(chat.id, m.id, '') : undefined)}>
             {[...counts].map(([r, n]) => <span class={r === mine ? 'reaction mine' : 'reaction'}>{n > 1 ? `${r} ${n}` : r}</span>)}
           </button>

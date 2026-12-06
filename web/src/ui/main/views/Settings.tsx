@@ -19,6 +19,7 @@ import { ViewHeader } from './ViewHeader';
 import { Field } from '../../components/Field';
 import { ActionCard } from '../../components/ActionCard';
 import { useMain, VIEW_CHANGES } from '../state';
+import { useOverlays } from '../../overlays/host';
 
 const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
 
@@ -26,9 +27,10 @@ const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
 export const SettingsView = defineComponent({
   props: viewProps,
   setup(props) {
+    const ov = useOverlays();
     const main = useMain();
     const { client } = main;
-    const save = (f: () => unknown) => { void Promise.resolve().then(f).catch(errorDialog); };
+    const save = (f: () => unknown) => { void Promise.resolve().then(f).catch(e => errorDialog(ov, e)); };
     const name = ref(client.config.displayName);
     watch(() => { main.version(...VIEW_CHANGES); return client.config.displayName; }, v => { name.value = v; });
     const remembered = ref(false);
@@ -48,14 +50,14 @@ export const SettingsView = defineComponent({
       const state = notificationState();
       return <div class="notify-permission">
         {state === 'default'
-          ? <button onClick={busyClick(() => askNotifications().then(() => { permissionAsked.value++; }))}>{t('notify.enable')}</button>
+          ? <button onClick={busyClick(ov, () => askNotifications().then(() => { permissionAsked.value++; }))}>{t('notify.enable')}</button>
           : state === 'unsupported' ? null : <small class="hint">{t(state === 'denied' ? 'notify.denied' : 'notify.granted')}</small>}
       </div>;
     }
 
     function relays() {
       const addrs = client.selfAddrs();
-      const remove = (a: string) => textDialog(t('relays.removeAsk', { addr: a }), t('relays.removeText'), [
+      const remove = (a: string) => textDialog(ov, t('relays.removeAsk', { addr: a }), t('relays.removeText'), [
         { label: t('cancel') },
         { label: t('relays.remove'), primary: true, onClick: () => client.removeRelay(a) },
       ]);
@@ -63,10 +65,10 @@ export const SettingsView = defineComponent({
         <p>{t('relays.hint')}</p>
         <ul class="relays">{addrs.map(a => <li key={a}>
           <span>{a}</span>
-          {<IconButton class="icon-button" d={ICONS.edit} label={t('relays.edit')} onClick={() => editRelayDialog(client, a)} />}
+          {<IconButton class="icon-button" d={ICONS.edit} label={t('relays.edit')} onClick={() => editRelayDialog(ov, client, a)} />}
           {addrs.length > 1 ? <IconButton class="icon-button" d={ICONS.trash} label={t('relays.remove')} onClick={() => remove(a)} /> : null}
         </li>)}</ul>
-        {addrs.length < MAX_RELAYS ? <div class="row"><button type="button" onClick={() => addRelayDialog(client)}>{t('relays.add')}</button></div> : null}
+        {addrs.length < MAX_RELAYS ? <div class="row"><button type="button" onClick={() => addRelayDialog(ov, client)}>{t('relays.add')}</button></div> : null}
       </Section>;
     }
 
@@ -114,20 +116,20 @@ export const SettingsView = defineComponent({
               </option>)}
             </select></Field>
             {permission()}
-            <div class="row"><button onClick={() => blockedDialog(client)}>{t('contact.blockedTitle')}</button></div>
+            <div class="row"><button onClick={() => blockedDialog(ov, client)}>{t('contact.blockedTitle')}</button></div>
           </Section>
           <Section title={t('settings.devices')}>
             {config.secured ? null : <p class="warning callout">{t('backup.unsecured')}</p>}
             <div class="way-grid">
-              {canHandoff ? <ActionCard icon={WAY_ICONS.deltaChat} title={t('profile.phone')} text={t('devices.phoneText')} onClick={() => phoneDialog(client)} /> : null}
-              <ActionCard icon={WAY_ICONS.otherBrowser} title={t('transfer.button')} text={t('devices.transferText')} onClick={() => transferDialog(client)} />
-              <ActionCard icon={EXPORT_ICON} title={t('profile.export')} text={t('devices.exportText')} onClick={() => exportDialog(client)} />
+              {canHandoff ? <ActionCard icon={WAY_ICONS.deltaChat} title={t('profile.phone')} text={t('devices.phoneText')} onClick={() => phoneDialog(ov, client)} /> : null}
+              <ActionCard icon={WAY_ICONS.otherBrowser} title={t('transfer.button')} text={t('devices.transferText')} onClick={() => transferDialog(ov, client)} />
+              <ActionCard icon={EXPORT_ICON} title={t('profile.export')} text={t('devices.exportText')} onClick={() => exportDialog(ov, client)} />
             </div>
           </Section>
           <Section title={t('settings.browser')}>
             {check(remembered.value, on => { remembered.value = on; save(() => client.setRemembered(on)); }, t('remember.label'), t('remember.hint'))}
             <div class="row">
-              <button onClick={busyClick(async () => { await client.setRemembered(false); location.reload(); })}>{t('profile.lock')}</button>
+              <button onClick={busyClick(ov, async () => { await client.setRemembered(false); location.reload(); })}>{t('profile.lock')}</button>
             </div>
           </Section>
         </div>

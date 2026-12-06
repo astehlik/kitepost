@@ -1,6 +1,7 @@
 import { t } from '../../i18n';
 import { ref } from 'vue';
-import { showModal } from './dialog';
+import { showModal, type Modal } from './dialog';
+import type { Overlays } from './host';
 
 interface Detector {
   detect(source: CanvasImageSource): Promise<{ rawValue: string }[]>;
@@ -21,18 +22,19 @@ async function decoder(): Promise<(canvas: HTMLCanvasElement) => Promise<string 
 }
 
 /** Scans a QR code with the camera; the text field accepts a pasted code instead. */
-export function scanQr(title: string, hint: string, accept: (text: string) => boolean): Promise<string | undefined> {
+export function scanQr(ov: Overlays, title: string, hint: string, accept: (text: string) => boolean): Promise<string | undefined> {
   return new Promise(resolve => {
     const video = ref<HTMLVideoElement>();
     const canvas = ref<HTMLCanvasElement>();
     const status = ref(t('scanner.starting'));
     let stream: MediaStream | undefined;
     let done = false;
+    let dlg: Modal | undefined;
     const finish = (text: string | undefined) => {
       if (done) return;
       done = true;
       stream?.getTracks().forEach(t => t.stop());
-      dlg.close();
+      dlg?.close();
       resolve(text);
     };
     const check = (text: string | undefined) => {
@@ -40,7 +42,7 @@ export function scanQr(title: string, hint: string, accept: (text: string) => bo
       if (accept(text)) finish(text.trim());
       else status.value = t('scanner.wrong');
     };
-    const dlg = showModal({ class: 'dialog scanner', onClose: () => finish(undefined) }, () => [
+    dlg = showModal(ov, { class: 'dialog scanner', onClose: () => finish(undefined), onShown: () => void start() }, () => [
       <h2>{title}</h2>,
       <p>{hint}</p>,
       <div class="viewfinder"><video ref={video} muted playsinline /></div>,
@@ -51,7 +53,7 @@ export function scanQr(title: string, hint: string, accept: (text: string) => bo
       <div class="actions"><button onClick={() => finish(undefined)}>{t('cancel')}</button></div>,
     ]);
 
-    (async () => {
+    const start = async () => {
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
       } catch {
@@ -75,6 +77,6 @@ export function scanQr(title: string, hint: string, accept: (text: string) => bo
         }
         await new Promise(r => setTimeout(r, 200));
       }
-    })();
+    };
   });
 }

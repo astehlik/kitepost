@@ -9,12 +9,13 @@ import { renderAccountSetup } from './setup';
 import { onboarding } from './state';
 import { initCore } from '../../wasm';
 import { Field } from '../components/Field';
+import { pageOverlays } from '../overlays/host';
 
 export function renderUnlock() {
   const pass = ref('');
   const remember = ref(false);
   const form = formJob();
-  const forgot = () => textDialog(t('unlock.deleteTitle'), t('unlock.deleteText'), [
+  const forgot = () => textDialog(pageOverlays(), t('unlock.deleteTitle'), t('unlock.deleteText'), [
     { label: t('cancel') },
     { label: t('delete'), primary: true, onClick: async () => { await Store.destroy(); location.reload(); } },
   ]);

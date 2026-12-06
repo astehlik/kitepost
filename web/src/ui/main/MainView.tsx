@@ -3,6 +3,7 @@ import { DcClient } from '../../dc/client';
 import { handoffAvailable } from '../../dc/handoff';
 import { t } from '../../i18n';
 import { showPage } from '../page';
+import { OverlayHost } from '../overlays/host';
 import { handoffBase, setCanHandoff } from '../lib/config';
 import { checkForUpdate } from '../update';
 import { ChatPane } from './chat/ChatPane';
@@ -15,12 +16,12 @@ import { GroupView } from './views/Group';
 import { NewChatView } from './views/NewChat';
 import { SettingsView } from './views/Settings';
 
-export function startMain(client: DcClient) {
+/** Resolves once the main view is shown. */
+export async function startMain(client: DcClient) {
+  await showPage(MainView, { client });
   // Started once the main view listens to it.
-  void showPage(MainView, { client }).then(() => {
-    client.start();
-    void handoffAvailable(handoffBase(), client.config.addr).then(setCanHandoff);
-  });
+  client.start();
+  void handoffAvailable(handoffBase(), client.config.addr).then(setCanHandoff);
 }
 
 const Placeholder = () => <div class="placeholder"><p>{t('pane.select')}</p><p>{t('pane.e2e')}</p></div>;
@@ -107,26 +108,29 @@ const MainView = defineComponent({
 
     return () => {
       main.version('chats');
-      return <div class={['layout', { 'chat-open': !!nav.chat || !!nav.view }]}>
-        <aside class="sidebar"><Sidebar /></aside>
-        <section class={['pane', { dropping: dropping.value }]}
-          onDragover={(ev: DragEvent) => {
-            if (!droppable(ev)) return;
-            ev.preventDefault();
-            dropping.value = true;
-          }}
-          onDragleave={(ev: DragEvent) => {
-            if (!(ev.currentTarget as Element).contains(ev.relatedTarget as Node | null)) dropping.value = false;
-          }}
-          onDrop={(ev: DragEvent) => {
-            dropping.value = false;
-            if (!droppable(ev)) return;
-            ev.preventDefault();
-            main.chatPane.value?.attach([...ev.dataTransfer?.files ?? []]);
-          }}>
-          {pane()}
-        </section>
-      </div>;
+      // Below provideMain(), so that dialogs and menus of the main view can use useMain().
+      return <OverlayHost>
+        <div class={['layout', { 'chat-open': !!nav.chat || !!nav.view }]}>
+          <aside class="sidebar"><Sidebar /></aside>
+          <section class={['pane', { dropping: dropping.value }]}
+            onDragover={(ev: DragEvent) => {
+              if (!droppable(ev)) return;
+              ev.preventDefault();
+              dropping.value = true;
+            }}
+            onDragleave={(ev: DragEvent) => {
+              if (!(ev.currentTarget as Element).contains(ev.relatedTarget as Node | null)) dropping.value = false;
+            }}
+            onDrop={(ev: DragEvent) => {
+              dropping.value = false;
+              if (!droppable(ev)) return;
+              ev.preventDefault();
+              main.chatPane.value?.attach([...ev.dataTransfer?.files ?? []]);
+            }}>
+            {pane()}
+          </section>
+        </div>
+      </OverlayHost>;
     };
   },
 });

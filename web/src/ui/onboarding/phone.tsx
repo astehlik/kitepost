@@ -5,6 +5,7 @@ import { exportDialog, PhoneSetup } from '../dialogs/devices';
 import { busyClick } from '../overlays/dialog';
 import { screen } from './screen';
 import { QrCode } from '../components/QrCode';
+import { pageOverlays } from '../overlays/host';
 
 export async function renderConnectPhone(client: DcClient) {
   const link = await client.inviteLink();
@@ -29,7 +30,7 @@ export function renderPhoneSetup(client: DcClient) {
   screen({ title: () => t('phone.title') }, () => [
     <PhoneSetup client={client} />,
     <button class="primary" onClick={() => client.config.secured ? startMain(client) : renderBackupReminder(client)}>{t('continue')}</button>,
-    <p><button type="button" class="link" onClick={busyClick(() => renderConnectPhone(client))}>{t('phone.otherProfile')}</button></p>,
+    <p><button type="button" class="link" onClick={busyClick(pageOverlays(), () => renderConnectPhone(client))}>{t('phone.otherProfile')}</button></p>,
   ]);
 }
 
@@ -37,7 +38,7 @@ export function renderPhoneSetup(client: DcClient) {
 function renderBackupReminder(client: DcClient) {
   screen({ title: () => t('backup.title') }, () => [
     <p>{t('backup.text')}</p>,
-    <button class="primary" onClick={() => exportDialog(client, () => startMain(client))}>{t('profile.export')}</button>,
+    <button class="primary" onClick={() => exportDialog(pageOverlays(), client, () => startMain(client))}>{t('profile.export')}</button>,
     <p><button type="button" class="link" onClick={() => startMain(client)}>{t('backup.later')}</button></p>,
   ]);
 }

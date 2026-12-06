@@ -8,15 +8,16 @@ import { AvatarPicker } from '../components/AvatarPicker';
 import { SearchList } from '../components/SearchList';
 import { inputValue } from '../lib/dom';
 import { Field } from '../components/Field';
+import type { Overlays } from '../overlays/host';
 
-export function groupDialog(client: DcClient, open: (id: string) => void) {
+export function groupDialog(ov: Overlays, client: DcClient, open: (id: string) => void) {
   const name = ref('');
   const image = ref<string>();
   const chosen = reactive(new Set<string>());
   const contacts = [...client.contacts.values()]
     .filter(c => c.publicKey && !c.blocked && !c.hidden)
     .map(c => ({ fp: c.fingerprint, label: client.contactName(c.fingerprint) }));
-  dialog(t('group.title'), () => <div class="new-group">
+  dialog(ov, t('group.title'), () => <div class="new-group">
     <AvatarPicker preview={() => <Avatar name={name.value || t('group.default')} hueKey="new-group" image={image.value} />}
       current={() => image.value} set={async v => { image.value = v; }} />
     <Field label={t('group.name')}><input type="text" maxlength="100" placeholder={t('group.namePlaceholder')} autofocus value={name.value}
@@ -40,10 +41,10 @@ export function groupDialog(client: DcClient, open: (id: string) => void) {
   ]);
 }
 
-export function addMembersDialog(client: DcClient, chat: Chat) {
+export function addMembersDialog(ov: Overlays, client: DcClient, chat: Chat) {
   const candidates = client.knownContacts().filter(c => !chat.members.includes(c.fingerprint));
   const chosen = reactive(new Set<string>());
-  dialog(t('group.add'), () => <div class="share">
+  dialog(ov, t('group.add'), () => <div class="share">
     <SearchList label={t('contacts.search')} listClass="pick" empty={t('group.noMoreContacts')} autofocus hideSearch={!candidates.length}
       rows={candidates.map(c => {
         const name = client.contactName(c.fingerprint);

@@ -4,8 +4,9 @@ import { t } from '../../i18n';
 import { dialog } from '../overlays/dialog';
 import { QrCode } from '../components/QrCode';
 import { selectAll, inputValue } from '../lib/dom';
+import type { Overlays } from '../overlays/host';
 
-export async function showInvite(client: DcClient, chatId?: string) {
+export async function showInvite(ov: Overlays, client: DcClient, chatId?: string) {
   const link = await client.inviteLink(chatId);
   const copied = ref<string>();
   let timer: number | undefined;
@@ -14,7 +15,7 @@ export async function showInvite(client: DcClient, chatId?: string) {
     clearTimeout(timer);
     timer = window.setTimeout(() => { copied.value = undefined; }, 2500);
   };
-  const dlg = dialog(t(chatId ? 'invite.groupTitle' : 'invite.myTitle'), () => <div class="invite">
+  const dlg = dialog(ov, t(chatId ? 'invite.groupTitle' : 'invite.myTitle'), () => <div class="invite">
     <p>{t(chatId ? 'invite.groupText' : 'invite.myText')}</p>
     <QrCode text={link} />
     <input type="text" readonly value={link} aria-label={t('invite.link')} onFocus={selectAll} />
@@ -25,20 +26,19 @@ export async function showInvite(client: DcClient, chatId?: string) {
           await navigator.clipboard.writeText(link);
           flash(t('invite.copied'));
         } catch {
-          dlg.querySelector('input')?.select();
+          dlg.element?.querySelector('input')?.select();
           flash(t('invite.copyFailed'));
         }
         return false;
       },
     },
     { label: t('close'), primary: true },
-  ]);
-  dlg.addEventListener('close', () => clearTimeout(timer));
+  ], { onClose: () => clearTimeout(timer) });
 }
 
-export function joinDialog(client: DcClient, open: (id: string) => void) {
+export function joinDialog(ov: Overlays, client: DcClient, open: (id: string) => void) {
   const link = ref('');
-  dialog(t('join.title'), () => <div>
+  dialog(ov, t('join.title'), () => <div>
     <p>{t('join.text')}</p>
     <textarea rows={3} placeholder="https://i.delta.chat/#…" spellcheck="false" autofocus value={link.value}
       onInput={(ev: Event) => { link.value = inputValue(ev); }} />

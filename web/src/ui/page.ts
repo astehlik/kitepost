@@ -1,5 +1,6 @@
 import { createApp, h, markRaw, nextTick, shallowRef, type Component } from 'vue';
 import { root } from './lib/dom';
+import { OverlayHost } from './overlays/host';
 
 const page = shallowRef<{ component: Component; props: Record<string, unknown>; key: number }>();
 let mounted = false;
@@ -13,7 +14,8 @@ export function showPage(component: Component, props: Record<string, unknown> = 
     createApp({
       render: () => {
         const { component, props, key } = page.value!;
-        return h(component, { key, ...props });
+        // Keyed like the page, so that the overlays of a page close with it.
+        return h(OverlayHost, { key, page: true }, { default: () => h(component, props) });
       },
     }).mount(root());
   }

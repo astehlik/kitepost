@@ -12,6 +12,7 @@ import { pastedFiles, pasteIncomplete } from '../../lib/paste';
 import { useMain } from '../state';
 import { authorName } from '../../lib/chat';
 import { canEdit } from '../../../dc/client';
+import { useOverlays } from '../../overlays/host';
 
 const MAX_UPLOAD = 10 * 1024 * 1024;
 
@@ -27,6 +28,7 @@ export const Composer = defineComponent({
     left: Boolean,
   },
   setup(props, { expose }) {
+    const ov = useOverlays();
     const { client } = useMain();
     const input = ref<HTMLTextAreaElement>();
     const file = ref<HTMLInputElement>();
@@ -53,7 +55,7 @@ export const Composer = defineComponent({
       } catch (e) {
         setContext('edit', m);
         input.value!.value = text;
-        errorDialog(e);
+        errorDialog(ov, e);
       }
     }
 
@@ -78,13 +80,13 @@ export const Composer = defineComponent({
         if ((client.messages.get(props.chatId)?.length ?? 0) > before) return console.warn(e);
         if (input.value && !input.value.value) input.value.value = text;
         if (quoted && context.value?.kind !== 'reply') setContext('reply', quoted);
-        errorDialog(e);
+        errorDialog(ov, e);
       }
     }
 
     async function attach(files: File[]) {
       if (context.value?.kind === 'edit') setContext();
-      if (files.some(f => f.size > MAX_UPLOAD)) void textDialog(t('chat.tooLargeTitle'), t('chat.tooLargeText'), [{ label: t('ok') }]);
+      if (files.some(f => f.size > MAX_UPLOAD)) void textDialog(ov, t('chat.tooLargeTitle'), t('chat.tooLargeText'), [{ label: t('ok') }]);
       const added: AttachmentData[] = [];
       for (const f of files.filter(f => f.size <= MAX_UPLOAD)) {
         added.push({ filename: f.name.replace(/[\\/\p{Cc}]/gu, '_') || 'file', mime: f.type || 'application/octet-stream', data_b64: await blobToBase64(f) });
@@ -102,7 +104,7 @@ export const Composer = defineComponent({
       ev.preventDefault();
       void attach(files);
       const missing = pasteIncomplete(...args);
-      if (missing) textDialog(t('chat.pasteIncompleteTitle'), t('chat.pasteIncompleteText', missing), [{ label: t('ok'), primary: true }]);
+      if (missing) textDialog(ov, t('chat.pasteIncompleteTitle'), t('chat.pasteIncompleteText', missing), [{ label: t('ok'), primary: true }]);
     }
 
     function onKeydown(ev: KeyboardEvent) {
@@ -124,7 +126,7 @@ export const Composer = defineComponent({
     }
 
     function pickEmoji(ev: MouseEvent) {
-      const close = popover(ev.currentTarget as HTMLElement, () => <EmojiPicker onPick={emoji => { close(); insertAtCursor(input.value!, emoji); }} />);
+      const close = popover(ov, ev.currentTarget as HTMLElement, () => <EmojiPicker onPick={emoji => { close(); insertAtCursor(input.value!, emoji); }} />);
     }
 
     function onFiles() {

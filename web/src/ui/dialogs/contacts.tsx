@@ -4,10 +4,11 @@ import { t } from '../../i18n';
 import { dialog, textDialog, busyClick } from '../overlays/dialog';
 import { Avatar, chatAvatar } from '../components/Avatar';
 import { SearchList, type ListRow } from '../components/SearchList';
+import type { Overlays } from '../overlays/host';
 
 /** Sends the contact to a chat, or to a contact without one yet, like Delta Chat's "Share contact". */
-export function shareContactDialog(client: DcClient, fp: string, open: (id: string) => void) {
-  const send = (target: () => Promise<string>) => busyClick(async () => {
+export function shareContactDialog(ov: Overlays, client: DcClient, fp: string, open: (id: string) => void) {
+  const send = (target: () => Promise<string>) => busyClick(ov, async () => {
     const chatId = await target();
     await client.shareContact(chatId, fp);
     dlg.close();
@@ -26,19 +27,19 @@ export function shareContactDialog(client: DcClient, fp: string, open: (id: stri
       };
     }),
   ];
-  const dlg = dialog(t('contact.shareTitle', { name: client.contactName(fp) }), () => <div class="share">
+  const dlg = dialog(ov, t('contact.shareTitle', { name: client.contactName(fp) }), () => <div class="share">
     <SearchList label={t('chat.search')} listClass="pick" rows={rows()} empty={t('contact.shareEmpty')} autofocus />
   </div>, [{ label: t('cancel') }]);
 }
 
 /** Like Delta Chat's "Blocked contacts" in the chat settings. */
-export function blockedDialog(client: DcClient) {
+export function blockedDialog(ov: Overlays, client: DcClient) {
   const changed = ref(0);
-  const unblock = (fp: string) => textDialog(client.contactName(fp), t('contact.unblockAsk'), [
+  const unblock = (fp: string) => textDialog(ov, client.contactName(fp), t('contact.unblockAsk'), [
     { label: t('cancel') },
     { label: t('contact.unblock'), primary: true, onClick: async () => { await client.setBlocked(fp, false); changed.value++; } },
   ]);
-  dialog(t('contact.blockedTitle'), () => {
+  dialog(ov, t('contact.blockedTitle'), () => {
     void changed.value;
     const blocked = client.blockedContacts();
     return <ul class="member-list">

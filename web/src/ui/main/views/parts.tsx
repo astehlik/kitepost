@@ -5,14 +5,15 @@ import { t } from '../../../i18n';
 import { textDialog } from '../../overlays/dialog';
 import { formatFingerprint } from '../../lib/format';
 import { Section } from '../../components/Section';
+import type { Overlays } from '../../overlays/host';
 
 export function fingerprintRows(client: DcClient, fp: string) {
   const row = (name: string, fp: string) => [<strong>{name}</strong>, <code>{formatFingerprint(fp)}</code>];
   return <div class="fingerprints">{row(client.config.displayName || t('me'), client.config.fingerprint)}{row(client.contactName(fp), fp)}</div>;
 }
 
-export function deleteChatSection(client: DcClient, chat: Chat, consequence: string, deleted: () => void) {
-  const confirm = () => textDialog(t('chat.deleteTitle'), t('chat.deleteUndo'), [
+export function deleteChatSection(ov: Overlays, client: DcClient, chat: Chat, consequence: string, deleted: () => void) {
+  const confirm = () => textDialog(ov, t('chat.deleteTitle'), t('chat.deleteUndo'), [
     { label: t('cancel') },
     { label: t('delete'), primary: true, onClick: async () => { await client.deleteChat(chat.id); deleted(); } },
   ]);
@@ -23,8 +24,8 @@ export function deleteChatSection(client: DcClient, chat: Chat, consequence: str
 }
 
 /** Like Delta Chat's "Clear chat": deletes the messages for this profile and keeps the chat. */
-export function clearChatSection(client: DcClient, chat: Chat) {
-  const confirm = () => textDialog(t('chat.clearTitle'), t('chat.deleteUndo'), [
+export function clearChatSection(ov: Overlays, client: DcClient, chat: Chat) {
+  const confirm = () => textDialog(ov, t('chat.clearTitle'), t('chat.deleteUndo'), [
     { label: t('cancel') },
     { label: t('chat.clear'), primary: true, onClick: () => client.clearChat(chat.id) },
   ]);

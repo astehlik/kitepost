@@ -85,3 +85,13 @@ def test_reload_and_back_keep_the_step(page):
     page.get_by_role("button", name="Back", exact=True).click()
     expect(page.get_by_role("heading", name="Set up your profile")).to_be_visible()
     expect(page).not_to_have_url(re.compile("#"))
+
+
+def test_back_button_closes_the_scanner(page):
+    set_passphrase(page)
+    page.get_by_role("button", name="I already use Delta Chat").click()
+    page.get_by_role("button", name="Scan QR from phone").click()
+    expect(page.locator("dialog.scanner")).to_be_visible()
+    page.go_back()
+    expect(page.get_by_role("heading", name="Set up your profile")).to_be_visible()
+    expect(page.locator("dialog[open]")).to_have_count(0)

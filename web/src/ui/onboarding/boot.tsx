@@ -12,6 +12,7 @@ import { renderAccountSetup } from './setup';
 import { onboarding, type Login } from './state';
 import { initCore } from '../../wasm';
 import { renderLoading } from './loading';
+import { pageOverlays } from '../overlays/host';
 
 // Credentials from an invite page arrive in the fragment, which never reaches a server.
 function takeLoginFromUrl(): Login | undefined {
@@ -54,9 +55,10 @@ export async function openStore(store: Store) {
     .then(() => DcClient.load(store, s => { share.value = s; }))
     .finally(() => clearTimeout(timer));
   if (!client) return renderAccountSetup(store);
-  startMain(client);
+  // The dialog belongs to the main view, which must be shown first.
+  await startMain(client);
   if (onboarding.transfer) {
     onboarding.transfer = undefined;
-    textDialog(t('transfer.title'), t('transfer.hasProfile'), [{ label: t('ok'), primary: true }]);
+    textDialog(pageOverlays(), t('transfer.title'), t('transfer.hasProfile'), [{ label: t('ok'), primary: true }]);
   }
 }

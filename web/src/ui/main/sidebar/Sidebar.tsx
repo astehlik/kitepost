@@ -15,15 +15,16 @@ import { exportDialog, phoneDialog } from '../../dialogs/devices';
 import { showInvite } from '../../dialogs/invite';
 import { timerDialog } from '../../dialogs/chat';
 import { useMain } from '../state';
+import { useOverlays, type Overlays } from '../../overlays/host';
 
 /** Pin and archive like Delta Chat's chatlist menu: right click, or a long press on touch screens. */
-function listenForChatMenu(client: DcClient, chatList: HTMLElement) {
+function listenForChatMenu(ov: Overlays, client: DcClient, chatList: HTMLElement) {
   listenForItemMenu(chatList, 'li[data-chat]', (li, at) => {
     const chat = client.chats.get(li.dataset.chat!);
     if (!chat) return;
-    const set = (v: Chat['visibility']) => () => void client.setVisibility(chat.id, v).catch(errorDialog);
-    showMenu(li, [
-      chat.left || chat.isRequest ? null : [t('timer.title'), ICONS.timer, () => timerDialog(client, chat)],
+    const set = (v: Chat['visibility']) => () => void client.setVisibility(chat.id, v).catch(e => errorDialog(ov, e));
+    showMenu(ov, li, [
+      chat.left || chat.isRequest ? null : [t('timer.title'), ICONS.timer, () => timerDialog(ov, client, chat)],
       chat.visibility === 'pinned' ? [t('chat.unpinChat'), ICONS.pin, set(undefined)] : [t('chat.pinChat'), ICONS.pin, set('pinned')],
       chat.visibility === 'archived' ? [t('chat.unarchive'), ICONS.archive, set(undefined)] : [t('chat.archive'), ICONS.archive, set('archived')],
     ], { at });
@@ -33,12 +34,13 @@ function listenForChatMenu(client: DcClient, chatList: HTMLElement) {
 /** The profile, the notices and the chat list. */
 export const Sidebar = defineComponent({
   setup() {
+    const ov = useOverlays();
     const main = useMain();
     const { client } = main;
     const version = () => main.version('*', 'tick', 'notify');
     const showArchived = ref(false);
     const list = ref<HTMLElement>();
-    onMounted(() => listenForChatMenu(client, list.value!));
+    onMounted(() => listenForChatMenu(ov, client, list.value!));
     watchEffect(() => {
       version();
       if (!client.sortedChats().some(c => c.visibility === 'archived')) showArchived.value = false;
@@ -72,9 +74,9 @@ export const Sidebar = defineComponent({
           <p>{`${t('key.warning')} ${t(canHandoff ? 'key.replacePhone' : 'key.replaceBackup')}`}</p>,
           <div class="row">
             {canHandoff
-              ? <button class="primary" onClick={() => phoneDialog(client)}>{t('profile.phone')}</button>
-              : <button class="primary" onClick={() => exportDialog(client)}>{t('profile.export')}</button>}
-            <button onClick={busyClick(() => client.hideForeignKeyWarning())}>{t('key.hide')}</button>
+              ? <button class="primary" onClick={() => phoneDialog(ov, client)}>{t('profile.phone')}</button>
+              : <button class="primary" onClick={() => exportDialog(ov, client)}>{t('profile.export')}</button>}
+            <button onClick={busyClick(ov, () => client.hideForeignKeyWarning())}>{t('key.hide')}</button>
           </div>,
         ] : null}
       </div>;
@@ -86,7 +88,7 @@ export const Sidebar = defineComponent({
         {ask ? [
           <p>{t('notify.ask')}</p>,
           <div class="row">
-            <button class="primary" onClick={busyClick(askNotifications)}>{t('notify.enable')}</button>
+            <button class="primary" onClick={busyClick(ov, askNotifications)}>{t('notify.enable')}</button>
             <button onClick={() => { setNotifyLater(); main.changed('notify'); }}>{t('notify.later')}</button>
           </div>,
         ] : null}
@@ -144,7 +146,7 @@ export const Sidebar = defineComponent({
         {keyWarning()}
         {notifyBar()}
         <nav class="nav-actions">
-          <button onClick={busyClick(() => showInvite(client))}><Icon d={ICONS.qr} /><span>{t('nav.myInvite')}</span></button>
+          <button onClick={busyClick(ov, () => showInvite(ov, client))}><Icon d={ICONS.qr} /><span>{t('nav.myInvite')}</span></button>
           <button onClick={main.newChat}><Icon d={ICONS.newChat} /><span>{t('nav.newChat')}</span></button>
         </nav>
         {chatList()}

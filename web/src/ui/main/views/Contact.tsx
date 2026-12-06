@@ -9,6 +9,7 @@ import { ViewHeader } from './ViewHeader';
 import { Field } from '../../components/Field';
 import { Section } from '../../components/Section';
 import { useMain, VIEW_CHANGES } from '../state';
+import { useOverlays } from '../../overlays/host';
 
 /** Like Delta Chat's contact profile, in place of a chat. */
 export const ContactView = defineComponent({
@@ -18,13 +19,14 @@ export const ContactView = defineComponent({
     open: { type: Function as PropType<(chatId: string) => void>, required: true },
   },
   setup(props) {
+    const ov = useOverlays();
     const main = useMain();
     const { client } = main;
     const { fp, open, close } = props;
     const nickname = ref(client.contacts.get(fp)?.nickname ?? '');
-    const saveNickname = () => { void client.setNickname(fp, nickname.value).catch(errorDialog); };
+    const saveNickname = () => { void client.setNickname(fp, nickname.value).catch(e => errorDialog(ov, e)); };
     // The nickname is saved on blur, i.e. by this click; close only once it is stored.
-    const closeSaved = busyClick(async () => { await client.saved(); close(); });
+    const closeSaved = busyClick(ov, async () => { await client.saved(); close(); });
 
     return () => {
       main.version(...VIEW_CHANGES);
@@ -33,11 +35,11 @@ export const ContactView = defineComponent({
       const name = nickname.value.trim() || c.name || c.addr;
       const chat = client.chats.get(`c-${fp}`);
       const shared = client.sortedChats().filter(g => g.type === 'group' && !g.left && g.members.includes(fp));
-      const confirmBlock = () => textDialog(name, t(c.blocked ? 'contact.unblockAsk' : 'contact.blockAsk').split('\n\n'), [
+      const confirmBlock = () => textDialog(ov, name, t(c.blocked ? 'contact.unblockAsk' : 'contact.blockAsk').split('\n\n'), [
         { label: t('cancel') },
         { label: t(c.blocked ? 'contact.unblock' : 'contact.block'), primary: true, onClick: () => client.setBlocked(fp, !c.blocked) },
       ]);
-      const confirmDelete = () => textDialog(name, t('contact.deleteAsk'), [
+      const confirmDelete = () => textDialog(ov, name, t('contact.deleteAsk'), [
         { label: t('cancel') },
         { label: t('contact.delete'), primary: true, onClick: async () => { await client.deleteContact(fp); close(); } },
       ]);
@@ -54,8 +56,8 @@ export const ContactView = defineComponent({
               </span>
             </div>
             <div class="row">
-              {c.blocked ? null : <button class="primary" onClick={busyClick(async () => open(await client.chatWith(fp)))}>{t('contact.sendMessage')}</button>}
-              {c.publicKey ? <button onClick={() => shareContactDialog(client, fp, open)}>{t('contact.share')}</button> : null}
+              {c.blocked ? null : <button class="primary" onClick={busyClick(ov, async () => open(await client.chatWith(fp)))}>{t('contact.sendMessage')}</button>}
+              {c.publicKey ? <button onClick={() => shareContactDialog(ov, client, fp, open)}>{t('contact.share')}</button> : null}
             </div>
           </section>
           <section>
@@ -75,8 +77,8 @@ export const ContactView = defineComponent({
             <p>{t(c.blocked ? 'contact.blockedText' : 'contact.blockText')}</p>
             <div class="row"><button class={c.blocked ? '' : 'danger'} onClick={confirmBlock}>{t(c.blocked ? 'contact.unblock' : 'contact.block')}</button></div>
           </Section>
-          {chat ? clearChatSection(client, chat) : null}
-          {chat ? deleteChatSection(client, chat, t('chat.deleteKeepContact', { name }), close) : null}
+          {chat ? clearChatSection(ov, client, chat) : null}
+          {chat ? deleteChatSection(ov, client, chat, t('chat.deleteKeepContact', { name }), close) : null}
           {c.hidden ? null : <Section title={t('contact.delete')}><p>{t('contact.deleteText')}</p>
             <div class="row"><button class="danger" onClick={confirmDelete}>{t('contact.delete')}</button></div>
           </Section>}

@@ -11,6 +11,7 @@ import { SearchList, type ListRow } from '../../components/SearchList';
 import { viewProps } from './parts';
 import { ViewHeader } from './ViewHeader';
 import { useMain, VIEW_CHANGES } from '../state';
+import { useOverlays } from '../../overlays/host';
 
 /** Like Delta Chat's "New chat" screen: new contact and new group, then the contacts. */
 export const NewChatView = defineComponent({
@@ -20,24 +21,25 @@ export const NewChatView = defineComponent({
     profile: { type: Function as PropType<(fp: string) => void>, required: true },
   },
   setup(props) {
+    const ov = useOverlays();
     const main = useMain();
     const { client } = main;
     const { open, profile } = props;
     const start = (fp: string) => {
       const existing = client.chats.get(`c-${fp}`);
       if (existing) return open(existing.id);
-      textDialog(client.contactName(fp), t('contacts.chatWith', { name: client.contactName(fp) }), [
+      textDialog(ov, client.contactName(fp), t('contacts.chatWith', { name: client.contactName(fp) }), [
         { label: t('cancel') },
         { label: t('ok'), primary: true, onClick: async () => open(await client.chatWith(fp)) },
       ]);
     };
-    const confirmDelete = (fp: string) => textDialog(client.contactName(fp), t('contact.deleteAsk'), [
+    const confirmDelete = (fp: string) => textDialog(ov, client.contactName(fp), t('contact.deleteAsk'), [
       { label: t('cancel') },
       { label: t('contact.delete'), primary: true, onClick: () => client.deleteContact(fp) },
     ]);
     const withMenu = (list: HTMLElement) => listenForItemMenu(list, 'li[data-contact]', (li, at) => {
       const fp = li.dataset.contact!;
-      showMenu(li, [
+      showMenu(ov, li, [
         [t('contact.viewProfile'), ICONS.info, () => profile(fp)],
         [t('contact.delete'), ICONS.trash, () => confirmDelete(fp)],
       ], { at });
@@ -59,8 +61,8 @@ export const NewChatView = defineComponent({
         <ViewHeader title={t('nav.newChat')} onClose={props.close} />
         <SearchList label={t('contacts.search')} rows={rows} empty={t('contacts.empty')} withList={withMenu}
           lead={[
-            action('add-contact', ICONS.addContact, t('nav.addContact'), () => joinDialog(client, open)),
-            action('new-group', ICONS.group, t('nav.newGroup'), () => groupDialog(client, open)),
+            action('add-contact', ICONS.addContact, t('nav.addContact'), () => joinDialog(ov, client, open)),
+            action('new-group', ICONS.group, t('nav.newGroup'), () => groupDialog(ov, client, open)),
           ]} />
       </div>;
     };

@@ -10,6 +10,7 @@ import { QrCode } from '../components/QrCode';
 import { CopyButton } from '../components/CopyButton';
 import { selectAll, inputValue } from '../lib/dom';
 import { Field } from '../components/Field';
+import { useOverlays, type Overlays } from '../overlays/host';
 
 type Handoff = { step: 'preparing' | 'fetched' | 'expired' | 'failed' } | { step: 'uploading'; percent: number }
   | { step: 'shown'; url: string } | { step: 'tooLarge'; size: number; max: number };
@@ -22,6 +23,7 @@ type SecondDevice = { step: 'none' } | { step: 'done' } | { step: 'offer'; relay
 export const PhoneSetup = defineComponent({
   props: { client: { type: Object as PropType<DcClient>, required: true } },
   setup(props) {
+    const ov = useOverlays();
     const { client } = props;
     const unmounted = new AbortController();
     onBeforeUnmount(() => unmounted.abort());
@@ -99,7 +101,7 @@ export const PhoneSetup = defineComponent({
         case 'expired': return [<p>{t('phone.expired')}</p>, newCode];
         case 'tooLarge': return [
           <p class="error">{t('phone.tooLarge', { size: mb(s.size), max: mb(s.max) })}</p>,
-          <button type="button" onClick={() => exportDialog(client)}>{t('profile.export')}</button>,
+          <button type="button" onClick={() => exportDialog(ov, client)}>{t('profile.export')}</button>,
         ];
         case 'failed': return [<p class="error">{t('phone.failed')}</p>, newCode];
       }
@@ -219,16 +221,16 @@ const Transfer = defineComponent({
   },
 });
 
-export function transferDialog(client: DcClient) {
-  dialog(t('transfer.title'), () => <Transfer client={client} />, [{ label: t('close'), primary: true }]);
+export function transferDialog(ov: Overlays, client: DcClient) {
+  dialog(ov, t('transfer.title'), () => <Transfer client={client} />, [{ label: t('close'), primary: true }]);
 }
 
-export function phoneDialog(client: DcClient) {
-  dialog(t('profile.phone'), () => <div class="invite"><PhoneSetup client={client} /></div>, [{ label: t('close'), primary: true }]);
+export function phoneDialog(ov: Overlays, client: DcClient) {
+  dialog(ov, t('profile.phone'), () => <div class="invite"><PhoneSetup client={client} /></div>, [{ label: t('close'), primary: true }]);
 }
 
-export function exportDialog(client: DcClient, done?: () => void) {
-  dialog(t('export.title'), () => <div>
+export function exportDialog(ov: Overlays, client: DcClient, done?: () => void) {
+  dialog(ov, t('export.title'), () => <div>
     <p>{t('export.text')}</p>
     <p class="warning">{t('export.warning')}</p>
   </div>, [

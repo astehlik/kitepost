@@ -12,6 +12,7 @@ import { clearChatSection, deleteChatSection, viewProps } from './parts';
 import { ViewHeader } from './ViewHeader';
 import { Section } from '../../components/Section';
 import { useMain, VIEW_CHANGES } from '../state';
+import { useOverlays } from '../../overlays/host';
 
 /** Like Delta Chat's group profile, in place of the chat; Saved messages use it too. */
 export const GroupView = defineComponent({
@@ -22,15 +23,16 @@ export const GroupView = defineComponent({
     deleted: { type: Function as PropType<() => void>, required: true },
   },
   setup(props) {
+    const ov = useOverlays();
     const main = useMain();
     const { client } = main;
     const { chatId, profile } = props;
     const image = () => client.chats.get(chatId)?.avatar;
-    const confirmLeave = () => textDialog(t('group.leaveTitle'), t('group.leaveText'), [
+    const confirmLeave = () => textDialog(ov, t('group.leaveTitle'), t('group.leaveText'), [
       { label: t('cancel') },
       { label: t('group.leave'), primary: true, onClick: () => client.leaveGroup(chatId) },
     ]);
-    const confirmRemove = (fp: string, name: string) => textDialog(t('group.removeTitle'), t('group.removeText', { name }), [
+    const confirmRemove = (fp: string, name: string) => textDialog(ov, t('group.removeTitle'), t('group.removeText', { name }), [
       { label: t('cancel') },
       { label: t('group.removeConfirm'), primary: true, onClick: () => client.removeMember(chatId, fp) },
     ]);
@@ -52,7 +54,7 @@ export const GroupView = defineComponent({
       return <section>
         <h3>{t('chat.members', { n: fps.length + 1 })}</h3>
         <SearchList label={t('group.searchMembers')} listClass="members-pick" rows={rows} empty="" />
-        <div class="row"><button type="button" onClick={() => addMembersDialog(client, client.chats.get(chatId)!)}>{t('group.add')}</button></div>
+        <div class="row"><button type="button" onClick={() => addMembersDialog(ov, client, client.chats.get(chatId)!)}>{t('group.add')}</button></div>
       </section>;
     }
 
@@ -74,8 +76,8 @@ export const GroupView = defineComponent({
           {active ? <Section title={t('group.leave')}><p>{t('group.leaveText')}</p>
             <div class="row"><button class="danger" onClick={confirmLeave}>{t('group.leave')}</button></div>
           </Section> : null}
-          {clearChatSection(client, chat)}
-          {chat.type === 'self' ? null : deleteChatSection(client, chat, active ? t('chat.deleteKeepGroup') : '', props.deleted)}
+          {clearChatSection(ov, client, chat)}
+          {chat.type === 'self' ? null : deleteChatSection(ov, client, chat, active ? t('chat.deleteKeepGroup') : '', props.deleted)}
         </div>
       </div>;
     };
