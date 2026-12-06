@@ -158,8 +158,7 @@ function invitePage(lang, inv, mobile) {
   return page(lang, T('inviteTitle', { site: SITE_NAME }), `<h1>${T('inviteHeading', { site: esc(SITE_NAME) })}</h1>
 <p>${T('inviteText', { domain: esc(MAIL_DOMAIN) })}</p>
 ${inv.note ? `<p class="note">${esc(inv.note)}</p>` : ''}
-${mobile ? `<section class="way install-first"><p>${T('inviteInstallFirst')}</p>
-  <p><a class="button" href="${DOWNLOAD_URL}" rel="noopener noreferrer">${T('installTitle')}</a></p></section>` : ''}
+${mobile ? `<p class="small">${T('inviteInstallHint', { link: `href="${DOWNLOAD_URL}" rel="noopener noreferrer"` })}</p>` : ''}
 <p class="small">${T('inviteOnce')}</p>
 <form method="post" class="actions"><button class="primary" type="submit">${T('inviteButton')}</button></form>`, { script: 'submit.js', switchLanguage: true });
 }
@@ -210,23 +209,23 @@ async function setupPage(lang, link, req) {
       <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>`;
   const options = [
     option('web', ICONS.browser, T('readyWebHeading'), T('readyWebCard')),
-    option('install', ICONS.phone, T(mobile ? 'readyThisPhoneHeading' : 'readyPhoneOnlyHeading'), T('readyPhoneCard')),
+    // The invite message installs Delta Chat first, so on a phone the way leads straight to the app.
+    mobile ? option('app', ICONS.phone, T('readyThisPhoneHeading'), T('readyThisPhoneCard'))
+      : option('install', ICONS.phone, T('readyPhoneOnlyHeading'), T('readyPhoneCard')),
   ];
   if (mobile) options.reverse();
   const choose = `<section class="step" data-step="choose">
     <h2 tabindex="-1">${T('readyChoose')}</h2>
     <div class="ways">${options.join('')}${option('save', ICONS.bookmark, T('saveHeading'), T('saveCard'))}</div>
   </section>`;
-  const install = mobile
-    ? step('install', numbered(1, T('installTitle')), `<p>${T('readyThisInstallText')}</p>
-    <p><a class="button" href="${DOWNLOAD_URL}" rel="noopener noreferrer">${T('installTitle')}</a></p>
-    <p class="small">${T('readyInstalledHint')}</p>`, `<button type="button" class="primary" data-go="app">${T('installed')}</button>`)
-    : step('install', numbered(1, T('readyInstallHeading')), `<p>${T('readyInstallText')}</p>
+  const installLink = `href="${DOWNLOAD_URL}" rel="noopener noreferrer"`;
+  const install = mobile ? '' : step('install', numbered(1, T('readyInstallHeading')), `<p>${T('readyInstallText')}</p>
     <img class="qr" src="${await qrCode(DOWNLOAD_URL)}" alt="${T('readyInstallQrAlt')}" width="320" height="320">
     <p><a class="button" href="${DOWNLOAD_URL}" rel="noopener noreferrer">${T('readyInstallButton')}</a></p>
     <p class="small">${T('readyInstalledHint')}</p>`, `<button type="button" class="primary" data-go="app">${T('installed')}</button>`);
-  const app = step('app', numbered(2, T(mobile ? 'readyThisAppHeading' : 'readyAppHeading')), `<p>${T(mobile ? 'readyThisAppText' : 'readyAppText')}</p>
-    ${mobile ? '' : `<img class="qr" data-login-qr alt="${T('readyQrAlt')}" width="320" height="320">`}
+  const app = step('app', mobile ? T('readyThisAppHeading') : numbered(2, T('readyAppHeading')), `<p>${T(mobile ? 'readyThisAppText' : 'readyAppText')}</p>
+    ${mobile ? `<p class="small">${T('readyThisInstallHint', { link: installLink })}</p>`
+    : `<img class="qr" data-login-qr alt="${T('readyQrAlt')}" width="320" height="320">`}
     <p class="warn">${T('readyAppOnce')}</p>
     <p class="small">${T('readyPhoneOnlyLater')}</p>`, `<a class="button${mobile ? ' primary' : ''}" data-app>${T('readyAppButton')}</a>`);
   const web = step('web', T('readyWebHeading'), `<p>${T('readyWebText')}</p>`, `<a class="button primary" data-web>${T('readyWebButton')}</a>`);

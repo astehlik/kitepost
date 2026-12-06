@@ -300,26 +300,26 @@ def test_setup_link_works_until_the_first_login(admin, context, rpc):
     assert context.new_page().goto(INVITE + "s/" + "A" * 22).status == 410
 
 
-def test_phone_installs_first_and_opens_delta_chat(admin, browser):
+def test_phone_opens_delta_chat_with_installing_as_a_hint(admin, browser):
     phone = browser.new_context(user_agent=IPHONE)
     try:
         page = phone.new_page()
         link = create_invite(admin)
         page.goto(link)
-        expect(page.get_by_role("link", name="Install Delta Chat")).to_have_attribute("href", "https://get.delta.chat")
+        expect(page.locator("p.small", has_text="not on this phone yet").get_by_role("link", name="install it")).to_have_attribute(
+            "href", "https://get.delta.chat")
         addr, dclogin = redeem(page, link)
         expect(page.locator(".way-option strong")).to_have_text(
             ["Use Delta Chat on this phone", "Use Kitepost in the browser", "Save for later"])
         page.get_by_role("button", name="Use Delta Chat on this phone").click()
-        expect(page.get_by_role("heading", name="Step 1 of 2: Install Delta Chat")).to_be_visible()
-        expect(page.get_by_role("link", name="Install Delta Chat")).to_have_attribute("href", "https://get.delta.chat")
-        page.get_by_role("button", name="Installed").click()
-        expect(page.get_by_role("link", name="Open in Delta Chat")).to_have_attribute("href", dclogin)
-        expect(page.locator('[data-step="app"] img.qr')).to_have_count(0)
+        app = page.locator('[data-step="app"]')
+        expect(app.get_by_role("heading")).to_have_text("Set up your address in Delta Chat")
+        expect(app.get_by_role("link", name="Open in Delta Chat")).to_have_attribute("href", dclogin)
+        expect(app.locator(".small").get_by_role("link", name="Install it")).to_have_attribute("href", "https://get.delta.chat")
+        expect(app.locator("img.qr")).to_have_count(0)
 
         page.add_init_script("navigator.share = async data => { window.shared = data; }")
         page.reload()
-        page.get_by_role("button", name="Back").click()
         page.get_by_role("button", name="Back").click()
         page.get_by_role("button", name="Save for later").click()
         save = page.locator('[data-step="save"]')
@@ -336,7 +336,7 @@ def test_computer_shows_no_install_hint_before_the_invite(admin, context):
     page = context.new_page()
     page.goto(create_invite(admin))
     expect(page.get_by_role("button", name="Create my address")).to_be_visible()
-    expect(page.get_by_role("link", name="Install Delta Chat")).to_have_count(0)
+    expect(page.locator("a[href=\"https://get.delta.chat\"]")).to_have_count(0)
 
 
 def test_install_page_is_gone(context):
