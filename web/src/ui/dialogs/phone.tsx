@@ -9,8 +9,9 @@ import { dialog } from '../overlays/dialog';
 import { useOverlays, type Overlays } from '../overlays/host';
 import { exportDialog, PhoneSetup } from './devices';
 
-type Step = 'ask' | 'existing' | 'install' | 'transfer' | 'add' | 'connect';
-const PREVIOUS: Record<Step, Step | undefined> = { ask: undefined, existing: 'ask', install: 'ask', transfer: 'ask', add: 'existing', connect: 'existing' };
+type Step = 'ask' | 'existing' | 'install' | 'transfer' | 'restore' | 'done' | 'connect';
+
+const DOWNLOAD_URL = 'https://get.delta.chat';
 
 /** The invite code that makes the phone's own profile and this one verified contacts. */
 const ConnectCode = defineComponent({
@@ -43,56 +44,82 @@ export const PhoneWizard = defineComponent({
   setup(props) {
     const ov = useOverlays();
     const { client } = props;
-    const step = ref<Step>('ask');
+    const path = ref<Step[]>(['ask']);
+    const step = () => path.value[path.value.length - 1];
+    const go = (to: Step) => { path.value = [...path.value, to]; };
+    const back = () => { path.value = path.value.slice(0, -1); };
+    /** The phone already has a profile, so this one is added as a further one. */
+    const adding = ref(false);
     const root = ref<HTMLElement>();
-    watch(step, () => void nextTick(() => root.value?.querySelector<HTMLElement>('.way-option, .way-back')?.focus()));
+    watch(path, () => void nextTick(() => root.value?.querySelector<HTMLElement>('.way-option, .wizard-next, .way-back')?.focus()));
 
     // The handshake runs over IMAP, so the client must be online while the code is shown.
-    watch(step, s => { if (s === 'connect') client.start(); });
+    watch(path, () => { if (step() === 'connect') client.start(); });
     const onChange = (ev: Event) => {
-      if (step.value === 'connect' && (ev as CustomEvent<string>).detail === 'chats' && client.chats.size) props.connected?.();
+      if (step() === 'connect' && (ev as CustomEvent<string>).detail === 'chats' && client.chats.size) props.connected?.();
     };
     onMounted(() => client.addEventListener('change', onChange));
     onBeforeUnmount(() => client.removeEventListener('change', onChange));
 
-    const exportStep = (text: string) => [
-      <p>{text}</p>,
-      <div class="row"><button type="button" onClick={() => exportDialog(ov, client)}>{t('profile.export')}</button></div>,
-    ];
+    const numbered: Step[] = ['install', 'transfer', 'restore'];
+    function heading(title: string) {
+      const steps = numbered.filter(s => s !== 'install' || path.value.includes('install'));
+      return <p class="legend">{t('phone.stepOf', { n: steps.indexOf(step()) + 1, total: steps.length, title })}</p>;
+    }
+    const next = (label: string, to: Step) => <div class="row"><button type="button" class="wizard-next" onClick={() => go(to)}>{label}</button></div>;
 
     function content() {
-      switch (step.value) {
+      switch (step()) {
         case 'ask': return <nav class="ways" aria-label={t('phone.ask')}>
           <p class="legend">{t('phone.ask')}</p>
           <div class="way-grid">
-            <ActionCard icon={ICONS.download} title={t('phone.askNew')} text={t('phone.askNewText')} onClick={() => { step.value = 'install'; }} />
-            <ActionCard icon={WAY_ICONS.deltaChat} title={t('phone.askInstalled')} text={t('phone.askInstalledText')} onClick={() => { step.value = 'transfer'; }} />
-            <ActionCard icon={ICONS.group} title={t('phone.askExisting')} text={t('phone.askExistingText')} onClick={() => { step.value = 'existing'; }} />
+            <ActionCard icon={ICONS.download} title={t('phone.askNew')} text={t('phone.askNewText')} onClick={() => { adding.value = false; go('install'); }} />
+            <ActionCard icon={WAY_ICONS.deltaChat} title={t('phone.askInstalled')} text={t('phone.askInstalledText')} onClick={() => { adding.value = false; go('transfer'); }} />
+            <ActionCard icon={ICONS.group} title={t('phone.askExisting')} text={t('phone.askExistingText')} onClick={() => go('existing')} />
             {props.finish ? <ActionCard icon={WAY_ICONS.otherBrowser} title={t('phone.askSkip')} text={t('phone.askSkipText')} onClick={props.finish} /> : null}
           </div>
         </nav>;
         case 'existing': return <nav class="ways" aria-label={t('phone.existingAsk')}>
           <p class="legend">{t('phone.existingAsk')}</p>
           <div class="way-grid">
-            <ActionCard icon={WAY_ICONS.new} title={t('phone.addProfile')} text={t('phone.addProfileText')} onClick={() => { step.value = 'add'; }} />
-            <ActionCard icon={ICONS.newChat} title={t('phone.connectOnly')} text={t('phone.connectOnlyText')} onClick={() => { step.value = 'connect'; }} />
+            <ActionCard icon={WAY_ICONS.new} title={t('phone.addProfile')} text={t('phone.addProfileText')} onClick={() => { adding.value = true; go('transfer'); }} />
+            <ActionCard icon={ICONS.newChat} title={t('phone.connectOnly')} text={t('phone.connectOnlyText')} onClick={() => go('connect')} />
           </div>
         </nav>;
-        case 'install': return props.canHandoff ? <PhoneSetup client={client} /> : exportStep(t('phone.exportInstall'));
-        case 'transfer': return props.canHandoff
-          ? [<p class="notice">{t('phone.installedHint')}</p>, <PhoneSetup client={client} />]
-          : exportStep(t('phone.exportText'));
-        case 'add': return [<p class="notice">{t('phone.addHint')}</p>, props.canHandoff ? <PhoneSetup client={client} /> : exportStep(t('phone.exportText'))];
+        case 'install': return [
+          heading(t('phone.installTitle')),
+          <p>{t('phone.installText')}</p>,
+          <QrCode text={DOWNLOAD_URL} />,
+          next(t('phone.installed'), 'transfer'),
+        ];
+        case 'transfer': return [
+          heading(t('phone.transferTitle')),
+          props.canHandoff
+            ? [<p>{t('phone.text')}</p>,
+              <PhoneSetup client={client} fetched={() => go('restore')} exported={() => go('restore')} transferred={() => go('done')} />]
+            : [<p>{t('phone.exportText')}</p>,
+              <div class="row"><button type="button" class="wizard-next" onClick={() => exportDialog(ov, client, () => go('restore'))}>{t('profile.export')}</button></div>],
+        ];
+        case 'restore': return [
+          heading(t('phone.restoreTitle')),
+          <ol class="steps">
+            <li>{t('phone.restoreOpen')}</li>
+            {adding.value ? <li>{t('phone.restoreAdd')}</li> : null}
+            <li>{t('phone.restore')}</li>
+          </ol>,
+          <p class="hint">{t('phone.restoreWarn')}</p>,
+        ];
+        case 'done': return <p class="ok">{t('phone.transferred')}</p>;
         case 'connect': return <ConnectCode client={client} />;
       }
     }
 
     return () => <div class="phone-wizard" ref={root}>
-      {PREVIOUS[step.value]
-        ? <button type="button" class="link way-back" onClick={() => { step.value = PREVIOUS[step.value]!; }}>{t('setup.back')}</button>
+      {path.value.length > 1 && step() !== 'done'
+        ? <button type="button" class="link way-back" onClick={back}>{t('setup.back')}</button>
         : null}
       {content()}
-      {props.finish && step.value !== 'ask' && step.value !== 'existing'
+      {props.finish && ['restore', 'done', 'connect'].includes(step())
         ? <button type="button" class="primary" onClick={props.finish}>{t('continue')}</button>
         : null}
     </div>;

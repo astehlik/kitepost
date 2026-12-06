@@ -12,27 +12,36 @@ def back(page):
     page.get_by_role("button", name="Back", exact=True).click()
 
 
-def test_wizard_without_invite_service(page):
+def new_profile(page):
     set_passphrase(page)
     submit_new_profile(page)
     expect(page.get_by_role("heading", name="Use it on your phone too")).to_be_visible()
     expect(page.get_by_text("Do you already have Delta Chat on your phone?")).to_be_visible()
+
+
+def export(page):
+    page.locator(".phone-wizard").get_by_role("button", name="Export backup").click()
+    with page.expect_download():
+        page.locator("dialog").get_by_role("button", name="Download").click()
+
+
+def test_wizard_steps_and_skip(page):
+    new_profile(page)
     expect(page.get_by_role("button", name="Continue")).to_have_count(0)
 
     page.get_by_role("button", name="Not yet").click()
-    expect(page.get_by_text("Install Delta Chat from get.delta.chat")).to_be_visible()
-    expect(page.get_by_role("button", name="Export backup")).to_be_visible()
-    expect(page.locator(".phone-setup")).to_have_count(0)
+    expect(page.get_by_text("Step 1 of 3: Install Delta Chat")).to_be_visible()
+    expect(page.locator(".phone-wizard .qr")).to_have_attribute("data-text", "https://get.delta.chat")
+    page.get_by_role("button", name="Delta Chat is installed").click()
+    expect(page.get_by_text("Step 2 of 3: Save the profile on your phone")).to_be_visible()
     back(page)
+    back(page)
+
     page.get_by_role("button", name="Installed, without a profile").click()
-    expect(page.get_by_text("Restore from backup")).to_be_visible()
-    expect(page.get_by_text("get.delta.chat")).to_have_count(0)
+    expect(page.get_by_text("Step 1 of 2: Save the profile on your phone")).to_be_visible()
     back(page)
 
     page.get_by_role("button", name="Yes, with its own profile").click()
-    page.get_by_role("button", name="Add this profile").click()
-    expect(page.locator(".notice")).to_contain_text("add a new profile")
-    back(page)
     page.get_by_role("button", name="Only connect as contacts").click()
     expect(page.get_by_label("Invite link")).to_have_value(re.compile(r".+"))
     back(page)
@@ -50,24 +59,41 @@ def test_wizard_without_invite_service(page):
     expect(dialog.get_by_role("button", name="I don't want to use it on my phone")).to_have_count(0)
 
 
+def test_wizard_without_invite_service_exports_a_backup(page):
+    new_profile(page)
+    page.get_by_role("button", name="Not yet").click()
+    page.get_by_role("button", name="Delta Chat is installed").click()
+    export(page)
+    restore = page.locator(".phone-wizard")
+    expect(restore).to_contain_text("Step 3 of 3: Restore it in Delta Chat")
+    expect(restore).to_contain_text("“I already have a profile” → “Restore from backup”")
+    expect(restore).not_to_contain_text("add a new profile")
+    page.get_by_role("button", name="Continue").click()
+    expect(page.locator(".chatlist")).to_be_visible()
+
+
 @pytest.mark.local_relay
-def test_wizard_creates_the_code_only_when_asked(page):
+def test_wizard_adds_the_profile_through_the_handoff(page, context):
     page.route("**/config.json", lambda route: route.fulfill(json={"handoffUrl": INVITE}))
     uploads = []
     page.on("request", lambda r: uploads.append(r.url) if r.method == "POST" and r.url.startswith(INVITE) else None)
-    set_passphrase(page)
-    submit_new_profile(page)
-    expect(page.get_by_text("Do you already have Delta Chat on your phone?")).to_be_visible()
+    new_profile(page)
     page.wait_for_timeout(500)
     assert not uploads, uploads
 
-    page.get_by_role("button", name="Installed, without a profile").click()
-    expect(page.locator(".notice")).to_contain_text("skip “Install Delta Chat”")
-    expect(page.locator(".phone-setup svg")).to_be_visible()
-    back(page)
     page.get_by_role("button", name="Yes, with its own profile").click()
     page.get_by_role("button", name="Add this profile").click()
-    expect(page.locator(".notice")).to_contain_text("add a new profile")
-    expect(page.locator(".phone-setup svg")).to_be_visible()
+    expect(page.get_by_text("Step 1 of 2: Save the profile on your phone")).to_be_visible()
+    url = page.locator(".phone-setup .qr").get_attribute("data-text")
+
+    phone = context.new_page()
+    phone.goto(url)
+    expect(phone.get_by_role("heading", name="Install Delta Chat")).to_have_count(0)
+    with phone.expect_download():
+        phone.get_by_role("button", name="Save profile file").click()
+
+    restore = page.locator(".phone-wizard")
+    expect(restore).to_contain_text("Step 2 of 2: Restore it in Delta Chat")
+    expect(restore).to_contain_text("add a new profile")
     page.get_by_role("button", name="Continue").click()
-    expect(page.get_by_role("heading", name="Back up your profile")).to_be_visible()
+    expect(page.locator(".chatlist")).to_be_visible()

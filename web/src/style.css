@@ -333,7 +333,7 @@ button[aria-busy="true"]::after { content: ''; display: inline-block; width: .85
 .card .import > .field { margin-bottom: .9rem; }
 .card .import .hint, .card .way .hint, .card form .hint { color: var(--muted); font-size: .85rem; }
 .ways { display: grid; gap: .5rem; }
-.ways .legend { font-weight: 600; margin: 0 0 .3rem; }
+.ways .legend, .phone-wizard > .legend { font-weight: 600; margin: 0 0 .3rem; }
 .way-option { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .8rem; text-align: start; padding: .75rem .9rem; border: 1px solid var(--border); border-radius: 10px; background: none; color: inherit; font: inherit; cursor: pointer; white-space: normal; }
 .way-option:hover, .way-option:focus-visible { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .way-text { display: grid; gap: .2rem; }
@@ -361,9 +361,9 @@ button[aria-busy="true"]::after { content: ''; display: inline-block; width: .85
 .way-back { display: block; margin-bottom: .6rem; font-size: .9rem; color: var(--muted); }
 .way-back::before { content: '← ' / ''; }
 .card details .field { margin-top: .6rem; }
-.way .steps { list-style: none; padding: 0; counter-reset: step; display: grid; gap: .6rem; }
-.way .steps li { counter-increment: step; display: grid; grid-template-columns: 1.6rem 1fr; gap: .6rem; align-items: start; }
-.way .steps li::before { content: counter(step); display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--accent); color: var(--accent-text); font-size: .8rem; font-weight: 600; }
+:is(.way, .phone-wizard) .steps { list-style: none; padding: 0; counter-reset: step; display: grid; gap: .6rem; }
+:is(.way, .phone-wizard) .steps li { counter-increment: step; display: grid; grid-template-columns: 1.6rem 1fr; gap: .6rem; align-items: start; }
+:is(.way, .phone-wizard) .steps li::before { content: counter(step); display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--accent); color: var(--accent-text); font-size: .8rem; font-weight: 600; }
 .card .import .row { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: .5rem; }
 .scanner .viewfinder { background: #000; border-radius: 10px; overflow: hidden; aspect-ratio: 1; max-width: 320px; margin: 0 auto .75rem; }
 .scanner video { width: 100%; height: 100%; object-fit: cover; display: block; }

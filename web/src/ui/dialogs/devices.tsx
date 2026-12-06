@@ -21,7 +21,15 @@ type SecondDevice = { step: 'none' } | { step: 'done' } | { step: 'offer'; relay
 
 /** A QR code that moves this profile to Delta Chat on a phone; polling stops when it is unmounted. */
 export const PhoneSetup = defineComponent({
-  props: { client: { type: Object as PropType<DcClient>, required: true } },
+  props: {
+    client: { type: Object as PropType<DcClient>, required: true },
+    /** The phone saved the profile file, which it still has to restore. */
+    fetched: { type: Function as PropType<() => void>, required: true },
+    /** A backup was exported instead, because the profile is too large for the code. */
+    exported: { type: Function as PropType<() => void>, required: true },
+    /** A patched Delta Chat took the profile as a second device; nothing is left to do. */
+    transferred: { type: Function as PropType<() => void>, required: true },
+  },
   setup(props) {
     const ov = useOverlays();
     const { client } = props;
@@ -44,6 +52,7 @@ export const PhoneSetup = defineComponent({
           if (state === 'fetched') {
             void client.markSecured();
             handoff.value = { step: 'fetched' };
+            props.fetched();
             return;
           }
           if (state === 'expired') {
@@ -71,6 +80,7 @@ export const PhoneSetup = defineComponent({
         }, (sent, total) => { running.status = t('phone.sending', { percent: Math.round((sent / total) * 100) }); }, stop.signal);
         void client.markSecured();
         second.value = { step: 'done' };
+        props.transferred();
       } catch (e) {
         if (stop.signal.aborted) return;
         console.warn('second device transfer failed', e);
@@ -92,16 +102,12 @@ export const PhoneSetup = defineComponent({
       switch (s.step) {
         case 'preparing': return <p class="hint">{t('phone.preparing')}</p>;
         case 'uploading': return <p class="hint">{t('phone.uploading', { percent: s.percent })}</p>;
-        case 'shown': return [
-          <QrCode text={s.url} />,
-          <p class="hint">{t('phone.waiting')}</p>,
-          <p class="hint"><a href={s.url} target="_blank" rel="noopener noreferrer">{t('phone.thisDevice')}</a></p>,
-        ];
-        case 'fetched': return <p class="ok">{t('phone.fetched')}</p>;
+        case 'shown': return [<QrCode text={s.url} />, <p class="hint">{t('phone.waiting')}</p>];
+        case 'fetched': return <p class="ok">{t('phone.transferred')}</p>;
         case 'expired': return [<p>{t('phone.expired')}</p>, newCode];
         case 'tooLarge': return [
           <p class="error">{t('phone.tooLarge', { size: mb(s.size), max: mb(s.max) })}</p>,
-          <button type="button" onClick={() => exportDialog(ov, client)}>{t('profile.export')}</button>,
+          <button type="button" onClick={() => exportDialog(ov, client, props.exported)}>{t('profile.export')}</button>,
         ];
         case 'failed': return [<p class="error">{t('phone.failed')}</p>, newCode];
       }
@@ -128,10 +134,7 @@ export const PhoneSetup = defineComponent({
     return () => {
       const step = second.value.step;
       return <div>
-        <div hidden={step === 'running' || step === 'done'}>
-          <p>{t('phone.text')}</p>
-          <div class="phone-setup">{handoffBox()}</div>
-        </div>
+        <div class="phone-setup" hidden={step === 'running' || step === 'done'}>{handoffBox()}</div>
         <div class="phone-setup second-device" hidden={step === 'none'}>{secondBox()}</div>
       </div>;
     };

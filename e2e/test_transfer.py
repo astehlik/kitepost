@@ -62,7 +62,7 @@ def test_second_device_from_the_web(page, patched_rpc):
     page.route("**/config.json", lambda route: route.fulfill(json={"handoffUrl": INVITE}))
     set_passphrase(page)
     submit_new_profile(page)
-    page.get_by_role("button", name="Not yet").click()
+    page.get_by_role("button", name="Installed, without a profile").click()
     capture_clipboard(page)
     page.get_by_role("button", name="Show the code for “Add as second device”").click()
     page.get_by_role("button", name="Copy code").click()
@@ -71,7 +71,7 @@ def test_second_device_from_the_web(page, patched_rpc):
 
     phone = DeltaChat(patched_rpc).add_account()
     patched_rpc.get_backup(phone.id, qr)
-    expect(page.locator(".second-device .ok")).to_have_text("✓ Your phone has the profile.")
+    expect(page.locator(".phone-wizard .ok")).to_have_text("✓ Your phone has the profile.")
     page.get_by_role("button", name="Continue").click()
     login = phone.list_transports()[0]
     assert login["addr"] == own_addr(page), login

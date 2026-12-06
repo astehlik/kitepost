@@ -6,7 +6,7 @@ import pytest
 from deltachat_rpc_client import DeltaChat, EventType
 from playwright.sync_api import expect
 
-from helpers import (INVITE, RELAY, RELAY_IP, addr_of, new_chat, open_chat, own_addr, set_passphrase, submit_new_profile, transport, wait_event,
+from helpers import (INVITE, RELAY, RELAY_IP, addr_of, new_chat, open_chat, own_addr, set_passphrase, skip_phone, submit_new_profile, transport, wait_event,
                      wait_own_msg, wait_text, web_send)
 
 pytestmark = pytest.mark.local_relay
@@ -22,12 +22,12 @@ def create_web_profile_without_code(page):
     set_passphrase(page)
     submit_new_profile(page)
     expect(page.get_by_role("heading", name="Use it on your phone too")).to_be_visible()
-    page.get_by_role("button", name="Not yet").click()
+    page.get_by_role("button", name="Installed, without a profile").click()
 
 
 def create_web_profile(page):
     create_web_profile_without_code(page)
-    return page.get_by_role("link", name="Open the link instead").get_attribute("href")
+    return page.locator(".phone-setup .qr").get_attribute("data-text")
 
 
 def save_on_phone(context, url, tmp_path):
@@ -61,11 +61,11 @@ def test_handoff_survives_a_link_preview(page, context, tmp_path):
     page_url = url.split("#", 1)[0]
     assert context.request.get(page_url).ok
     assert context.request.get(page_url + "/data").status == 405
-    expect(page.locator(".phone-setup .ok")).to_have_count(0)
+    expect(page.locator(".phone-setup .qr")).to_be_visible()
 
     _, backup = save_on_phone(context, url, tmp_path)
     assert backup.stat().st_size > 0
-    expect(page.locator(".phone-setup .ok")).to_contain_text("Your phone has the profile")
+    expect(page.get_by_text("Step 2 of 2: Restore it in Delta Chat")).to_be_visible()
 
 
 def test_handoff_at_signup(page, context, rpc, tmp_path):
@@ -73,7 +73,7 @@ def test_handoff_at_signup(page, context, rpc, tmp_path):
     assert url.startswith(INVITE + "h/") and "#" in url, url
     _, backup = save_on_phone(context, url, tmp_path)
     assert backup.name.startswith("delta-chat-backup-") and backup.suffix == ".tar", backup.name
-    expect(page.locator(".phone-setup .ok")).to_contain_text("Your phone has the profile")
+    expect(page.get_by_text("Step 2 of 2: Restore it in Delta Chat")).to_be_visible()
     page.get_by_role("button", name="Continue").click()
     expect(page.locator(".chatlist")).to_be_visible()
     expect(page.locator(".profile .icon-button.attention")).to_have_count(0)
@@ -94,9 +94,8 @@ def test_handoff_at_signup(page, context, rpc, tmp_path):
 
 def test_handoff_from_profile_keeps_contacts(page, context, rpc, make_account, tmp_path):
     create_web_profile(page)
-    page.get_by_role("button", name="Continue").click()
-    expect(page.get_by_role("heading", name="Back up your profile")).to_be_visible()
-    page.get_by_role("button", name="Later").click()
+    page.get_by_role("button", name="Back", exact=True).click()
+    skip_phone(page)
     unsecured = page.locator(".profile .icon-button.attention")
     expect(unsecured).to_be_visible()
     dora = make_account("Dora")
@@ -108,10 +107,10 @@ def test_handoff_from_profile_keeps_contacts(page, context, rpc, make_account, t
 
     page.get_by_role("button", name="Settings").click()
     page.get_by_role("button", name="Set up phone").click()
-    page.locator("dialog").get_by_role("button", name="Not yet").click()
-    url = page.locator("dialog").get_by_role("link", name="Open the link instead").get_attribute("href")
+    page.locator("dialog").get_by_role("button", name="Installed, without a profile").click()
+    url = page.locator("dialog .phone-setup .qr").get_attribute("data-text")
     _, backup = save_on_phone(context, url, tmp_path)
-    expect(page.locator("dialog .phone-setup .ok")).to_be_visible()
+    expect(page.locator("dialog").get_by_text("Restore it in Delta Chat")).to_be_visible()
     page.locator("dialog").get_by_role("button", name="Close").click()
     expect(unsecured).to_have_count(0)
 

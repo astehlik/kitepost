@@ -36,6 +36,10 @@ for (const [lang, web] of Object.entries({ en, de })) {
       [exportBackup, restoreBackup, setUpPhone, exportFromWeb, importFile]],
   };
 
+  test(`the phone wizard names the button of the handoff page (${lang})`, () => {
+    assert.ok(label('phone.text').includes(plain(LANGUAGES[lang].handoffSave)));
+  });
+
   test(`setup instructions use the same wording (${lang})`, () => {
     for (const [source, [text, phrases]] of Object.entries(sources)) {
       for (const phrase of phrases) assert.ok(text.includes(phrase), `${source} (${lang}) lacks "${phrase}"`);

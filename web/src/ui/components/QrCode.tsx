@@ -9,6 +9,6 @@ export const QrCode = defineComponent({
     const draw = () => el.value?.replaceChildren(trustedSvg(qrSvg(props.text)));
     onMounted(draw);
     watch(() => props.text, draw);
-    return () => <div class="qr" ref={el} />;
+    return () => <div class="qr" ref={el} data-text={props.text} />;
   },
 });
