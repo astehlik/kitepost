@@ -21,7 +21,7 @@ def test_new_profile_picks_a_relay_automatically(page):
     set_passphrase(page)
     page.get_by_role("button", name="Create a new profile").click()
     expect(page.get_by_role("heading", name="Create a new profile")).to_be_visible()
-    expect(page.locator("form")).to_contain_text("chatmail relay that answers quickly is picked")
+    expect(page.locator("form")).to_contain_text("server for your address is picked automatically")
     expect(page.locator(".field", has_text="Chatmail relay")).to_be_hidden()
     page.locator("summary", has_text="Advanced").click()
     relay = page.locator(".field", has_text="Chatmail relay")
@@ -36,7 +36,7 @@ def test_configured_relay_is_shown_without_automatic_choice(page):
     set_passphrase(page)
     page.get_by_role("button", name="Create a new profile").click()
     expect(page.locator(".field", has_text="Chatmail relay").locator("input")).to_have_value("chat.example.org")
-    expect(page.locator("form")).not_to_contain_text("chatmail relay that answers quickly is picked")
+    expect(page.locator("form")).not_to_contain_text("server for your address is picked automatically")
 
 
 def test_existing_profile_ways_explain_the_backup(page):
@@ -44,7 +44,7 @@ def test_existing_profile_ways_explain_the_backup(page):
     page.get_by_role("button", name="I already use Delta Chat").click()
     way = page.locator(".way")
     expect(way).to_contain_text("Settings → Chats and media → Export backup")
-    expect(way).to_contain_text("different key")
+    expect(way).to_contain_text("could not read the messages of the other")
     expect(way.get_by_role("button", name="Import backup file")).to_be_focused()
     scan = way.locator("details", has_text="Transfer with a QR code")
     expect(scan.locator("button")).to_be_hidden()

@@ -185,7 +185,7 @@ def create_profile(page: Page, phone, name="Webby"):
     set_passphrase(page)
     submit_new_profile(page, name)
     expect(page.get_by_role("heading", name="Use it on your phone too")).to_be_visible()
-    page.get_by_role("button", name="Yes, with its own profile").click()
+    page.get_by_role("button", name="Yes, I already chat there").click()
     page.get_by_role("button", name="Only connect as contacts").click()
     phone.secure_join(page.get_by_label("Invite link").input_value())
     wait_event(phone, EventType.SECUREJOIN_JOINER_PROGRESS, lambda e: e.progress == 1000)

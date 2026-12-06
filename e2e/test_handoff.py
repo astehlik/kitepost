@@ -22,7 +22,7 @@ def create_web_profile_without_code(page):
     set_passphrase(page)
     submit_new_profile(page)
     expect(page.get_by_role("heading", name="Use it on your phone too")).to_be_visible()
-    page.get_by_role("button", name="Installed, without a profile").click()
+    page.get_by_role("button", name="Installed, not set up yet").click()
 
 
 def create_web_profile(page):
@@ -107,7 +107,7 @@ def test_handoff_from_profile_keeps_contacts(page, context, rpc, make_account, t
 
     page.get_by_role("button", name="Settings").click()
     page.get_by_role("button", name="Set up phone").click()
-    page.locator("dialog").get_by_role("button", name="Installed, without a profile").click()
+    page.locator("dialog").get_by_role("button", name="Installed, not set up yet").click()
     url = page.locator("dialog .phone-setup .qr").get_attribute("data-text")
     _, backup = save_on_phone(context, url, tmp_path)
     expect(page.locator("dialog").get_by_text("Restore it in Delta Chat")).to_be_visible()

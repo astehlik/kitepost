@@ -43,11 +43,11 @@ def test_wizard_steps_and_skip(page):
     back(page)
     back(page)
 
-    page.get_by_role("button", name="Installed, without a profile").click()
+    page.get_by_role("button", name="Installed, not set up yet").click()
     expect(page.get_by_text("Step 1 of 2: Save the profile on your phone")).to_be_visible()
     back(page)
 
-    page.get_by_role("button", name="Yes, with its own profile").click()
+    page.get_by_role("button", name="Yes, I already chat there").click()
     page.get_by_role("button", name="Only connect as contacts").click()
     expect(page.get_by_label("Invite link")).to_have_value(re.compile(r".+"))
     back(page)
@@ -89,7 +89,7 @@ def test_wizard_without_invite_service_exports_a_backup(page):
 def test_wizard_goes_on_without_noticing_the_phone(page):
     page.route("**/config.json", lambda route: route.fulfill(json={"handoffUrl": INVITE}))
     new_profile(page)
-    page.get_by_role("button", name="Installed, without a profile").click()
+    page.get_by_role("button", name="Installed, not set up yet").click()
     expect(page.locator(".phone-setup .qr")).to_be_visible()
     page.get_by_role("button", name="Saved", exact=True).click()
     expect(page.get_by_text("Step 2 of 2: Restore it in Delta Chat")).to_be_visible()
@@ -99,7 +99,7 @@ def test_wizard_goes_on_without_noticing_the_phone(page):
 def test_second_device_code_has_no_saved_file_button(page):
     page.route("**/config.json", lambda route: route.fulfill(json={"handoffUrl": INVITE}))
     new_profile(page)
-    page.get_by_role("button", name="Installed, without a profile").click()
+    page.get_by_role("button", name="Installed, not set up yet").click()
     expect(page.get_by_role("button", name="Saved", exact=True)).to_be_visible()
     page.get_by_role("button", name="Show the code for “Add as second device”").click()
     expect(page.get_by_role("button", name="Copy code")).to_be_visible()
@@ -116,7 +116,7 @@ def test_wizard_adds_the_profile_through_the_handoff(page, context):
     page.wait_for_timeout(500)
     assert not uploads, uploads
 
-    page.get_by_role("button", name="Yes, with its own profile").click()
+    page.get_by_role("button", name="Yes, I already chat there").click()
     page.get_by_role("button", name="Add this profile").click()
     expect(page.get_by_text("Step 1 of 2: Save the profile on your phone")).to_be_visible()
     url = page.locator(".phone-setup .qr").get_attribute("data-text")
@@ -136,7 +136,7 @@ def test_wizard_adds_the_profile_through_the_handoff(page, context):
 
 def test_wizard_replaces_the_profile_with_the_phones(page):
     new_profile(page)
-    page.get_by_role("button", name="Yes, with its own profile").click()
+    page.get_by_role("button", name="Yes, I already chat there").click()
     page.get_by_role("button", name="Use the phone's profile instead").click()
     expect(page.locator(".phone-wizard")).to_contain_text("Settings → Chats and media → Export backup")
     page.get_by_role("button", name="Delete profile").click()
@@ -158,7 +158,7 @@ def test_settings_replace_the_profile_with_the_phones(page):
     page.get_by_role("button", name="Settings").first.click()
     page.get_by_role("button", name="Set up phone").click()
     dialog = page.locator("dialog")
-    dialog.get_by_role("button", name="Yes, with its own profile").click()
+    dialog.get_by_role("button", name="Yes, I already chat there").click()
     dialog.get_by_role("button", name="Use the phone's profile instead").click()
     dialog.get_by_role("button", name="Delete profile").click()
     page.locator("dialog").last.get_by_role("button", name="Delete").click()
@@ -182,7 +182,7 @@ def test_wizard_on_a_phone_links_instead_of_showing_codes(page):
     back(page)
     back(page)
 
-    page.get_by_role("button", name="Yes, with its own profile").click()
+    page.get_by_role("button", name="Yes, I already chat there").click()
     page.get_by_role("button", name="Only connect as contacts").click()
     expect(page.get_by_role("link", name="Open in Delta Chat")).to_have_attribute("href", re.compile(r"^https://i\.delta\.chat/#"))
     expect(page.locator(".phone-wizard .qr")).to_have_count(0)

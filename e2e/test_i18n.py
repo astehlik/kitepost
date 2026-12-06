@@ -34,7 +34,7 @@ def test_web_client_in_german(german, make_account):
     page.locator(".field", has_text="Chatmail-Relay").locator("input").fill(RELAY)
     page.get_by_role("button", name="Profil erstellen").click()
     expect(page.get_by_role("heading", name="Auch auf dem Handy nutzen")).to_be_visible()
-    page.get_by_role("button", name="Ja, mit einem eigenen Profil").click()
+    page.get_by_role("button", name="Ja, ich chatte dort schon").click()
     page.get_by_role("button", name="Nur als Kontakte verbinden").click()
     phone = make_account("Phone")
     phone.secure_join(page.get_by_label("Einladungslink").input_value())

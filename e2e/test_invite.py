@@ -175,7 +175,7 @@ def test_web_client_logs_in_from_invite(admin, context):
     expect(web.get_by_role("button", name="Back", exact=True)).to_have_count(0)
     web.get_by_role("button", name="Log in").click()
     expect(web.get_by_role("heading", name="Use it on your phone too")).to_be_visible()
-    web.get_by_role("button", name="Installed, without a profile").click()
+    web.get_by_role("button", name="Installed, not set up yet").click()
     expect(web.locator(".phone-setup svg")).to_be_visible()
     web.get_by_role("button", name="Back", exact=True).click()
     skip_phone(web)

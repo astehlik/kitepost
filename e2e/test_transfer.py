@@ -62,7 +62,7 @@ def test_second_device_from_the_web(page, patched_rpc):
     page.route("**/config.json", lambda route: route.fulfill(json={"handoffUrl": INVITE}))
     set_passphrase(page)
     submit_new_profile(page)
-    page.get_by_role("button", name="Installed, without a profile").click()
+    page.get_by_role("button", name="Installed, not set up yet").click()
     capture_clipboard(page)
     page.get_by_role("button", name="Show the code for “Add as second device”").click()
     page.get_by_role("button", name="Copy code").click()
