@@ -58,6 +58,13 @@ def browser_type_launch_args(browser_type_launch_args, browser_name):
 
 
 @pytest.fixture(scope="session")
+def connect_options():
+    """A browser in Playwright's Docker image, for WebKit, which does not run on every Linux."""
+    endpoint = os.environ.get("PLAYWRIGHT_WS_ENDPOINT")
+    return {"endpoint": endpoint} if endpoint else None
+
+
+@pytest.fixture(scope="session")
 def browser_context_args(browser_context_args):
     # page.route() does not see requests that a service worker answers; test_offline allows it.
     return {**browser_context_args, "service_workers": "block"}
