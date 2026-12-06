@@ -24,7 +24,13 @@ try {
 // Each step is a history entry with the page's own URL, so the back button and a reload keep the
 // fragment with the key and return to the same step, e.g. after installing the app.
 function show(name, focus) {
-  for (const step of box.querySelectorAll('[data-step]')) {
+  const steps = [...box.querySelectorAll('[data-step]')];
+  // A step remembered in another layout, e.g. installing on a computer, may not exist in this one.
+  if (!steps.some(step => step.dataset.step === name)) {
+    name = 'choose';
+    history.replaceState(null, '');
+  }
+  for (const step of steps) {
     step.hidden = step.dataset.step !== name;
     if (!step.hidden && focus) step.querySelector('h2').focus();
   }

@@ -334,6 +334,22 @@ def test_phone_opens_delta_chat_with_installing_as_a_hint(admin, browser):
         phone.close()
 
 
+def test_result_page_falls_back_to_the_choice_for_a_step_it_lacks(admin, browser):
+    """A step remembered on a computer, such as installing, does not exist in the phone layout."""
+    phone = browser.new_context(user_agent=IPHONE)
+    try:
+        page = phone.new_page()
+        redeem(page, create_invite(admin))
+        page.evaluate("() => history.replaceState({ step: 'install' }, '')")
+        page.reload()
+        expect(page.get_by_role("heading", name="How do you want to chat?")).to_be_visible()
+        page.get_by_role("button", name="Use Delta Chat on this phone").click()
+        page.get_by_role("button", name="Back").click()
+        expect(page.get_by_role("heading", name="How do you want to chat?")).to_be_visible()
+    finally:
+        phone.close()
+
+
 def test_computer_shows_no_install_hint_before_the_invite(admin, context):
     page = context.new_page()
     page.goto(create_invite(admin))
