@@ -107,7 +107,20 @@ function messageBox(link) {
     h('div', { class: 'actions' }, h('button', { onclick: e => copyText(e.currentTarget, text.value, () => text.select()) }, T('copyMessage'))));
 }
 
+/** Shows "Sign out" beside the language select while signed in. */
+function showSignOut(signedIn) {
+  const tools = document.querySelector('.card-tools');
+  tools.querySelector('.sign-out')?.remove();
+  if (signedIn) {
+    tools.prepend(h('button', {
+      class: 'compact sign-out',
+      onclick: () => { sessionStorage.removeItem('invite-admin-token'); token = ''; login(); },
+    }, T('signOut')));
+  }
+}
+
 function login(error) {
+  showSignOut(false);
   const input = h('input', { type: 'password', autocomplete: 'current-password', placeholder: T('token') });
   const submit = h('button', { class: 'primary', type: 'submit' }, T('signIn'));
   const children = [h('h1', {}, T('title')), h('form', {
@@ -131,6 +144,7 @@ async function render(created) {
   } catch (e) {
     return login(e.message);
   }
+  showSignOut(true);
   const note = h('input', { name: 'note', maxlength: '200', placeholder: T('notePlaceholder') });
   const days = h('input', { name: 'days', type: 'number', min: '0', max: '365', value: '7' });
   const uses = h('input', { name: 'uses', type: 'number', min: '1', max: '100', value: '1' });
@@ -179,8 +193,7 @@ async function render(created) {
     }, T('revoke')) : null)));
 
   root.replaceChildren(h('h1', {}, T('title')), form, error, ...(box ? [box] : []),
-    h('table', {}, h('thead', {}, h('tr', {}, ...[T('note'), T('status'), T('accounts'), T('valid'), ''].map(t => h('th', {}, t)))), h('tbody', {}, ...rows)),
-    h('p', {}, h('button', { onclick: () => { sessionStorage.removeItem('invite-admin-token'); token = ''; login(); } }, T('signOut'))));
+    h('table', {}, h('thead', {}, h('tr', {}, ...[T('note'), T('status'), T('accounts'), T('valid'), ''].map(t => h('th', {}, t)))), h('tbody', {}, ...rows)));
 }
 
 token ? render() : login();

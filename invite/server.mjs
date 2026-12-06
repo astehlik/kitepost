@@ -129,7 +129,7 @@ function page(lang, title, body, { script, switchLanguage = false, root = '' } =
 <html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
 <title>${esc(title)}</title><link rel="stylesheet" href="${root}${versioned('style.css')}"></head>
-<body><main class="card">${select}${body}</main>${scripts.map(s => `<script src="${root}${versioned(s)}" type="module"></script>`).join('')}</body></html>`;
+<body><main class="card">${select ? `<div class="card-tools">${select}</div>` : ''}${body}</main>${scripts.map(s => `<script src="${root}${versioned(s)}" type="module"></script>`).join('')}</body></html>`;
 }
 
 const SECURITY_HEADERS = {

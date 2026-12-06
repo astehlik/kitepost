@@ -86,6 +86,14 @@ def test_static_files_change_their_url_with_their_content(context):
         assert version == hashlib.sha256(body).hexdigest()[:12], url
 
 
+def test_sign_out_sits_beside_the_language_select(admin):
+    tools = admin.locator(".card-tools")
+    tools.get_by_role("button", name="Sign out").click()
+    expect(admin.locator('input[type="password"]')).to_be_visible()
+    expect(tools.get_by_role("button", name="Sign out")).to_have_count(0)
+    expect(tools.get_by_label("Language")).to_be_visible()
+
+
 def test_copy_gives_feedback(admin):
     create_invite(admin)
     button = admin.locator(".linkrow button")
