@@ -160,7 +160,7 @@ def test_create_button_is_disabled_while_submitting(admin, context):
     friend = context.new_page()
     friend.goto(create_invite(admin))
     # Keeps the page, so the state during the submission can be inspected.
-    friend.evaluate("document.querySelector('form').addEventListener('submit', e => e.preventDefault())")
+    friend.evaluate("document.querySelector('form[method=post]').addEventListener('submit', e => e.preventDefault())")
     button = friend.get_by_role("button", name="Create my address")
     button.click()
     expect(button).to_be_disabled()

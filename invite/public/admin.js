@@ -104,7 +104,7 @@ function messageBox(link) {
   return h('div', { class: 'message' },
     h('div', { class: 'linkrow' }, h('strong', {}, T('message')), select),
     text,
-    h('button', { onclick: e => copyText(e.currentTarget, text.value, () => text.select()) }, T('copyMessage')));
+    h('div', { class: 'actions' }, h('button', { onclick: e => copyText(e.currentTarget, text.value, () => text.select()) }, T('copyMessage'))));
 }
 
 function login(error) {
@@ -118,7 +118,7 @@ function login(error) {
       sessionStorage.setItem('invite-admin-token', token);
       whileBusy(submit, render);
     },
-  }, input, submit)];
+  }, input, h('div', { class: 'actions' }, submit))];
   if (error) children.push(h('p', { class: 'error' }, error));
   root.replaceChildren(...children);
   input.focus();
@@ -149,7 +149,7 @@ async function render(created) {
   h('label', { class: 'wide' }, h('span', {}, T('note')), note),
   h('label', {}, h('span', {}, T('days')), days),
   h('label', {}, h('span', {}, T('uses')), uses),
-  h('div', { class: 'wide' }, submit));
+  h('div', { class: 'wide actions' }, submit));
 
   const box = created ? h('div', { class: 'created' },
     h('strong', {}, T('created')),

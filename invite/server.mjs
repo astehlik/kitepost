@@ -115,18 +115,21 @@ function dclogin(addr, password) {
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-/** `switchLanguage` adds links to the other languages, for pages that can safely be reloaded. */
-/** `root` leads from the page's path back to the service root. */
+/**
+ * `switchLanguage` adds the language select at the top right, for pages that can safely be reloaded.
+ * `root` leads from the page's path back to the service root.
+ */
 function page(lang, title, body, { script, switchLanguage = false, root = '' } = {}) {
-  const others = switchLanguage
-    ? `<p class="lang-switch">${Object.entries(LANGUAGES).filter(([code]) => code !== lang)
-      .map(([code, m]) => `<a href="?lang=${code}" hreflang="${code}" lang="${code}">${m.langName}</a>`).join(' · ')}</p>`
+  const select = switchLanguage
+    ? `<form class="lang-switch" method="get"><select name="lang" aria-label="${translator(lang)('language')}">${Object.entries(LANGUAGES)
+      .map(([code, m]) => `<option value="${code}" lang="${code}"${code === lang ? ' selected' : ''}>${m.langName}</option>`).join('')}</select></form>`
     : '';
+  const scripts = [...(switchLanguage ? ['lang.js'] : []), ...(script ? [script] : [])];
   return `<!doctype html>
 <html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
 <title>${esc(title)}</title><link rel="stylesheet" href="${root}style.css"></head>
-<body><main class="card">${body}${others}</main>${script ? `<script src="${root}${script}" type="module"></script>` : ''}</body></html>`;
+<body><main class="card">${select}${body}</main>${scripts.map(s => `<script src="${root}${s}" type="module"></script>`).join('')}</body></html>`;
 }
 
 const SECURITY_HEADERS = {
@@ -158,8 +161,8 @@ function invitePage(lang, inv, mobile) {
 ${inv.note ? `<p class="note">${esc(inv.note)}</p>` : ''}
 ${mobile ? `<section class="way install-first"><p>${T('inviteInstallFirst')}</p>
   <p><a class="button" href="install">${T('installTitle')}</a></p></section>` : ''}
-<form method="post"><button class="primary" type="submit">${T('inviteButton')}</button></form>
-<p class="small">${T('inviteOnce')}</p>`, { script: 'submit.js', switchLanguage: true });
+<p class="small">${T('inviteOnce')}</p>
+<form method="post" class="actions"><button class="primary" type="submit">${T('inviteButton')}</button></form>`, { script: 'submit.js', switchLanguage: true });
 }
 
 function publicUrl(req, path) {
@@ -360,6 +363,7 @@ const STATIC = {
   'handoff.js': ['text/javascript; charset=utf-8', new URL('./public/handoff.js', import.meta.url)],
   'submit.js': ['text/javascript; charset=utf-8', new URL('./public/submit.js', import.meta.url)],
   'setup.js': ['text/javascript; charset=utf-8', new URL('./public/setup.js', import.meta.url)],
+  'lang.js': ['text/javascript; charset=utf-8', new URL('./public/lang.js', import.meta.url)],
 };
 
 // Redeeming is serialised so two clicks on one link cannot both create an account.

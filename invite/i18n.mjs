@@ -4,6 +4,7 @@ const COOKIE = 'kitepost_lang';
 
 const en = {
   langName: 'English',
+  language: 'Language',
   invalidTitle: 'Invite not valid',
   invalidHeading: 'This invite is no longer valid',
   invalidText: 'It may have been used already or expired. Ask the person who sent it for a new one.',
@@ -75,6 +76,7 @@ const en = {
 
 const de = {
   langName: 'Deutsch',
+  language: 'Sprache',
   invalidTitle: 'Einladung ungültig',
   invalidHeading: 'Diese Einladung ist nicht mehr gültig',
   invalidText: 'Vielleicht wurde sie schon benutzt oder ist abgelaufen. Bitte die Person, die sie dir geschickt hat, um eine neue.',
