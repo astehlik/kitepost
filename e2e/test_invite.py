@@ -134,7 +134,7 @@ def test_result_page_leads_through_the_ways(admin, context):
     _, dclogin = redeem(friend, create_invite(admin))
     expect(friend.get_by_role("heading", name="How do you want to chat?")).to_be_visible()
     expect(friend.locator(".way-option strong")).to_have_text(
-        ["Use Kitepost in the browser", "Only use Delta Chat on the phone", "Save for later"])
+        ["Use Delta Chat in the browser", "Only use Delta Chat on the phone", "Save for later"])
 
     friend.get_by_role("button", name="Only use Delta Chat on the phone").click()
     expect(friend.get_by_role("heading", name="Step 1 of 2: Install Delta Chat on your phone")).to_be_visible()
@@ -152,7 +152,7 @@ def test_result_page_leads_through_the_ways(admin, context):
     friend.get_by_role("button", name="Back").click()
     expect(friend.get_by_role("heading", name="Step 1 of 2: Install Delta Chat on your phone")).to_be_visible()
     friend.go_back()
-    friend.get_by_role("button", name="Use Kitepost in the browser").click()
+    friend.get_by_role("button", name="Use Delta Chat in the browser").click()
     expect(friend.get_by_role("link", name="Continue in the browser")).to_be_visible()
     friend.get_by_role("button", name="Back").click()
     friend.get_by_role("button", name="Save for later").click()
@@ -310,7 +310,7 @@ def test_phone_opens_delta_chat_with_installing_as_a_hint(admin, browser):
             "href", "https://get.delta.chat")
         addr, dclogin = redeem(page, link)
         expect(page.locator(".way-option strong")).to_have_text(
-            ["Use Delta Chat on this phone", "Use Kitepost in the browser", "Save for later"])
+            ["Use Delta Chat on this phone", "Use Delta Chat in the browser", "Save for later"])
         page.get_by_role("button", name="Use Delta Chat on this phone").click()
         app = page.locator('[data-step="app"]')
         expect(app.get_by_role("heading")).to_have_text("Set up your address in Delta Chat")
