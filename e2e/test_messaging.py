@@ -51,6 +51,28 @@ def test_read_receipts_both_ways(web, dora):
     wait_state(dora.acc, msg.id, MessageState.OUT_MDN_RCVD)
 
 
+def test_read_receipt_is_sent_after_a_failed_attempt(web, dora):
+    page = web.page
+    smtp = {"down": True}
+
+    def route(ws):
+        if smtp["down"]:
+            ws.close()
+        else:
+            ws.connect_to_server()
+    page.route_web_socket(re.compile(r"port=465"), route)
+    with page.expect_console_message(lambda m: m.text.startswith("MDN failed")):
+        msg = dora.chat.send_text("read while sending fails")
+    smtp["down"] = False
+    reload_and_unlock(page)
+    # Waits in the page, because time.sleep() would block the route handler.
+    for _ in range(60):
+        if dora.acc.get_message_by_id(msg.id).get_snapshot().state == MessageState.OUT_MDN_RCVD:
+            break
+        page.wait_for_timeout(500)
+    assert dora.acc.get_message_by_id(msg.id).get_snapshot().state == MessageState.OUT_MDN_RCVD
+
+
 def test_settings_page(web):
     page = web.page
     open_chat(page, "Phone")

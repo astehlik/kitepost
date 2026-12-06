@@ -115,6 +115,9 @@ export class DcClient extends EventTarget {
   private seen = new Set<string>();
   /** UIDs per relay address that still need `\Seen` or deleting on the server. */
   private seenQueue = new Map<string, Set<number>>();
+  /** Read receipts not sent yet: to a contact's fingerprint, or to the own devices for ''. */
+  private mdnQueue: { to: string; mids: string[] }[] = [];
+  private mdnFlush?: Promise<void>;
   private deleteQueue = new Map<string, Set<number>>();
   private ephemeralTimeout: ReturnType<typeof setTimeout> | undefined;
   private current: ServerUid | undefined;
@@ -202,6 +205,7 @@ export class DcClient extends EventTarget {
       const byRelay = Array.isArray(stored) ? { [config.addr]: stored } : stored ?? {};
       for (const [addr, uids] of Object.entries(byRelay)) c[key].set(addr, new Set(uids));
     }
+    c.mdnQueue = (await store.get<typeof c.mdnQueue>('mdnQueue')) ?? [];
     // Kitepost has no contact list to start a chat with oneself, so "Saved messages" always exists.
     await c.selfChat();
     return c;
@@ -652,8 +656,32 @@ export class DcClient extends EventTarget {
         rest.push(m.id);
       }
     }
-    for (const [sender, mids] of bySender) await this.sendMdn(sender, mids).catch(e => console.warn('MDN failed', e));
-    if (this.config.bccSelf && rest.length) await this.sendSelfMdn(rest).catch(e => console.warn('self MDN failed', e));
+    for (const [sender, mids] of bySender) this.mdnQueue.push({ to: sender.fingerprint, mids });
+    if (this.config.bccSelf && rest.length) this.mdnQueue.push({ to: '', mids: rest });
+    await this.store.put('mdnQueue', this.mdnQueue);
+    await this.flushMdns();
+  }
+
+  /** Sends the queued read receipts; the IMAP loop calls it again, so failed ones go out later. */
+  private flushMdns(): Promise<void> {
+    this.mdnFlush ??= this.sendQueuedMdns().finally(() => { this.mdnFlush = undefined; });
+    return this.mdnFlush;
+  }
+
+  private async sendQueuedMdns() {
+    while (this.mdnQueue.length) {
+      const { to, mids } = this.mdnQueue[0];
+      const contact = to ? this.contacts.get(to) : undefined;
+      try {
+        if (!to) await this.sendSelfMdn(mids);
+        else if (contact?.publicKey && !contact.blocked) await this.sendMdn(contact, mids);
+      } catch (e) {
+        if (!leaving) console.warn('MDN failed', e);
+        return;
+      }
+      this.mdnQueue.shift();
+      await this.store.put('mdnQueue', this.mdnQueue);
+    }
   }
 
   get readReceipts(): boolean {
@@ -2316,6 +2344,7 @@ export class DcClient extends EventTarget {
             const toDelete: number[] = [];
             await this.flushQueue(imap, addr, 'seenQueue');
             await this.flushQueue(imap, addr, 'deleteQueue');
+            if (main()) await this.flushMdns();
             await imap.fetchNewer(box.lastUid, async m => {
               if (await this.receive(m.body, { uid: m.uid, validity: box.uidValidity, relay: box.addr })) toDelete.push(m.uid);
               box.lastUid = Math.max(box.lastUid, m.uid);
