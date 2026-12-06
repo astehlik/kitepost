@@ -4,7 +4,8 @@ import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../../../i18n
 import { canHandoff } from '../../lib/config';
 import { addRelayDialog, editRelayDialog } from '../../dialogs/relays';
 import { blockedDialog } from '../../dialogs/contacts';
-import { exportDialog, phoneDialog, transferDialog } from '../../dialogs/devices';
+import { exportDialog, transferDialog } from '../../dialogs/devices';
+import { phoneDialog } from '../../dialogs/phone';
 import { DATE_LOCALES, dateLocale, getDateLocale, setDateLocale, type DateLocale, formatFingerprint } from '../../lib/format';
 import { getTheme, setTheme, THEMES, type Theme } from '../../lib/theme';
 import { textDialog, busyClick, errorDialog } from '../../overlays/dialog';
@@ -121,7 +122,7 @@ export const SettingsView = defineComponent({
           <Section title={t('settings.devices')}>
             {config.secured ? null : <p class="warning callout">{t('backup.unsecured')}</p>}
             <div class="way-grid">
-              {canHandoff ? <ActionCard icon={WAY_ICONS.deltaChat} title={t('profile.phone')} text={t('devices.phoneText')} onClick={() => phoneDialog(ov, client)} /> : null}
+              <ActionCard icon={WAY_ICONS.deltaChat} title={t('profile.phone')} text={t('devices.phoneText')} onClick={() => phoneDialog(ov, client, canHandoff)} />
               <ActionCard icon={WAY_ICONS.otherBrowser} title={t('transfer.button')} text={t('devices.transferText')} onClick={() => transferDialog(ov, client)} />
               <ActionCard icon={EXPORT_ICON} title={t('profile.export')} text={t('devices.exportText')} onClick={() => exportDialog(ov, client)} />
             </div>

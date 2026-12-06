@@ -11,7 +11,8 @@ import { attachmentSummary } from '../../lib/media';
 import { busyClick, errorDialog } from '../../overlays/dialog';
 import { listenForItemMenu, showMenu } from '../../overlays/menu';
 import { canHandoff } from '../../lib/config';
-import { exportDialog, phoneDialog } from '../../dialogs/devices';
+import { exportDialog } from '../../dialogs/devices';
+import { phoneDialog } from '../../dialogs/phone';
 import { showInvite } from '../../dialogs/invite';
 import { timerDialog } from '../../dialogs/chat';
 import { useMain } from '../state';
@@ -74,7 +75,7 @@ export const Sidebar = defineComponent({
           <p>{`${t('key.warning')} ${t(canHandoff ? 'key.replacePhone' : 'key.replaceBackup')}`}</p>,
           <div class="row">
             {canHandoff
-              ? <button class="primary" onClick={() => phoneDialog(ov, client)}>{t('profile.phone')}</button>
+              ? <button class="primary" onClick={() => phoneDialog(ov, client, canHandoff)}>{t('profile.phone')}</button>
               : <button class="primary" onClick={() => exportDialog(ov, client)}>{t('profile.export')}</button>}
             <button onClick={busyClick(ov, () => client.hideForeignKeyWarning())}>{t('key.hide')}</button>
           </div>,

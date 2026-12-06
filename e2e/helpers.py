@@ -172,11 +172,19 @@ def submit_new_profile(page: Page, name="Webby"):
     page.get_by_role("button", name="Create profile").click()
 
 
+def skip_phone(page: Page):
+    """Skips the phone after setup and the backup reminder that follows."""
+    page.get_by_role("button", name="I don't want to use it on my phone").click()
+    page.get_by_role("button", name="Later").click()
+
+
 def create_profile(page: Page, phone, name="Webby"):
     """Creates a web profile and connects it to `phone` via the QR code shown after setup."""
     set_passphrase(page)
     submit_new_profile(page, name)
-    expect(page.get_by_role("heading", name="Connect your phone")).to_be_visible()
+    expect(page.get_by_role("heading", name="Use it on your phone too")).to_be_visible()
+    page.get_by_role("button", name="Yes, with its own profile").click()
+    page.get_by_role("button", name="Only connect as contacts").click()
     phone.secure_join(page.get_by_label("Invite link").input_value())
     wait_event(phone, EventType.SECUREJOIN_JOINER_PROGRESS, lambda e: e.progress == 1000)
     expect(page.locator(".status.ok")).to_be_visible()

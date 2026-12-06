@@ -7,7 +7,7 @@ import pytest
 from deltachat_rpc_client import DeltaChat
 from playwright.sync_api import expect
 
-from helpers import ADMIN_TOKEN, INVITE, INVITE_APP_URL, RELAY, URL, own_addr, relay_exec, set_passphrase, submit_new_profile, transport
+from helpers import ADMIN_TOKEN, INVITE, INVITE_APP_URL, RELAY, URL, own_addr, relay_exec, set_passphrase, skip_phone, submit_new_profile, transport
 
 pytestmark = pytest.mark.local_relay
 
@@ -121,6 +121,7 @@ def test_web_client_logs_in_from_invite(admin, context):
     expect(web.get_by_role("button", name="Back", exact=True)).to_have_count(0)
     web.get_by_role("button", name="Log in").click()
     expect(web.get_by_role("heading", name="Use it on your phone too")).to_be_visible()
+    web.get_by_role("button", name="Not yet").click()
     expect(web.locator(".phone-setup svg")).to_be_visible()
     web.get_by_role("button", name="Continue").click()
     web.get_by_role("button", name="Later").click()
@@ -194,7 +195,7 @@ def test_second_key_on_the_same_address_is_reported(admin, context, rpc):
     web = context.new_page()
     set_passphrase(web, URL + web_link.removeprefix(INVITE_APP_URL))
     web.get_by_role("button", name="Log in").click()
-    web.get_by_role("button", name="Continue").click()
+    skip_phone(web)
     expect(web.locator(".status.ok")).to_be_visible()
     warning = web.locator(".key-warning")
     expect(warning).to_be_hidden()

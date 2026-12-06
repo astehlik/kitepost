@@ -11,7 +11,7 @@ import { screen } from './screen';
 import { randomAlnum } from '../lib/encoding';
 import { bind, formJob } from './form';
 import { importView } from './import';
-import { renderPhoneSetup, renderConnectPhone } from './phone';
+import { renderPhoneSetup } from './phone';
 import { onboarding } from './state';
 import { ActionCard } from '../components/ActionCard';
 import { Field } from '../components/Field';
@@ -82,8 +82,7 @@ async function finishSetup(client: DcClient) {
   onboarding.login = undefined;
   onboarding.setupStore = undefined;
   leaveSetupUrl();
-  if (await handoffAvailable(handoffBase(), client.config.addr)) renderPhoneSetup(client);
-  else await renderConnectPhone(client);
+  renderPhoneSetup(client, await handoffAvailable(handoffBase(), client.config.addr));
 }
 
 function profileForm(store: Store, way: 'new' | 'login') {

@@ -12,7 +12,7 @@ from deltachat_rpc_client import DeltaChat, EventType
 from playwright.sync_api import expect
 
 from conftest import start_rpc
-from helpers import (INVITE, PASSPHRASE, PORT, RELAY, RELAY_IP, URL, addr_of, capture_clipboard, configure, open_chat, own_addr, reload_and_unlock, set_passphrase, submit_new_profile, transport,
+from helpers import (INVITE, PASSPHRASE, PORT, RELAY, RELAY_IP, URL, addr_of, capture_clipboard, configure, open_chat, own_addr, reload_and_unlock, set_passphrase, skip_phone, submit_new_profile, transport,
                      wait_event, wait_own_msg, wait_text, web_send)
 
 needs_patched_core = pytest.mark.skipif(not os.environ.get("DC_RPC_SERVER"), reason="needs a patched core in DC_RPC_SERVER")
@@ -62,6 +62,7 @@ def test_second_device_from_the_web(page, patched_rpc):
     page.route("**/config.json", lambda route: route.fulfill(json={"handoffUrl": INVITE}))
     set_passphrase(page)
     submit_new_profile(page)
+    page.get_by_role("button", name="Not yet").click()
     capture_clipboard(page)
     page.get_by_role("button", name="Show the code for “Add as second device”").click()
     page.get_by_role("button", name="Copy code").click()
@@ -108,7 +109,7 @@ def offer_transfer(page):
     """Creates a profile and opens the transfer dialog; returns the dialog."""
     set_passphrase(page)
     submit_new_profile(page)
-    page.get_by_role("button", name="Continue").click()
+    skip_phone(page)
     page.get_by_role("button", name="Settings").first.click()
     page.get_by_role("button", name="Transfer to another device").click()
     dialog = page.locator("dialog")
@@ -173,7 +174,7 @@ def test_transfer_by_code_to_another_instance(page, browser):
 def test_transfer_link_in_a_browser_with_a_profile(page):
     set_passphrase(page)
     submit_new_profile(page)
-    page.get_by_role("button", name="Continue").click()
+    skip_phone(page)
     page.goto(URL + "?reload#transfer=DCBACKUP5%3Ax")
     page.locator('input[type="password"]').fill(PASSPHRASE)
     page.get_by_role("button", name="Unlock").click()

@@ -450,3 +450,4 @@ button.emoji.more { font-size: 1.1rem; color: var(--muted); }
 .card details.fallback .steps { margin-top: .8rem; }
 .card details.fallback > .hint { margin: .8rem 0 .6rem; }
 .way > details { margin-top: 1rem; }
+.phone-wizard > .primary { margin-top: 1rem; }

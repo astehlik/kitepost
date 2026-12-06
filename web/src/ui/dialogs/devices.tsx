@@ -225,10 +225,6 @@ export function transferDialog(ov: Overlays, client: DcClient) {
   dialog(ov, t('transfer.title'), () => <Transfer client={client} />, [{ label: t('close'), primary: true }]);
 }
 
-export function phoneDialog(ov: Overlays, client: DcClient) {
-  dialog(ov, t('profile.phone'), () => <div class="invite"><PhoneSetup client={client} /></div>, [{ label: t('close'), primary: true }]);
-}
-
 export function exportDialog(ov: Overlays, client: DcClient, done?: () => void) {
   dialog(ov, t('export.title'), () => <div>
     <p>{t('export.text')}</p>
