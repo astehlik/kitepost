@@ -161,14 +161,20 @@ def test_messages_of_the_same_second_keep_their_order(web, dora):
     box.press("Enter")
     dora.chat.send_text("second, from core")
     expect(page.locator(".msg.in", has_text="second, from core")).to_be_visible()
+
+    def timestamps():
+        """Both messages as Dora's core recorded them, to tell a clock problem from a sorting one."""
+        snaps = [m.get_snapshot() for m in dora.chat.get_messages()]
+        return {m.text: {"sent": m.timestamp, "sort": m.sort_timestamp, "received": m.received_timestamp, "id": m.id} for m in snaps if m.text.startswith(("first,", "second,"))}
+
     texts = page.locator(".messages .msg .text").all_inner_texts()
-    assert texts.index("first, from the browser") < texts.index("second, from core"), texts
+    assert texts.index("first, from the browser") < texts.index("second, from core"), (texts, timestamps())
 
     reload_and_unlock(page)
     page.locator(".chatlist li", has_text="Dora").first.click()
     expect(page.locator(".msg.in", has_text="second, from core")).to_be_visible()
     texts = page.locator(".messages .msg .text").all_inner_texts()
-    assert texts.index("first, from the browser") < texts.index("second, from core"), texts
+    assert texts.index("first, from the browser") < texts.index("second, from core"), (texts, timestamps())
 
 
 def wait_core_text(acc, msg_id, text):
