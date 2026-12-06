@@ -54,8 +54,9 @@ th, td { text-align: left; padding: .45rem .3rem; border-bottom: 1px solid var(-
 .message .linkrow select { width: auto; }
 .message textarea { margin-top: .4rem; resize: vertical; }
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .6rem; margin-top: 1.2rem; }
-form.grid .actions { margin-top: 0; }
-.message .actions { margin-top: .6rem; }
+form.signin { display: grid; gap: .8rem; }
+:is(form.grid, form.signin) .actions { margin-top: 0; }
+.message .actions { margin-top: .8rem; }
 td.status, td.dates span, td.action { white-space: nowrap; }
 td.action { text-align: right; padding-block: .25rem; }
 td.accounts .account { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .2rem .5rem; padding-block: .1rem; }
