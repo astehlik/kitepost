@@ -53,7 +53,7 @@ def redeem(page, link):
 
 
 def web_link(page):
-    """The link of "Continue in the browser", which sits in a step of the result page."""
+    """The link of "Open in the browser", which sits in a step of the result page."""
     return page.locator("a[data-web]").get_attribute("href")
 
 
@@ -154,7 +154,7 @@ def test_result_page_leads_through_the_ways(admin, context):
     expect(friend.get_by_role("heading", name="Step 1 of 2: Install Delta Chat on your phone")).to_be_visible()
     friend.go_back()
     friend.get_by_role("button", name="Use Delta Chat in the browser").click()
-    expect(friend.get_by_role("link", name="Continue in the browser")).to_be_visible()
+    expect(friend.get_by_role("link", name="Open in the browser")).to_be_visible()
     friend.get_by_role("button", name="Back").click()
     friend.get_by_role("button", name="Save for later").click()
     expect(friend.locator(".save input")).to_have_value(friend.url)
@@ -346,6 +346,22 @@ def test_result_page_falls_back_to_the_choice_for_a_step_it_lacks(admin, browser
         page.get_by_role("button", name="Use Delta Chat on this phone").click()
         page.get_by_role("button", name="Back").click()
         expect(page.get_by_role("heading", name="How do you want to chat?")).to_be_visible()
+    finally:
+        phone.close()
+
+
+def test_result_page_buttons_fit_in_one_row_on_a_small_phone(admin, browser):
+    phone = browser.new_context(user_agent=IPHONE, locale="de-DE", viewport={"width": 360, "height": 740})
+    try:
+        page = phone.new_page()
+        page.goto(create_invite(admin))
+        page.get_by_role("button", name="Meine Adresse erstellen").click()
+        for way in ("Delta Chat auf diesem Handy nutzen", "Delta Chat im Browser nutzen"):
+            page.get_by_role("button", name=way).click()
+            step = page.locator("[data-step]:visible .step-actions")
+            back, forward = step.get_by_role("button", name="Zurück"), step.locator(".step-forward > *")
+            assert back.bounding_box()["y"] == forward.bounding_box()["y"], way
+            back.click()
     finally:
         phone.close()
 
