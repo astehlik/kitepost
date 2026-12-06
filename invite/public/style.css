@@ -41,7 +41,7 @@ button[aria-busy="true"]::after { content: ''; display: inline-block; width: .85
 }
 h3 { font-size: 1rem; margin: 0 0 .3rem; }
 .qr { display: block; width: min(260px, 100%); height: auto; background: #fff; border-radius: 8px; }
-input, select { font: inherit; padding: .45rem .6rem; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); width: 100%; }
+input, select, textarea { font: inherit; padding: .45rem .6rem; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); width: 100%; }
 form.signin { display: flex; gap: .6rem; align-items: center; }
 form.signin input { flex: 1; }
 form.grid { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin-bottom: 1.5rem; }
@@ -52,6 +52,9 @@ th, td { text-align: left; padding: .45rem .3rem; border-bottom: 1px solid var(-
 .created { background: var(--bg); border: 1px dashed var(--accent); border-radius: 10px; padding: .8rem; margin-bottom: 1.5rem; }
 .linkrow { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-top: .4rem; }
 .linkrow code { flex: 1 1 16rem; overflow-wrap: anywhere; }
+.message { margin-top: 1rem; }
+.message .linkrow select { width: auto; }
+.message textarea { margin: .4rem 0 .6rem; resize: vertical; }
 td.status, td.dates span, td.action { white-space: nowrap; }
 td.action { text-align: right; padding-block: .25rem; }
 td.accounts .account { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .2rem .5rem; padding-block: .1rem; }

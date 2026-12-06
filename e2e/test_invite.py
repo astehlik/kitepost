@@ -61,11 +61,22 @@ def test_admin_needs_the_token(context):
     expect(page.locator(".error")).to_have_text("Wrong admin token")
 
 
+def test_admin_offers_a_message_with_both_steps(admin):
+    link = create_invite(admin)
+    message = admin.get_by_label("Message for the invited person")
+    expect(message).to_have_value(re.compile(r"1\. Install Delta Chat: " + re.escape(INVITE + "install?lang=en")))
+    expect(message).to_have_value(re.compile(re.escape(f"tap “Create my address”, then “Open in Delta Chat”: {link}?lang=en")))
+    admin.get_by_label("Language of the message").select_option("de")
+    expect(message).to_have_value(re.compile(re.escape(f"tippe auf „Meine Adresse erstellen“ und dann auf „In Delta Chat öffnen“: {link}?lang=de")))
+
+
 def test_copy_gives_feedback(admin):
     create_invite(admin)
-    admin.get_by_role("button", name="Copy").click()
-    expect(admin.locator(".linkrow button")).to_have_text(re.compile("Copied|copy it with Ctrl"))
-    expect(admin.locator(".linkrow button")).to_have_text("Copy", timeout=5000)
+    button = admin.locator(".linkrow button")
+    expect(button).to_have_text("Copy link")
+    button.click()
+    expect(button).to_have_text(re.compile("Copied|copy it with Ctrl"))
+    expect(button).to_have_text("Copy link", timeout=5000)
 
 
 def test_invite_works_once(admin, context):

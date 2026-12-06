@@ -369,7 +369,11 @@ const server = createServer(async (req, res) => {
     if (path === 'admin') {
       const T = translator(lang);
       if (!ADMIN_TOKEN) return html(404, page(lang, T('notFound'), `<h1>${T('notFound')}</h1>`));
-      return html(200, page(lang, T('adminTitle'), '<div id="admin"></div>', { script: 'admin.js', switchLanguage: true }));
+      const messages = Object.fromEntries(Object.entries(LANGUAGES).map(([code, m]) => {
+        const L = translator(code);
+        return [code, { name: m.langName, text: L('inviteMessage', { site: SITE_NAME, create: L('inviteButton'), open: L('readyAppButton') }) }];
+      }));
+      return html(200, page(lang, T('adminTitle'), `<div id="admin" data-messages="${esc(JSON.stringify(messages))}"></div>`, { script: 'admin.js', switchLanguage: true }));
     }
     if (path.startsWith('api/')) return admin(req, res, path);
     if (path === 'install') return html(200, installPage(lang));

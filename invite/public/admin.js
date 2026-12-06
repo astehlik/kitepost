@@ -5,7 +5,8 @@ const MESSAGES = {
   en: {
     wrongToken: 'Wrong admin token', failed: 'Request failed ({status})', token: 'Admin token', title: 'Invites', signIn: 'Sign in',
     notePlaceholder: 'For whom? (shown on the invite page)', note: 'Note', days: 'Valid for days (0 = no expiry)',
-    uses: 'Number of accounts', create: 'Create invite link', created: 'New invite link (shown only once):', copy: 'Copy', copied: 'Copied ✓', copyFailed: 'Link selected, copy it with Ctrl+C',
+    uses: 'Number of accounts', create: 'Create invite link', created: 'New invite link (shown only once):', copyLink: 'Copy link', copyMessage: 'Copy message', copied: 'Copied ✓', copyFailed: 'Selected, copy it with Ctrl+C',
+    message: 'Message for the invited person', messageLang: 'Language of the message',
     revoke: 'Revoke', status: 'Status', accounts: 'Accounts', valid: 'Valid', signOut: 'Sign out', never: 'never',
     revoked: 'revoked', open: 'open · {n} left', expired: 'expired', used: 'used',
     delete: 'Delete', deleted: 'deleted {date}', confirmDelete: 'Delete {addr} and all its messages on the server? This cannot be undone.',
@@ -13,7 +14,8 @@ const MESSAGES = {
   de: {
     wrongToken: 'Falsches Admin-Token', failed: 'Anfrage fehlgeschlagen ({status})', token: 'Admin-Token', title: 'Einladungen', signIn: 'Anmelden',
     notePlaceholder: 'Für wen? (steht auf der Einladungsseite)', note: 'Notiz', days: 'Gültig für Tage (0 = unbegrenzt)',
-    uses: 'Anzahl Konten', create: 'Einladungslink erstellen', created: 'Neuer Einladungslink (wird nur einmal angezeigt):', copy: 'Kopieren', copied: 'Kopiert ✓', copyFailed: 'Link markiert, mit Strg+C kopieren',
+    uses: 'Anzahl Konten', create: 'Einladungslink erstellen', created: 'Neuer Einladungslink (wird nur einmal angezeigt):', copyLink: 'Link kopieren', copyMessage: 'Nachricht kopieren', copied: 'Kopiert ✓', copyFailed: 'Markiert, mit Strg+C kopieren',
+    message: 'Nachricht für die eingeladene Person', messageLang: 'Sprache der Nachricht',
     revoke: 'Widerrufen', status: 'Status', accounts: 'Konten', valid: 'Gültig', signOut: 'Abmelden', never: 'nie',
     revoked: 'widerrufen', open: 'offen · noch {n}', expired: 'abgelaufen', used: 'benutzt',
     delete: 'Löschen', deleted: 'gelöscht am {date}', confirmDelete: '{addr} und alle Nachrichten auf dem Server löschen? Das lässt sich nicht rückgängig machen.',
@@ -22,6 +24,8 @@ const MESSAGES = {
 const lang = document.documentElement.lang in MESSAGES ? document.documentElement.lang : 'en';
 const T = (key, params = {}) => MESSAGES[lang][key].replace(/\{(\w+)\}/g, (m, n) => (n in params ? String(params[n]) : m));
 let token = sessionStorage.getItem('invite-admin-token') ?? '';
+/** Per language: its name and the invite message with {install} and {link} still to fill in. */
+const inviteMessages = JSON.parse(root.dataset.messages);
 
 /** Disables `button` while `job` runs and shows a failure in `errorBox`. */
 async function whileBusy(button, job, errorBox) {
@@ -41,17 +45,18 @@ async function whileBusy(button, job, errorBox) {
   }
 }
 
-async function copyLink(button, text) {
+async function copyText(button, text, select) {
+  button.label ??= button.textContent;
   try {
     await navigator.clipboard.writeText(text);
     button.textContent = T('copied');
   } catch {
     // The clipboard API needs a secure context and permission; fall back to a selection.
-    getSelection().selectAllChildren(document.getElementById('link'));
+    select();
     button.textContent = T('copyFailed');
   }
   clearTimeout(button.reset);
-  button.reset = setTimeout(() => { button.textContent = T('copy'); }, 2500);
+  button.reset = setTimeout(() => { button.textContent = button.label; }, 2500);
 }
 
 function h(tag, attrs = {}, ...children) {
@@ -82,6 +87,25 @@ async function api(method, path, body) {
 // Long addresses may only wrap before the @.
 const addrParts = addr => { const i = addr.lastIndexOf('@'); return i > 0 ? [addr.slice(0, i), h('wbr'), addr.slice(i)] : [addr]; };
 const fmt = ts => (ts ? new Date(ts).toLocaleDateString(lang, { dateStyle: 'medium' }) : T('never'));
+
+/** The text to send with the link: install Delta Chat first, then open the link on the phone. */
+function messageBox(link) {
+  const select = h('select', { 'aria-label': T('messageLang') },
+    ...Object.entries(inviteMessages).map(([code, m]) => h('option', { value: code, selected: code === lang }, m.name)));
+  const text = h('textarea', { rows: '11', 'aria-label': T('message') });
+  const fill = () => {
+    const query = `?lang=${select.value}`;
+    text.value = inviteMessages[select.value].text
+      .replace('{install}', new URL(`install${query}`, location.href).href)
+      .replace('{link}', link + query);
+  };
+  select.addEventListener('change', fill);
+  fill();
+  return h('div', { class: 'message' },
+    h('div', { class: 'linkrow' }, h('strong', {}, T('message')), select),
+    text,
+    h('button', { onclick: e => copyText(e.currentTarget, text.value, () => text.select()) }, T('copyMessage')));
+}
 
 function login(error) {
   const input = h('input', { type: 'password', autocomplete: 'current-password', placeholder: T('token') });
@@ -130,7 +154,8 @@ async function render(created) {
   const box = created ? h('div', { class: 'created' },
     h('strong', {}, T('created')),
     h('div', { class: 'linkrow' }, h('code', { id: 'link' }, created),
-      h('button', { onclick: e => copyLink(e.currentTarget, created) }, T('copy')))) : null;
+      h('button', { onclick: e => copyText(e.currentTarget, created, () => getSelection().selectAllChildren(document.getElementById('link'))) }, T('copyLink'))),
+    messageBox(created)) : null;
 
   const account = r => h('div', { class: 'account' }, r.deleted
     ? h('del', { title: T('deleted', { date: fmt(r.deleted) }) }, ...addrParts(r.addr))
