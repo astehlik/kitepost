@@ -5,7 +5,7 @@ import re
 import pytest
 from playwright.sync_api import expect
 
-from helpers import INVITE, set_passphrase, submit_new_profile
+from helpers import INVITE, PASSPHRASE, set_passphrase, submit_new_profile
 
 
 def back(page):
@@ -119,3 +119,34 @@ def test_wizard_adds_the_profile_through_the_handoff(page, context):
     expect(restore).to_contain_text("add a new profile")
     page.get_by_role("button", name="Continue").click()
     expect(page.locator(".chatlist")).to_be_visible()
+
+
+def test_wizard_replaces_the_profile_with_the_phones(page):
+    new_profile(page)
+    page.get_by_role("button", name="Yes, with its own profile").click()
+    page.get_by_role("button", name="Use the phone's profile instead").click()
+    expect(page.locator(".phone-wizard")).to_contain_text("Settings → Chats and media → Export backup")
+    page.get_by_role("button", name="Delete this profile").click()
+    page.locator("dialog").get_by_role("button", name="Delete").click()
+
+    expect(page.get_by_label("Repeat passphrase")).to_be_visible()
+    page.locator('input[type="password"]').nth(0).fill(PASSPHRASE)
+    page.locator('input[type="password"]').nth(1).fill(PASSPHRASE)
+    page.get_by_role("button", name="Continue").click()
+    expect(page.get_by_role("heading", name="I already use Delta Chat")).to_be_visible()
+    expect(page.get_by_role("button", name="Import backup file")).to_be_visible()
+
+
+def test_settings_replace_the_profile_with_the_phones(page):
+    new_profile(page)
+    page.get_by_role("button", name="I don't want to use it on my phone").click()
+    page.get_by_role("button", name="Later").click()
+    expect(page.locator(".status.ok")).to_be_visible()
+    page.get_by_role("button", name="Settings").first.click()
+    page.get_by_role("button", name="Set up phone").click()
+    dialog = page.locator("dialog")
+    dialog.get_by_role("button", name="Yes, with its own profile").click()
+    dialog.get_by_role("button", name="Use the phone's profile instead").click()
+    dialog.get_by_role("button", name="Delete this profile").click()
+    page.locator("dialog").last.get_by_role("button", name="Delete").click()
+    expect(page.get_by_label("Repeat passphrase")).to_be_visible()

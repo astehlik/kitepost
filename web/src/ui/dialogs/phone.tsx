@@ -9,7 +9,7 @@ import { dialog } from '../overlays/dialog';
 import { useOverlays, type Overlays } from '../overlays/host';
 import { exportDialog, PhoneSetup } from './devices';
 
-type Step = 'ask' | 'existing' | 'install' | 'transfer' | 'restore' | 'done' | 'connect';
+type Step = 'ask' | 'existing' | 'install' | 'transfer' | 'restore' | 'done' | 'connect' | 'replace';
 
 const DOWNLOAD_URL = 'https://get.delta.chat';
 
@@ -61,6 +61,23 @@ export const PhoneWizard = defineComponent({
     onMounted(() => client.addEventListener('change', onChange));
     onBeforeUnmount(() => client.removeEventListener('change', onChange));
 
+    function replace() {
+      const blocked = ref(false);
+      dialog(ov, t('unlock.deleteTitle'), () => [
+        <p>{t('unlock.deleteText')}</p>,
+        blocked.value ? <p class="error">{t('unlock.deleteBlocked')}</p> : null,
+      ], [
+        { label: t('cancel') },
+        {
+          label: t('delete'), primary: true, onClick: async () => {
+            await client.deleteProfile(() => { blocked.value = true; });
+            history.replaceState(null, '', `${location.pathname}${location.search}#setup=deltaChat`);
+            location.reload();
+          },
+        },
+      ]);
+    }
+
     const numbered: Step[] = ['install', 'transfer', 'restore'];
     function heading(title: string) {
       const steps = numbered.filter(s => s !== 'install' || path.value.includes('install'));
@@ -84,6 +101,7 @@ export const PhoneWizard = defineComponent({
           <div class="way-grid">
             <ActionCard icon={WAY_ICONS.new} title={t('phone.addProfile')} text={t('phone.addProfileText')} onClick={() => { adding.value = true; go('transfer'); }} />
             <ActionCard icon={ICONS.newChat} title={t('phone.connectOnly')} text={t('phone.connectOnlyText')} onClick={() => go('connect')} />
+            <ActionCard icon={ICONS.trash} title={t('phone.replace')} text={t('phone.replaceText')} onClick={() => go('replace')} />
           </div>
         </nav>;
         case 'install': return [
@@ -110,6 +128,11 @@ export const PhoneWizard = defineComponent({
         ];
         case 'done': return <p class="ok">{t('phone.transferred')}</p>;
         case 'connect': return <ConnectCode client={client} />;
+        case 'replace': return [
+          <p class="legend">{t('phone.replace')}</p>,
+          <p>{t('phone.replaceDetail', { addr: client.config.addr })}</p>,
+          <div class="row"><button type="button" class="danger wizard-next" onClick={replace}>{t('phone.replaceButton')}</button></div>,
+        ];
       }
     }
 

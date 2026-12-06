@@ -2,7 +2,7 @@ import { MessageStore } from './message-store';
 import { getLanguage, t, type Key } from '../i18n';
 import { ImapClient } from '../net/imap';
 import { SmtpClient, SmtpError } from '../net/smtp';
-import type { Store } from '../store';
+import { Store } from '../store';
 import { relayFromCore, type BackupProfile } from './backup';
 import { backupFileName, buildBackup, loginParams } from './backup-export';
 import {
@@ -2145,6 +2145,15 @@ export class DcClient extends EventTarget {
     this.abort = new AbortController();
     this.startLoops();
     this.scheduleEphemeral();
+  }
+
+  /** Deletes this profile from the browser; `blocked` as in Store.destroy(). */
+  async deleteProfile(blocked: () => void) {
+    this.stop();
+    await this.store.settled();
+    // Our own open connection would block the deletion.
+    this.store.close();
+    await Store.destroy(blocked);
   }
 
   stop() {
