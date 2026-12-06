@@ -2,6 +2,7 @@
 import { toBase64 } from '../dc/base64';
 import { DcClient } from '../dc/client';
 import { storeAttachment } from '../dc/files';
+import { MessageStore } from '../dc/message-store';
 import type { Attachment, Chat, Contact, Message } from '../dc/types';
 import { Store } from '../store';
 import { generateKeypair, initCore } from '../wasm';
@@ -95,7 +96,7 @@ async function fill(o: FillOptions) {
   }
   await inBatches(contacts, c => store.put(`contact/${c.fingerprint}`, c));
   await inBatches(chats, c => store.put(`chat/${c.id}`, c));
-  await inBatches(messages, m => store.put(`msg/${m.chatId}/${m.id}`, m));
+  await MessageStore.empty(store).putAll(messages);
   await store.settled();
   store.close();
   const newest = (chat: Chat) => messages.findLast(m => m.chatId === chat.id)!.id;
@@ -113,16 +114,13 @@ async function unlockPhases(passphrase: string) {
   const store = await Store.unlock(passphrase);
   const derive = s(t);
   t = performance.now();
-  const ids = await store.keys('msg/');
-  const keys = s(t);
-  t = performance.now();
-  await store.list('msg/');
+  const { list } = await MessageStore.load(store);
   const messages = s(t);
   t = performance.now();
   const client = await DcClient.load(store);
   const load = s(t);
   (window as unknown as { benchClient: unknown }).benchClient = client;
-  return { count: ids.length, derive_s: derive, keys_s: keys, messages_s: messages, load_s: load };
+  return { count: list.length, derive_s: derive, messages_s: messages, load_s: load };
 }
 
 Object.assign(window, { fillProfile: fill, unlockPhases });

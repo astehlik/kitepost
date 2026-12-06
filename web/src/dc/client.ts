@@ -1,3 +1,4 @@
+import { MessageStore } from './message-store';
 import { getLanguage, t, type Key } from '../i18n';
 import { ImapClient } from '../net/imap';
 import { SmtpClient, SmtpError } from '../net/smtp';
@@ -127,7 +128,7 @@ export class DcClient extends EventTarget {
   private wakers = new Set<() => void>();
   status = 'offline';
 
-  private constructor(private store: Store, public config: Config) {
+  private constructor(private store: Store, public config: Config, private msgStore: MessageStore) {
     super();
   }
 
@@ -149,7 +150,7 @@ export class DcClient extends EventTarget {
       addedAt: Math.floor(Date.now() / 1000),
     };
     await store.put('config', config);
-    const client = new DcClient(store, config);
+    const client = new DcClient(store, config, MessageStore.empty(store));
     await client.selfChat();
     return client;
   }
@@ -169,7 +170,9 @@ export class DcClient extends EventTarget {
     };
     for (const c of b.contacts) await store.put(`contact/${c.fingerprint}`, c);
     for (const c of b.chats) await store.put(`chat/${c.id}`, c);
-    for (const m of b.messages) await store.put(`msg/${m.chatId}/${m.id}`, await storeAttachments(store, m));
+    const messages: Message[] = [];
+    for (const m of b.messages) messages.push(await storeAttachments(store, m));
+    await MessageStore.empty(store).putAll(messages);
     for (const t of b.tokens) await store.put(`token/${t.token}`, t);
     await store.put('seen', b.seen);
     await store.put('config', config);
@@ -180,21 +183,26 @@ export class DcClient extends EventTarget {
   static async load(store: Store, progress?: (share: number) => void): Promise<DcClient | undefined> {
     const config = await store.get<Config>('config');
     if (!config) return undefined;
-    const c = new DcClient(store, config);
+    const { messages: msgStore, list: stored } = await MessageStore.load(store, progress);
+    const c = new DcClient(store, config, msgStore);
     for (const { value } of await store.list<Contact>('contact/')) c.contacts.set(value.fingerprint, value);
     for (const { value } of await store.list<Chat>('chat/')) c.chats.set(value.id, value);
     for (const { value } of await store.list<AuthToken>('token/')) c.tokens.set(value.token, value);
     for (const { value } of await store.list<BobState>('bob/')) c.bob.set(value.id, value);
-    for (let { id, value } of await store.list<NewMessage>('msg/', progress)) {
+    // One record per message, before they were kept in blocks; the blocks are written before the old records go.
+    const single: Message[] = [];
+    for (let { value } of await store.list<NewMessage>('msg/', progress)) {
       // Attachments stored inside the message before they had their own records.
-      if (value.attachments.some(isNew)) {
-        value = await storeAttachments(store, value, false);
-        await store.put(id, value);
-      }
-      const list = c.messages.get(value.chatId) ?? [];
-      list.push(value as Message);
-      c.messages.set(value.chatId, list);
-      c.seen.add(value.id);
+      if (value.attachments.some(isNew)) value = await storeAttachments(store, value, false);
+      if (!msgStore.has(value)) single.push(value as Message);
+    }
+    if (single.length) await msgStore.putAll(single);
+    await store.deleteAll('msg/');
+    for (const m of [...stored, ...single]) {
+      const list = c.messages.get(m.chatId) ?? [];
+      list.push(m);
+      c.messages.set(m.chatId, list);
+      c.seen.add(m.id);
     }
     for (const list of c.messages.values()) list.sort(byChatOrder);
     await deleteOrphans(store, c.messages.values());
@@ -244,7 +252,7 @@ export class DcClient extends EventTarget {
     }
     this.messages.set(m.chatId, list);
     this.seen.add(m.id);
-    await this.store.put(`msg/${m.chatId}/${m.id}`, m);
+    await this.msgStore.put(m);
     this.changed(`messages:${m.chatId}`);
     if (m.ephemeralAt) this.scheduleEphemeral();
   }
@@ -617,7 +625,7 @@ export class DcClient extends EventTarget {
 
   private async removeChat(chatId: string) {
     const msgs = this.messages.get(chatId) ?? [];
-    for (const m of msgs) await this.store.delete(`msg/${chatId}/${m.id}`);
+    await this.msgStore.deleteChat(chatId);
     this.messages.delete(chatId);
     await this.deleteFiles(msgs);
     this.chats.delete(chatId);
@@ -1050,7 +1058,7 @@ export class DcClient extends EventTarget {
         text, quote, headers, attachment,
         gossip: members.length > 1 ? members.map(m => ({ addr: m.addr, key: m.publicKey })) : [],
       });
-      await this.store.delete(`msg/${chatId}/${local.id}`);
+      await this.msgStore.delete(chatId, local.id);
       this.messages.set(chatId, (this.messages.get(chatId) ?? []).filter(m => m.id !== local.id));
       await this.saveMessage({ ...local, id: mid, state: 'sent', ephemeralAt: local.ephemeralTimer && Date.now() + local.ephemeralTimer * 1000 });
     } catch (e) {
@@ -1093,7 +1101,7 @@ export class DcClient extends EventTarget {
         });
         const state = m.state === 'read' ? 'read' : 'sent';
         if (mid !== m.id) {
-          await this.store.delete(`msg/${chatId}/${m.id}`);
+          await this.msgStore.delete(chatId, m.id);
           this.messages.set(chatId, (this.messages.get(chatId) ?? []).filter(x => x.id !== m.id));
         }
         await this.saveMessage({ ...m, id: mid, state, error: undefined, ephemeralAt: m.ephemeralAt ?? (m.ephemeralTimer && Date.now() + m.ephemeralTimer * 1000) });
@@ -1804,7 +1812,7 @@ export class DcClient extends EventTarget {
     const m = this.messageById(id);
     if (!m) return;
     this.messages.set(m.chatId, (this.messages.get(m.chatId) ?? []).filter(x => x.id !== id));
-    await this.store.delete(`msg/${m.chatId}/${id}`);
+    await this.msgStore.delete(m.chatId, id);
     await this.deleteFiles([m]);
     this.changed(`messages:${m.chatId}`);
     const orig = this.originalOf(m);
@@ -1856,7 +1864,7 @@ export class DcClient extends EventTarget {
         const orig = this.messageById(id);
         if (orig && orig.from === from) {
           this.messages.set(orig.chatId, (this.messages.get(orig.chatId) ?? []).filter(m => m.id !== id));
-          await this.store.delete(`msg/${orig.chatId}/${id}`);
+          await this.msgStore.delete(orig.chatId, id);
           await this.deleteFiles([orig]);
           this.changed(`messages:${orig.chatId}`);
         }

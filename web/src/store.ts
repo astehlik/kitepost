@@ -178,8 +178,12 @@ export class Store {
     await req(this.db.transaction('records', 'readwrite').objectStore('records').delete(id));
   }
 
-  /** Returns all records whose id starts with `prefix`. */
-  /** `progress` gets the share of the records decrypted so far, at most every 1000 records. */
+  /** Deletes all records whose id starts with `prefix`. */
+  async deleteAll(prefix: string) {
+    await req(this.db.transaction('records', 'readwrite').objectStore('records').delete(IDBKeyRange.bound(prefix, `${prefix}￿`)));
+  }
+
+  /** Returns all records whose id starts with `prefix`; `progress` gets the share decrypted so far, at most every 1000 records. */
   async list<T>(prefix: string, progress?: (share: number) => void): Promise<{ id: string; value: T }[]> {
     const range = IDBKeyRange.bound(prefix, `${prefix}￿`);
     const store = this.db.transaction('records').objectStore('records');
