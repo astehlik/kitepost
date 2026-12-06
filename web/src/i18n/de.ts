@@ -124,10 +124,15 @@ export const de: Record<keyof typeof en, string> = {
   'import.signingIn': 'Anmelden als {addr}…',
 
   'connect.text': 'Öffne Delta Chat auf deinem Handy, tippe auf den QR-Code-Knopf und scanne diesen Code. Dein Handy und Kitepost werden verifizierte Kontakte und können sofort miteinander schreiben.',
+  'connect.textHere': 'Tippe auf den Knopf: Delta Chat öffnet die Einladung. Dein Handy und Kitepost werden verifizierte Kontakte und können sofort miteinander schreiben.',
+  'connect.open': 'In Delta Chat öffnen',
   'invite.link': 'Einladungslink',
 
   'phone.title': 'Auch auf dem Handy nutzen',
   'phone.ask': 'Hast du Delta Chat schon auf deinem Handy?',
+  'phone.askHere': 'Hast du Delta Chat schon auf diesem Handy?',
+  'phone.installHereText': 'Installiere Delta Chat aus deinem App Store und komm danach hierher zurück.',
+  'phone.exportHereText': 'Exportiere ein Backup: Die Datei landet in den Downloads dieses Handys.',
   'phone.askNew': 'Noch nicht',
   'phone.askNewText': 'Delta Chat ist noch nicht installiert.',
   'phone.askInstalled': 'Installiert, ohne Profil',

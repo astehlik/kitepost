@@ -79,7 +79,9 @@ button {
 }
 button:hover { filter: brightness(.96); }
 button:disabled { opacity: .5; cursor: default; }
-button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+a.button { display: inline-block; padding: .45rem .8rem; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); color: var(--text); text-decoration: none; }
+a.button:hover { filter: brightness(.96); }
+:is(button, a.button).primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 button.link { border: none; background: none; text-decoration: underline; padding: 0; }
 button.danger, .danger { color: var(--danger); }
 input, textarea {

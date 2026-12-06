@@ -8,11 +8,10 @@ import pytest
 from deltachat_rpc_client import DeltaChat
 from playwright.sync_api import expect
 
-from helpers import ADMIN_TOKEN, INVITE, INVITE_APP_URL, RELAY, URL, own_addr, relay_exec, set_passphrase, skip_phone, submit_new_profile, transport
+from helpers import ADMIN_TOKEN, INVITE, INVITE_APP_URL, IPHONE, RELAY, URL, own_addr, relay_exec, set_passphrase, skip_phone, submit_new_profile, transport
 
 pytestmark = pytest.mark.local_relay
 
-IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
 
 
 @pytest.fixture

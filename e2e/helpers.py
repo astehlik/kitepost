@@ -26,6 +26,8 @@ INVITE_APP_URL = "http://127.0.0.1:8080/"
 INVITE = "http://127.0.0.1:8084/"
 ADMIN_TOKEN = "test-admin-token-0123456789abcdef"
 PASSPHRASE = "correct horse battery"
+IPHONE = ("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) "
+          "Version/18.0 Mobile/15E148 Safari/604.1")
 # Locally the slowest test takes about 5 s; these leave room for slower CI runners.
 TIMEOUT = 15_000
 EVENT_TIMEOUT = 30

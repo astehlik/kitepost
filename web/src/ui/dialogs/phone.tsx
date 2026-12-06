@@ -9,6 +9,7 @@ import { dialog } from '../overlays/dialog';
 import { useOverlays, type Overlays } from '../overlays/host';
 import { exportDialog, PhoneSetup } from './devices';
 import { StepActions } from '../components/StepActions';
+import { onPhone } from '../lib/device';
 
 type Step = 'ask' | 'existing' | 'install' | 'transfer' | 'restore' | 'done' | 'connect' | 'replace';
 
@@ -16,15 +17,19 @@ const DOWNLOAD_URL = 'https://get.delta.chat';
 
 /** The invite code that makes the phone's own profile and this one verified contacts. */
 const ConnectCode = defineComponent({
-  props: { client: { type: Object as PropType<DcClient>, required: true } },
+  props: {
+    client: { type: Object as PropType<DcClient>, required: true },
+    /** Delta Chat is on this device, so the link opens it instead of a code to scan. */
+    here: { type: Boolean, required: true },
+  },
   setup(props) {
     const link = ref<string>();
     void props.client.inviteLink().then(l => { link.value = l; });
     return () => <div class="invite">
-      <p>{t('connect.text')}</p>
-      {link.value
-        ? [<QrCode text={link.value} />, <input type="text" readonly value={link.value} aria-label={t('invite.link')} onFocus={selectAll} />]
-        : <p class="hint">{t('phone.preparing')}</p>}
+      <p>{t(props.here ? 'connect.textHere' : 'connect.text')}</p>
+      {!link.value ? <p class="hint">{t('phone.preparing')}</p>
+        : props.here ? <p><a class="button" href={link.value}>{t('connect.open')}</a></p>
+        : [<QrCode text={link.value} />, <input type="text" readonly value={link.value} aria-label={t('invite.link')} onFocus={selectAll} />]}
     </div>;
   },
 });
@@ -47,6 +52,9 @@ export const PhoneWizard = defineComponent({
   setup(props) {
     const ov = useOverlays();
     const { client } = props;
+    /** Kitepost runs on the phone itself: no codes to scan, the backup file lands on this device. */
+    const here = onPhone();
+    const canHandoff = props.canHandoff && !here;
     const path = ref<Step[]>(['ask']);
     const step = () => path.value[path.value.length - 1];
     const go = (to: Step) => { path.value = [...path.value, to]; };
@@ -91,8 +99,8 @@ export const PhoneWizard = defineComponent({
 
     function content() {
       switch (step()) {
-        case 'ask': return <nav class="ways" aria-label={t('phone.ask')}>
-          <p class="legend">{t('phone.ask')}</p>
+        case 'ask': return <nav class="ways" aria-label={t(here ? 'phone.askHere' : 'phone.ask')}>
+          <p class="legend">{t(here ? 'phone.askHere' : 'phone.ask')}</p>
           <div class="way-grid">
             <ActionCard icon={ICONS.download} title={t('phone.askNew')} text={t('phone.askNewText')} onClick={() => { adding.value = false; go('install'); }} />
             <ActionCard icon={WAY_ICONS.deltaChat} title={t('phone.askInstalled')} text={t('phone.askInstalledText')} onClick={() => { adding.value = false; go('transfer'); }} />
@@ -108,17 +116,21 @@ export const PhoneWizard = defineComponent({
             <ActionCard icon={ICONS.trash} title={t('phone.replace')} text={t('phone.replaceText')} onClick={() => go('replace')} />
           </div>
         </nav>;
-        case 'install': return [
+        case 'install': return here ? [
+          heading(t('phone.installTitle')),
+          <p>{t('phone.installHereText')}</p>,
+          <p><a class="button" href={DOWNLOAD_URL} target="_blank" rel="noopener noreferrer">{t('phone.installTitle')}</a></p>,
+        ] : [
           heading(t('phone.installTitle')),
           <p>{t('phone.installText')}</p>,
           <QrCode text={DOWNLOAD_URL} />,
         ];
         case 'transfer': return [
           heading(t('phone.transferTitle')),
-          props.canHandoff
+          canHandoff
             ? <PhoneSetup client={client} fetched={() => go('restore')} exported={() => go('restore')} transferred={() => go('done')}
               codeShown={(shown: boolean) => { codeShown.value = shown; }} />
-            : <p>{t('phone.exportText')}</p>,
+            : <p>{t(here ? 'phone.exportHereText' : 'phone.exportText')}</p>,
         ];
         case 'restore': return [
           heading(t('phone.restoreTitle')),
@@ -130,7 +142,7 @@ export const PhoneWizard = defineComponent({
           <p class="hint">{t('phone.restoreWarn')}</p>,
         ];
         case 'done': return <p class="ok">{t('phone.transferred')}</p>;
-        case 'connect': return <ConnectCode client={client} />;
+        case 'connect': return <ConnectCode client={client} here={here} />;
         case 'replace': return [
           <p class="legend">{t('phone.replace')}</p>,
           <p>{t('phone.replaceDetail', { addr: client.config.addr })}</p>,
@@ -144,7 +156,7 @@ export const PhoneWizard = defineComponent({
       switch (step()) {
         case 'install': return to(t('phone.installed'), 'transfer');
         case 'transfer':
-          if (!props.canHandoff) {
+          if (!canHandoff) {
             return <button type="button" class="primary" onClick={() => exportDialog(ov, client, () => go('restore'))}>{t('phone.export')}</button>;
           }
           return codeShown.value ? to(t('phone.saved'), 'restore') : null;

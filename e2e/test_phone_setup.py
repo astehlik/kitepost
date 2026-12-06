@@ -5,7 +5,7 @@ import re
 import pytest
 from playwright.sync_api import expect
 
-from helpers import INVITE, PASSPHRASE, set_passphrase, submit_new_profile
+from helpers import INVITE, IPHONE, PASSPHRASE, set_passphrase, submit_new_profile
 
 
 def back(page):
@@ -163,3 +163,26 @@ def test_settings_replace_the_profile_with_the_phones(page):
     dialog.get_by_role("button", name="Delete profile").click()
     page.locator("dialog").last.get_by_role("button", name="Delete").click()
     expect(page.get_by_label("Repeat passphrase")).to_be_visible()
+
+
+@pytest.mark.local_relay
+@pytest.mark.browser_context_args(user_agent=IPHONE)
+def test_wizard_on_a_phone_links_instead_of_showing_codes(page):
+    page.route("**/config.json", lambda route: route.fulfill(json={"handoffUrl": INVITE}))
+    set_passphrase(page)
+    submit_new_profile(page)
+    expect(page.get_by_text("Do you already have Delta Chat on this phone?")).to_be_visible()
+
+    page.get_by_role("button", name="Not yet").click()
+    expect(page.get_by_role("link", name="Install Delta Chat")).to_have_attribute("href", "https://get.delta.chat")
+    expect(page.locator(".phone-wizard .qr")).to_have_count(0)
+    page.get_by_role("button", name="Installed", exact=True).click()
+    expect(page.locator(".phone-wizard")).to_contain_text("the file is saved in the downloads of this phone")
+    expect(page.locator(".phone-setup")).to_have_count(0)
+    back(page)
+    back(page)
+
+    page.get_by_role("button", name="Yes, with its own profile").click()
+    page.get_by_role("button", name="Only connect as contacts").click()
+    expect(page.get_by_role("link", name="Open in Delta Chat")).to_have_attribute("href", re.compile(r"^https://i\.delta\.chat/#"))
+    expect(page.locator(".phone-wizard .qr")).to_have_count(0)

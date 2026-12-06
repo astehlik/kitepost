@@ -122,10 +122,15 @@ export const en = {
   'import.signingIn': 'Signing in as {addr}…',
 
   'connect.text': 'Open Delta Chat on your phone, tap the QR code button and scan this code. Your phone and Kitepost become verified contacts, so you can message between them right away.',
+  'connect.textHere': 'Tap the button: Delta Chat opens the invite. Your phone and Kitepost become verified contacts and can write to each other right away.',
+  'connect.open': 'Open in Delta Chat',
   'invite.link': 'Invite link',
 
   'phone.title': 'Use it on your phone too',
   'phone.ask': 'Do you already have Delta Chat on your phone?',
+  'phone.askHere': 'Do you already have Delta Chat on this phone?',
+  'phone.installHereText': 'Install Delta Chat from your app store, then come back here.',
+  'phone.exportHereText': 'Export a backup: the file is saved in the downloads of this phone.',
   'phone.askNew': 'Not yet',
   'phone.askNewText': 'Delta Chat is not installed yet.',
   'phone.askInstalled': 'Installed, without a profile',
