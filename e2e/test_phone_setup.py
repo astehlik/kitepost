@@ -83,6 +83,18 @@ def test_wizard_goes_on_without_noticing_the_phone(page):
 
 
 @pytest.mark.local_relay
+def test_second_device_code_has_no_saved_file_button(page):
+    page.route("**/config.json", lambda route: route.fulfill(json={"handoffUrl": INVITE}))
+    new_profile(page)
+    page.get_by_role("button", name="Installed, without a profile").click()
+    expect(page.get_by_role("button", name="The file is saved on my phone")).to_be_visible()
+    page.get_by_role("button", name="Show the code for “Add as second device”").click()
+    expect(page.get_by_role("button", name="Copy code")).to_be_visible()
+    expect(page.get_by_role("button", name="The file is saved on my phone")).to_have_count(0)
+    expect(page.get_by_text("Save profile file")).to_be_hidden()
+
+
+@pytest.mark.local_relay
 def test_wizard_adds_the_profile_through_the_handoff(page, context):
     page.route("**/config.json", lambda route: route.fulfill(json={"handoffUrl": INVITE}))
     uploads = []

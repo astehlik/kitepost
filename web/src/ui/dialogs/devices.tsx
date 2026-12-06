@@ -102,7 +102,11 @@ export const PhoneSetup = defineComponent({
       switch (s.step) {
         case 'preparing': return <p class="hint">{t('phone.preparing')}</p>;
         case 'uploading': return <p class="hint">{t('phone.uploading', { percent: s.percent })}</p>;
-        case 'shown': return [<QrCode text={s.url} />, <p class="hint">{t('phone.waiting')}</p>];
+        case 'shown': return [
+          <QrCode text={s.url} />,
+          <p class="hint">{t('phone.waiting')}</p>,
+          <div class="row"><button type="button" class="wizard-next" onClick={props.fetched}>{t('phone.saved')}</button></div>,
+        ];
         case 'fetched': return <p class="ok">{t('phone.transferred')}</p>;
         case 'expired': return [<p>{t('phone.expired')}</p>, newCode];
         case 'tooLarge': return [
@@ -134,7 +138,10 @@ export const PhoneSetup = defineComponent({
     return () => {
       const step = second.value.step;
       return <div>
-        <div class="phone-setup" hidden={step === 'running' || step === 'done'}>{handoffBox()}</div>
+        <div hidden={step === 'running' || step === 'done'}>
+          <p>{t('phone.text')}</p>
+          <div class="phone-setup">{handoffBox()}</div>
+        </div>
         <div class="phone-setup second-device" hidden={step === 'none'}>{secondBox()}</div>
       </div>;
     };

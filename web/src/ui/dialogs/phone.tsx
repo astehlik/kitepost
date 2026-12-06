@@ -95,9 +95,7 @@ export const PhoneWizard = defineComponent({
         case 'transfer': return [
           heading(t('phone.transferTitle')),
           props.canHandoff
-            ? [<p>{t('phone.text')}</p>,
-              <PhoneSetup client={client} fetched={() => go('restore')} exported={() => go('restore')} transferred={() => go('done')} />,
-              next(t('phone.saved'), 'restore')]
+            ? [<PhoneSetup client={client} fetched={() => go('restore')} exported={() => go('restore')} transferred={() => go('done')} />]
             : [<p>{t('phone.exportText')}</p>,
               <div class="row"><button type="button" class="wizard-next" onClick={() => exportDialog(ov, client, () => go('restore'))}>{t('profile.export')}</button></div>],
         ];
