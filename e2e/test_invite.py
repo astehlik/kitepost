@@ -33,8 +33,11 @@ def admin(context):
 
 
 def create_invite(admin, note=""):
+    previous = admin.locator("#link").inner_text() if admin.locator("#link").count() else None
     admin.locator('input[name="note"]').fill(note)
     admin.get_by_role("button", name="Create invite link").click()
+    if previous:
+        expect(admin.locator("#link")).not_to_have_text(previous)
     link = admin.locator("#link").inner_text()
     assert link.startswith(INVITE) and len(link) == len(INVITE) + 24, link
     return link

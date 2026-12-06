@@ -22,7 +22,7 @@ RELAY_IP = os.environ.get("RELAY_IP", "172.30.99.10")
 PORT = 8099 + int(os.environ.get("PYTEST_XDIST_WORKER", "gw0")[2:])
 URL = f"http://127.0.0.1:{PORT}/"
 # APP_URL of the invite service in e2e/relay/compose.yaml.
-INVITE_APP_URL = "http://127.0.0.1:8099/"
+INVITE_APP_URL = "http://127.0.0.1:8080/"
 INVITE = "http://127.0.0.1:8084/"
 ADMIN_TOKEN = "test-admin-token-0123456789abcdef"
 PASSPHRASE = "correct horse battery"
