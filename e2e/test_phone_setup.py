@@ -20,7 +20,7 @@ def new_profile(page):
 
 
 def export(page):
-    page.locator(".phone-wizard").get_by_role("button", name="Export backup").click()
+    page.locator(".phone-wizard").get_by_role("button", name="Export", exact=True).click()
     with page.expect_download():
         page.locator("dialog").get_by_role("button", name="Download").click()
 
@@ -32,7 +32,7 @@ def test_wizard_steps_and_skip(page):
     page.get_by_role("button", name="Not yet").click()
     expect(page.get_by_text("Step 1 of 3: Install Delta Chat")).to_be_visible()
     expect(page.locator(".phone-wizard .qr")).to_have_attribute("data-text", "https://get.delta.chat")
-    page.get_by_role("button", name="Delta Chat is installed").click()
+    page.get_by_role("button", name="Installed", exact=True).click()
     expect(page.get_by_text("Step 2 of 3: Save the profile on your phone")).to_be_visible()
     back(page)
     back(page)
@@ -62,7 +62,7 @@ def test_wizard_steps_and_skip(page):
 def test_wizard_without_invite_service_exports_a_backup(page):
     new_profile(page)
     page.get_by_role("button", name="Not yet").click()
-    page.get_by_role("button", name="Delta Chat is installed").click()
+    page.get_by_role("button", name="Installed", exact=True).click()
     export(page)
     restore = page.locator(".phone-wizard")
     expect(restore).to_contain_text("Step 3 of 3: Restore it in Delta Chat")
@@ -78,7 +78,7 @@ def test_wizard_goes_on_without_noticing_the_phone(page):
     new_profile(page)
     page.get_by_role("button", name="Installed, without a profile").click()
     expect(page.locator(".phone-setup .qr")).to_be_visible()
-    page.get_by_role("button", name="The file is saved on my phone").click()
+    page.get_by_role("button", name="Saved", exact=True).click()
     expect(page.get_by_text("Step 2 of 2: Restore it in Delta Chat")).to_be_visible()
 
 
@@ -87,10 +87,10 @@ def test_second_device_code_has_no_saved_file_button(page):
     page.route("**/config.json", lambda route: route.fulfill(json={"handoffUrl": INVITE}))
     new_profile(page)
     page.get_by_role("button", name="Installed, without a profile").click()
-    expect(page.get_by_role("button", name="The file is saved on my phone")).to_be_visible()
+    expect(page.get_by_role("button", name="Saved", exact=True)).to_be_visible()
     page.get_by_role("button", name="Show the code for “Add as second device”").click()
     expect(page.get_by_role("button", name="Copy code")).to_be_visible()
-    expect(page.get_by_role("button", name="The file is saved on my phone")).to_have_count(0)
+    expect(page.get_by_role("button", name="Saved", exact=True)).to_have_count(0)
     expect(page.get_by_text("Save profile file")).to_be_hidden()
 
 
@@ -126,7 +126,7 @@ def test_wizard_replaces_the_profile_with_the_phones(page):
     page.get_by_role("button", name="Yes, with its own profile").click()
     page.get_by_role("button", name="Use the phone's profile instead").click()
     expect(page.locator(".phone-wizard")).to_contain_text("Settings → Chats and media → Export backup")
-    page.get_by_role("button", name="Delete this profile").click()
+    page.get_by_role("button", name="Delete profile").click()
     page.locator("dialog").get_by_role("button", name="Delete").click()
 
     expect(page.get_by_label("Repeat passphrase")).to_be_visible()
@@ -147,6 +147,6 @@ def test_settings_replace_the_profile_with_the_phones(page):
     dialog = page.locator("dialog")
     dialog.get_by_role("button", name="Yes, with its own profile").click()
     dialog.get_by_role("button", name="Use the phone's profile instead").click()
-    dialog.get_by_role("button", name="Delete this profile").click()
+    dialog.get_by_role("button", name="Delete profile").click()
     page.locator("dialog").last.get_by_role("button", name="Delete").click()
     expect(page.get_by_label("Repeat passphrase")).to_be_visible()

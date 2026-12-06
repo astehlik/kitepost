@@ -14,8 +14,9 @@ import { message, bind } from './form';
 import { onboarding } from './state';
 import { Field } from '../components/Field';
 import { pageOverlays } from '../overlays/host';
+import { StepActions } from '../components/StepActions';
 
-export function importView(store: Store, way: 'deltaChat' | 'otherBrowser') {
+export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back?: () => void) {
   const advanced = bridgeSettings();
   const status = ref<string>();
   const error = ref<string>();
@@ -116,6 +117,7 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser') {
           <div class="row">{scanButton}</div>
         </details>
         {advanced.render()}
+        {back ? <StepActions back={back} /> : null}
       </div>;
     }
     return <div class={cls}>
@@ -137,6 +139,7 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser') {
         {fileInput}
       </details>
       {advanced.render()}
+      {back ? <StepActions back={back} /> : null}
     </div>;
   };
 }

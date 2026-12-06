@@ -280,6 +280,10 @@ button[aria-busy="true"]::after { content: ''; display: inline-block; width: .85
 .dialog::backdrop { background: rgba(0,0,0,.4); }
 .dialog h2 { margin-top: 0; font-size: 1.2rem; }
 .dialog .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
+.dialog .actions:empty { display: none; }
+.step-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1.2rem; }
+.step-forward { display: flex; gap: .5rem; margin-left: auto; }
+.step-forward:empty { display: none; }
 /* Same rhythm as the onboarding forms. */
 .dialog .field + .field, .dialog .field + .remember, .dialog .remember + .remember, .dialog .remember + .existing { margin-top: .9rem; }
 .avatar-row { display: flex; align-items: center; gap: 1rem; }
@@ -358,8 +362,6 @@ button[aria-busy="true"]::after { content: ''; display: inline-block; width: .85
 .card > .way-icon svg { width: 28px; height: 28px; }
 .card-logo { display: block; width: 48px; height: 48px; margin-bottom: .8rem; }
 .loading-profile progress { width: 100%; height: .5rem; accent-color: var(--accent); }
-.way-back { display: block; margin-bottom: .6rem; font-size: .9rem; color: var(--muted); }
-.way-back::before { content: '← ' / ''; }
 .card details .field { margin-top: .6rem; }
 :is(.way, .phone-wizard) .steps { list-style: none; padding: 0; counter-reset: step; display: grid; gap: .6rem; }
 :is(.way, .phone-wizard) .steps li { counter-increment: step; display: grid; grid-template-columns: 1.6rem 1fr; gap: .6rem; align-items: start; }
@@ -450,4 +452,3 @@ button.emoji.more { font-size: 1.1rem; color: var(--muted); }
 .card details.fallback .steps { margin-top: .8rem; }
 .card details.fallback > .hint { margin: .8rem 0 .6rem; }
 .way > details { margin-top: 1rem; }
-.phone-wizard > .primary { margin-top: 1rem; }

@@ -1,4 +1,4 @@
-import { defineComponent, onBeforeUnmount, reactive, ref, type PropType } from 'vue';
+import { defineComponent, onBeforeUnmount, reactive, ref, watchEffect, type PropType } from 'vue';
 import type { DcClient } from '../../dc/client';
 import { createHandoff, handoffState, HandoffTooLarge } from '../../dc/handoff';
 import { provideBackup } from '../../dc/transfer';
@@ -29,6 +29,8 @@ export const PhoneSetup = defineComponent({
     exported: { type: Function as PropType<() => void>, required: true },
     /** A patched Delta Chat took the profile as a second device; nothing is left to do. */
     transferred: { type: Function as PropType<() => void>, required: true },
+    /** Whether the handoff code is on screen, not the one for a second device. */
+    codeShown: { type: Function as PropType<(shown: boolean) => void>, required: true },
   },
   setup(props) {
     const ov = useOverlays();
@@ -90,6 +92,7 @@ export const PhoneSetup = defineComponent({
       }
     }
 
+    watchEffect(() => props.codeShown(handoff.value.step === 'shown' && second.value.step !== 'running' && second.value.step !== 'done'));
     void show();
     void client.irohRelay().then(relayUrl => {
       if (relayUrl && !unmounted.signal.aborted) second.value = { step: 'offer', relayUrl };
@@ -102,11 +105,7 @@ export const PhoneSetup = defineComponent({
       switch (s.step) {
         case 'preparing': return <p class="hint">{t('phone.preparing')}</p>;
         case 'uploading': return <p class="hint">{t('phone.uploading', { percent: s.percent })}</p>;
-        case 'shown': return [
-          <QrCode text={s.url} />,
-          <p class="hint">{t('phone.waiting')}</p>,
-          <div class="row"><button type="button" class="wizard-next" onClick={props.fetched}>{t('phone.saved')}</button></div>,
-        ];
+        case 'shown': return [<QrCode text={s.url} />, <p class="hint">{t('phone.waiting')}</p>];
         case 'fetched': return <p class="ok">{t('phone.transferred')}</p>;
         case 'expired': return [<p>{t('phone.expired')}</p>, newCode];
         case 'tooLarge': return [

@@ -111,7 +111,7 @@ def test_handoff_from_profile_keeps_contacts(page, context, rpc, make_account, t
     url = page.locator("dialog .phone-setup .qr").get_attribute("data-text")
     _, backup = save_on_phone(context, url, tmp_path)
     expect(page.locator("dialog").get_by_text("Restore it in Delta Chat")).to_be_visible()
-    page.locator("dialog").get_by_role("button", name="Close").click()
+    page.locator("dialog").get_by_role("button", name="Done").click()
     expect(unsecured).to_have_count(0)
 
     restored = restore(rpc, backup, own_addr(page))

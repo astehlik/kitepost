@@ -8,6 +8,7 @@ import { selectAll } from '../lib/dom';
 import { dialog } from '../overlays/dialog';
 import { useOverlays, type Overlays } from '../overlays/host';
 import { exportDialog, PhoneSetup } from './devices';
+import { StepActions } from '../components/StepActions';
 
 type Step = 'ask' | 'existing' | 'install' | 'transfer' | 'restore' | 'done' | 'connect' | 'replace';
 
@@ -40,6 +41,8 @@ export const PhoneWizard = defineComponent({
     finish: Function as PropType<() => void>,
     /** Runs when the phone connected through the invite code. */
     connected: Function as PropType<() => void>,
+    /** In a dialog: closes it. */
+    close: Function as PropType<() => void>,
   },
   setup(props) {
     const ov = useOverlays();
@@ -50,8 +53,10 @@ export const PhoneWizard = defineComponent({
     const back = () => { path.value = path.value.slice(0, -1); };
     /** The phone already has a profile, so this one is added as a further one. */
     const adding = ref(false);
+    /** The handoff code is shown, which the phone may fetch without Kitepost noticing it. */
+    const codeShown = ref(false);
     const root = ref<HTMLElement>();
-    watch(path, () => void nextTick(() => root.value?.querySelector<HTMLElement>('.way-option, .wizard-next, .way-back')?.focus()));
+    watch(path, () => void nextTick(() => root.value?.querySelector<HTMLElement>('.way-option, .step-forward button, .step-back')?.focus()));
 
     // The handshake runs over IMAP, so the client must be online while the code is shown.
     watch(path, () => { if (step() === 'connect') client.start(); });
@@ -83,7 +88,6 @@ export const PhoneWizard = defineComponent({
       const steps = numbered.filter(s => s !== 'install' || path.value.includes('install'));
       return <p class="legend">{t('phone.stepOf', { n: steps.indexOf(step()) + 1, total: steps.length, title })}</p>;
     }
-    const next = (label: string, to: Step) => <div class="row"><button type="button" class="wizard-next" onClick={() => go(to)}>{label}</button></div>;
 
     function content() {
       switch (step()) {
@@ -108,14 +112,13 @@ export const PhoneWizard = defineComponent({
           heading(t('phone.installTitle')),
           <p>{t('phone.installText')}</p>,
           <QrCode text={DOWNLOAD_URL} />,
-          next(t('phone.installed'), 'transfer'),
         ];
         case 'transfer': return [
           heading(t('phone.transferTitle')),
           props.canHandoff
-            ? [<PhoneSetup client={client} fetched={() => go('restore')} exported={() => go('restore')} transferred={() => go('done')} />]
-            : [<p>{t('phone.exportText')}</p>,
-              <div class="row"><button type="button" class="wizard-next" onClick={() => exportDialog(ov, client, () => go('restore'))}>{t('profile.export')}</button></div>],
+            ? <PhoneSetup client={client} fetched={() => go('restore')} exported={() => go('restore')} transferred={() => go('done')}
+              codeShown={(shown: boolean) => { codeShown.value = shown; }} />
+            : <p>{t('phone.exportText')}</p>,
         ];
         case 'restore': return [
           heading(t('phone.restoreTitle')),
@@ -131,23 +134,41 @@ export const PhoneWizard = defineComponent({
         case 'replace': return [
           <p class="legend">{t('phone.replace')}</p>,
           <p>{t('phone.replaceDetail', { addr: client.config.addr })}</p>,
-          <div class="row"><button type="button" class="danger wizard-next" onClick={replace}>{t('phone.replaceButton')}</button></div>,
         ];
       }
     }
 
-    return () => <div class="phone-wizard" ref={root}>
-      {path.value.length > 1 && step() !== 'done'
-        ? <button type="button" class="link way-back" onClick={back}>{t('setup.back')}</button>
-        : null}
-      {content()}
-      {props.finish && ['restore', 'done', 'connect'].includes(step())
-        ? <button type="button" class="primary" onClick={props.finish}>{t('continue')}</button>
-        : null}
-    </div>;
+    /** The button on the right that leads on from the current step. */
+    function forward() {
+      const to = (label: string, next: Step) => <button type="button" class="primary" onClick={() => go(next)}>{label}</button>;
+      switch (step()) {
+        case 'install': return to(t('phone.installed'), 'transfer');
+        case 'transfer':
+          if (!props.canHandoff) {
+            return <button type="button" class="primary" onClick={() => exportDialog(ov, client, () => go('restore'))}>{t('phone.export')}</button>;
+          }
+          return codeShown.value ? to(t('phone.saved'), 'restore') : null;
+        case 'replace': return <button type="button" class="danger" onClick={replace}>{t('phone.replaceButton')}</button>;
+        case 'restore': case 'done': case 'connect':
+          if (props.finish) return <button type="button" class="primary" onClick={props.finish}>{t('continue')}</button>;
+          return props.close ? <button type="button" class="primary" onClick={props.close}>{t('phone.finished')}</button> : null;
+        default: return null;
+      }
+    }
+
+    const finalStep = () => ['restore', 'done', 'connect'].includes(step());
+    return () => {
+      const next = forward();
+      const goBack = path.value.length > 1 && step() !== 'done' ? back : undefined;
+      const close = finalStep() ? undefined : props.close;
+      return <div class="phone-wizard" ref={root}>
+        {content()}
+        {next || goBack || close ? <StepActions back={goBack} close={close}>{next}</StepActions> : null}
+      </div>;
+    };
   },
 });
 
 export function phoneDialog(ov: Overlays, client: DcClient, canHandoff: boolean) {
-  dialog(ov, t('profile.phone'), () => <PhoneWizard client={client} canHandoff={canHandoff} />, [{ label: t('close'), primary: true }]);
+  const dlg = dialog(ov, t('profile.phone'), () => <PhoneWizard client={client} canHandoff={canHandoff} close={() => dlg.close()} />, []);
 }

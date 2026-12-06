@@ -9,7 +9,6 @@ export interface ScreenOptions {
   /** An icon in place of the logo. */
   badge?: string;
   wide?: boolean;
-  back?: () => void;
   /** The element to focus once the screen is shown. */
   focus?: string;
 }
@@ -20,7 +19,6 @@ export function screen(o: ScreenOptions, body: () => VNodeChild) {
     render: () => {
       return <main class="onboarding">
         <div class={o.wide ? 'card wide' : 'card'}>
-          {o.back ? <button type="button" class="link way-back" onClick={o.back}>{t('setup.back')}</button> : null}
           {o.badge ? <span class="way-icon"><Icon d={o.badge} /></span> : <img class="card-logo" src="./icon.svg" alt="" />}
           <h1>{o.title()}</h1>
           {body()}

@@ -15,6 +15,7 @@ import { renderPhoneSetup } from './phone';
 import { onboarding } from './state';
 import { ActionCard } from '../components/ActionCard';
 import { Field } from '../components/Field';
+import { StepActions } from '../components/StepActions';
 
 type Way = keyof typeof WAY_ICONS;
 
@@ -71,9 +72,9 @@ function renderWay(store: Store, way: Way) {
   const fromInvite = !!onboarding.login;
   if (!fromInvite) showWayInUrl(way);
   const back = fromInvite ? undefined : () => { showWayInUrl(); renderAccountSetup(store); };
-  const content = way === 'new' || way === 'login' ? profileForm(store, way) : importView(store, way);
+  const content = way === 'new' || way === 'login' ? profileForm(store, way, back) : importView(store, way, back);
   screen({
-    title: () => t(`way.${way}`), badge: WAY_ICONS[way], back,
+    title: () => t(`way.${way}`), badge: WAY_ICONS[way],
     focus: '.card > :is(form, .way) :is(input:not([type=hidden]):not([readonly]), button)',
   }, content);
 }
@@ -85,7 +86,7 @@ async function finishSetup(client: DcClient) {
   renderPhoneSetup(client, await handoffAvailable(handoffBase(), client.config.addr));
 }
 
-function profileForm(store: Store, way: 'new' | 'login') {
+function profileForm(store: Store, way: 'new' | 'login', back?: () => void) {
   const fromInvite = !!onboarding.login;
   const name = ref('');
   const addr = ref(onboarding.login?.addr ?? '');
@@ -138,7 +139,7 @@ function profileForm(store: Store, way: 'new' | 'login') {
       {advanced.render(way === 'new' && !DEFAULT_RELAY ? relayField : null)}
       <p class="hint" hidden={!status.value}>{status.value}</p>
       {form.errorLine()}
-      <button class="primary" type="submit">{t(way === 'new' ? 'setup.create' : 'setup.login')}</button>
+      <StepActions back={back}><button class="primary" type="submit">{t(way === 'new' ? 'setup.create' : 'setup.login')}</button></StepActions>
     </form>;
   };
 }
