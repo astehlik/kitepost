@@ -227,7 +227,7 @@ async function setupPage(lang, link, req) {
     ${mobile ? `<p class="small">${T('readyThisInstallHint', { link: installLink })}</p>`
     : `<img class="qr" data-login-qr alt="${T('readyQrAlt')}" width="320" height="320">`}
     <p class="warn">${T('readyAppOnce')}</p>
-    <p class="small">${T('readyPhoneOnlyLater')}</p>`, `<a class="button${mobile ? ' primary' : ''}" data-app>${T('readyAppButton')}</a>`);
+    <p class="small">${T('readyPhoneOnlyLater')}</p>`, `<a class="button primary" data-app>${T('readyAppButton')}</a>`);
   const web = step('web', T('readyWebHeading'), `<p>${T('readyWebText')}</p>`, `<a class="button primary" data-web>${T('readyWebButton')}</a>`);
   // A phone can neither scan its own screen nor print easily, so it shares or copies the link.
   const save = step('save', T('saveHeading'), mobile

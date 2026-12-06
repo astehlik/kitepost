@@ -144,6 +144,7 @@ def test_result_page_leads_through_the_ways(admin, context):
     expect(step.get_by_role("heading")).to_have_text("Step 2 of 2: Log in on your phone")
     expect(step.locator("img.qr")).to_be_visible()
     expect(step.get_by_role("link", name="Open in Delta Chat")).to_have_attribute("href", dclogin)
+    expect(step.get_by_role("link", name="Open in Delta Chat")).to_have_class(re.compile(r"\bprimary\b"))
     expect(step.locator(".warn")).to_contain_text("For your first device only")
     expect(step).to_contain_text("I already use Delta Chat")
 
@@ -315,6 +316,7 @@ def test_phone_opens_delta_chat_with_installing_as_a_hint(admin, browser):
         app = page.locator('[data-step="app"]')
         expect(app.get_by_role("heading")).to_have_text("Set up your address in Delta Chat")
         expect(app.get_by_role("link", name="Open in Delta Chat")).to_have_attribute("href", dclogin)
+        expect(app.get_by_role("link", name="Open in Delta Chat")).to_have_class(re.compile(r"\bprimary\b"))
         expect(app.locator(".small").get_by_role("link", name="Install it")).to_have_attribute("href", "https://get.delta.chat")
         expect(app.locator("img.qr")).to_have_count(0)
 
