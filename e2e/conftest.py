@@ -57,6 +57,12 @@ def browser_type_launch_args(browser_type_launch_args, browser_name):
     return {**browser_type_launch_args, "executable_path": path} if path else browser_type_launch_args
 
 
+@pytest.fixture(scope="session")
+def browser_context_args(browser_context_args):
+    # page.route() does not see requests that a service worker answers; test_offline allows it.
+    return {**browser_context_args, "service_workers": "block"}
+
+
 @pytest.fixture
 def context(context):
     context.set_default_timeout(TIMEOUT)
