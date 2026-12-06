@@ -306,3 +306,56 @@ def test_computer_shows_no_install_hint_before_the_invite(admin, context):
 
 def test_install_page_is_gone(context):
     assert context.new_page().goto(INVITE + "install").status == 404
+
+
+def test_selection_by_state(admin):
+    note = f"pick {secrets.token_hex(4)}"
+    create_invite(admin, note + " open")
+    create_invite(admin, note + " revoked")
+    admin.locator("tbody tr", has_text=note + " revoked").get_by_role("button", name="Revoke").click()
+    open_box = admin.locator("tbody tr", has_text=note + " open").get_by_role("checkbox")
+    revoked_box = admin.locator("tbody tr", has_text=note + " revoked").get_by_role("checkbox")
+    choose = admin.get_by_label("Select invites")
+    expect(admin.locator("tbody tr", has_text=note + " revoked")).to_contain_text("revoked")
+
+    choose.select_option("revoked")
+    expect(revoked_box).to_be_checked()
+    expect(open_box).not_to_be_checked()
+    choose.select_option("open")
+    expect(open_box).to_be_checked()
+    expect(revoked_box).not_to_be_checked()
+    choose.select_option("all")
+    expect(revoked_box).to_be_checked()
+    choose.select_option("none")
+    expect(open_box).not_to_be_checked()
+    expect(admin.get_by_role("button", name="Delete selection")).to_be_disabled()
+
+    open_box.check()
+    expect(choose).to_have_value("")
+    expect(admin.locator(".bulk")).to_contain_text("1 selected")
+
+
+def test_selected_invites_are_revoked_and_deleted_with_their_accounts(admin, context):
+    note = f"bulk {secrets.token_hex(4)}"
+    unused = create_invite(admin, note + " unused")
+    addr, _ = redeem(context.new_page(), create_invite(admin, note + " used"))
+    admin.reload()
+    rows = admin.locator("tbody tr", has_text=note)
+    expect(rows).to_have_count(2)
+    for i in range(2):
+        rows.nth(i).get_by_role("checkbox").check()
+
+    messages = []
+    admin.once("dialog", lambda dialog: (messages.append(dialog.message), dialog.accept()))
+    admin.get_by_role("button", name="Revoke selection").click()
+    expect(admin.locator("tbody tr", has_text=note + " unused")).to_contain_text("revoked")
+    assert messages == ["Revoke 1 invites? They cannot be used afterwards."], messages
+    assert context.new_page().goto(unused).status == 410
+
+    for i in range(2):
+        rows.nth(i).get_by_role("checkbox").check()
+    admin.once("dialog", lambda dialog: (messages.append(dialog.message), dialog.accept()))
+    admin.get_by_role("button", name="Delete selection").click()
+    expect(rows).to_have_count(0)
+    assert "Delete 2 invites and their 1 accounts" in messages[-1], messages
+    relay_exec("test", "!", "-e", f"/home/vmail/mail/{RELAY}/{addr}")

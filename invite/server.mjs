@@ -279,11 +279,11 @@ function isAdmin(req) {
   return timingSafeEqual(Buffer.from(sha256(m[1])), Buffer.from(sha256(ADMIN_TOKEN)));
 }
 
-async function readJson(req) {
+async function readJson(req, limit = 4096) {
   let body = '';
   for await (const chunk of req) {
     body += chunk;
-    if (body.length > 4096) throw new Error('body too large');
+    if (body.length > limit) throw new Error('body too large');
   }
   return body ? JSON.parse(body) : {};
 }
@@ -316,6 +316,31 @@ async function admin(req, res, path) {
     await persist();
     // The token is only returned here; storage keeps its hash.
     return send(res, 201, JSON.stringify({ ...publicInvite(inv), token }), 'application/json');
+  }
+  if (req.method === 'POST' && (path === 'api/invites/revoke' || path === 'api/invites/delete')) {
+    const body = await readJson(req, 512 * 1024);
+    const ids = new Set(Array.isArray(body.ids) ? body.ids.map(String) : []);
+    const chosen = invites.filter(i => ids.has(i.id));
+    if (path === 'api/invites/revoke') {
+      for (const inv of chosen) inv.revoked = true;
+      await persist();
+      return send(res, 200, JSON.stringify({ count: chosen.length }), 'application/json');
+    }
+    // Queued with the redemptions, so no account is created for an invite while it is deleted.
+    const job = redeeming.then(async () => {
+      for (const inv of chosen) {
+        for (const account of inv.redeemed.filter(r => !r.deleted)) {
+          await deleteAccount(account.addr);
+          account.deleted = Date.now();
+          console.log(`account deleted: ${account.addr}`);
+        }
+      }
+      invites = invites.filter(i => !ids.has(i.id));
+      await persist();
+    });
+    redeeming = job.catch(() => {});
+    await job;
+    return send(res, 200, JSON.stringify({ count: chosen.length }), 'application/json');
   }
   const m = /^api\/invites\/([0-9a-f]{12})$/.exec(path);
   if (req.method === 'DELETE' && m) {

@@ -10,6 +10,10 @@ const MESSAGES = {
     revoke: 'Revoke', status: 'Status', accounts: 'Accounts', valid: 'Valid', signOut: 'Sign out', never: 'never',
     revoked: 'revoked', open: 'open · {n} left', expired: 'expired', used: 'used',
     delete: 'Delete', deleted: 'deleted {date}', confirmDelete: 'Delete {addr} and all its messages on the server? This cannot be undone.',
+    choose: 'Select…', chooseLabel: 'Select invites', chooseAll: 'All', chooseOpen: 'Open', chooseUsed: 'Used', chooseRevoked: 'Revoked',
+    chooseExpired: 'Expired', chooseNone: 'None', selected: '{n} selected', select: 'Select', revokeSelected: 'Revoke selection',
+    deleteSelected: 'Delete selection', confirmRevokeSelected: 'Revoke {n} invites? They cannot be used afterwards.',
+    confirmDeleteSelected: 'Delete {n} invites and their {m} accounts with all messages on the server? This cannot be undone.',
   },
   de: {
     wrongToken: 'Falsches Admin-Token', failed: 'Anfrage fehlgeschlagen ({status})', token: 'Admin-Token', title: 'Einladungen', signIn: 'Anmelden',
@@ -19,6 +23,10 @@ const MESSAGES = {
     revoke: 'Widerrufen', status: 'Status', accounts: 'Konten', valid: 'Gültig', signOut: 'Abmelden', never: 'nie',
     revoked: 'widerrufen', open: 'offen · noch {n}', expired: 'abgelaufen', used: 'benutzt',
     delete: 'Löschen', deleted: 'gelöscht am {date}', confirmDelete: '{addr} und alle Nachrichten auf dem Server löschen? Das lässt sich nicht rückgängig machen.',
+    choose: 'Auswählen …', chooseLabel: 'Einladungen auswählen', chooseAll: 'Alle', chooseOpen: 'Offene', chooseUsed: 'Benutzte', chooseRevoked: 'Widerrufene',
+    chooseExpired: 'Abgelaufene', chooseNone: 'Keine', selected: '{n} ausgewählt', select: 'Auswählen', revokeSelected: 'Auswahl widerrufen',
+    deleteSelected: 'Auswahl löschen', confirmRevokeSelected: '{n} Einladungen widerrufen? Sie lassen sich danach nicht mehr benutzen.',
+    confirmDeleteSelected: '{n} Einladungen und ihre {m} Konten mit allen Nachrichten auf dem Server löschen? Das lässt sich nicht rückgängig machen.',
   },
 };
 const lang = document.documentElement.lang in MESSAGES ? document.documentElement.lang : 'en';
@@ -179,9 +187,58 @@ async function render(created) {
     },
   }, T('delete')));
 
+  const state = inv => (inv.revoked ? 'revoked' : inv.active ? 'open' : inv.usesLeft ? 'expired' : 'used');
+  const selected = new Set();
+  const boxes = new Map();
+  const count = h('span', { class: 'muted' });
+  const choose = h('select', { 'aria-label': T('chooseLabel') },
+    ...['', 'all', 'open', 'used', 'revoked', 'expired', 'none'].map(v => h('option', { value: v }, T(v ? `choose${v[0].toUpperCase()}${v.slice(1)}` : 'choose'))));
+  const chosen = () => list.filter(inv => selected.has(inv.id));
+  const revokeSelected = h('button', {
+    class: 'compact',
+    onclick: e => {
+      const open = chosen().filter(inv => inv.active);
+      if (!confirm(T('confirmRevokeSelected', { n: open.length }))) return;
+      whileBusy(e.currentTarget, async () => { await api('POST', 'api/invites/revoke', { ids: open.map(inv => inv.id) }); await render(); }, error);
+    },
+  }, T('revokeSelected'));
+  const deleteSelected = h('button', {
+    class: 'compact danger',
+    onclick: e => {
+      const invs = chosen();
+      const accounts = invs.reduce((n, inv) => n + inv.redeemed.filter(r => !r.deleted).length, 0);
+      if (!confirm(T('confirmDeleteSelected', { n: invs.length, m: accounts }))) return;
+      whileBusy(e.currentTarget, async () => { await api('POST', 'api/invites/delete', { ids: invs.map(inv => inv.id) }); await render(); }, error);
+    },
+  }, T('deleteSelected'));
+  const update = () => {
+    count.textContent = T('selected', { n: selected.size });
+    revokeSelected.disabled = !chosen().some(inv => inv.active);
+    deleteSelected.disabled = !selected.size;
+  };
+  const toggle = (id, on) => {
+    boxes.get(id).checked = on;
+    if (on) selected.add(id);
+    else selected.delete(id);
+  };
+  choose.addEventListener('change', () => {
+    for (const inv of list) toggle(inv.id, choose.value === 'all' || state(inv) === choose.value);
+    update();
+  });
+  for (const inv of list) {
+    boxes.set(inv.id, h('input', {
+      type: 'checkbox',
+      'aria-label': `${T('select')}: ${inv.note || inv.id}`,
+      onchange: e => { toggle(inv.id, e.currentTarget.checked); choose.value = ''; update(); },
+    }));
+  }
+  update();
+  const bulk = h('div', { class: 'bulk' }, choose, count, h('span', { class: 'bulk-actions' }, revokeSelected, deleteSelected));
+
   const rows = list.map(inv => h('tr', {},
+    h('td', { class: 'pick' }, boxes.get(inv.id)),
     h('td', {}, inv.note || h('span', { class: 'muted' }, '—')),
-    h('td', { class: 'status' }, T(inv.revoked ? 'revoked' : inv.active ? 'open' : inv.usesLeft ? 'expired' : 'used', { n: inv.usesLeft })),
+    h('td', { class: 'status' }, T(state(inv), { n: inv.usesLeft })),
     h('td', { class: 'accounts' }, ...inv.redeemed.map(account)),
     h('td', { class: 'muted dates' }, h('span', {}, `${fmt(inv.created)} –`), ' ', h('span', {}, fmt(inv.expires))),
     h('td', { class: 'action' }, inv.active ? h('button', {
@@ -189,8 +246,8 @@ async function render(created) {
       onclick: e => whileBusy(e.currentTarget, async () => { await api('DELETE', `api/invites/${inv.id}`); await render(); }, error),
     }, T('revoke')) : null)));
 
-  root.replaceChildren(h('h1', {}, T('title')), form, error, ...(box ? [box] : []),
-    h('table', {}, h('thead', {}, h('tr', {}, ...[T('note'), T('status'), T('accounts'), T('valid'), ''].map(t => h('th', {}, t)))), h('tbody', {}, ...rows)));
+  root.replaceChildren(h('h1', {}, T('title')), form, error, ...(box ? [box] : []), bulk,
+    h('table', {}, h('thead', {}, h('tr', {}, ...['', T('note'), T('status'), T('accounts'), T('valid'), ''].map(t => h('th', {}, t)))), h('tbody', {}, ...rows)));
 }
 
 token ? render() : login();
