@@ -11,6 +11,8 @@ from helpers import ADMIN_TOKEN, INVITE, INVITE_APP_URL, RELAY, URL, own_addr, r
 
 pytestmark = pytest.mark.local_relay
 
+IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
+
 
 @pytest.fixture
 def registration_closed():
@@ -42,6 +44,7 @@ def redeem(page, link):
     page.goto(link)
     page.get_by_role("button", name="Create my address").click()
     expect(page.locator("h1")).to_have_text("Your address is ready")
+    assert page.url.startswith(INVITE + "s/") and "#" in page.url, page.url
     addr = page.locator("strong").first.inner_text()
     return addr, page.locator('a[href^="dclogin:"]').get_attribute("href")
 
@@ -230,8 +233,10 @@ def test_setup_link_works_until_the_first_login(admin, context, rpc):
     friend = context.new_page()
     addr, dclogin = redeem(friend, create_invite(admin))
     web_link = friend.get_by_role("link", name="Continue in the browser").get_attribute("href")
-    link = friend.locator(".save input").input_value()
-    assert link.startswith(INVITE + "s/") and "#" in link, link
+    link = friend.url
+    expect(friend.locator(".save input")).to_have_value(link)
+    friend.reload()
+    expect(friend.get_by_role("link", name="Open in Delta Chat")).to_have_attribute("href", dclogin)
 
     later = context.new_page()
     later.goto(link)
@@ -253,3 +258,29 @@ def test_setup_link_works_until_the_first_login(admin, context, rpc):
         acc.remove()
 
     assert context.new_page().goto(INVITE + "s/" + "A" * 22).status == 410
+
+
+def test_phone_installs_first_and_opens_delta_chat(admin, browser):
+    phone = browser.new_context(user_agent=IPHONE)
+    try:
+        page = phone.new_page()
+        link = create_invite(admin)
+        page.goto(link)
+        page.get_by_role("link", name="Install Delta Chat").click()
+        assert page.url == INVITE + "install"
+        page.go_back()
+        addr, dclogin = redeem(page, link)
+        ways = page.locator(".ready > .way")
+        expect(ways.first.locator("h2")).to_have_text("Use Delta Chat on this phone")
+        expect(ways.first.get_by_role("link", name="Open in Delta Chat")).to_have_attribute("href", dclogin)
+        expect(ways.first.locator("img.qr")).to_have_count(0)
+        expect(ways.nth(1).locator("h2")).to_have_text("Use Kitepost in the browser")
+    finally:
+        phone.close()
+
+
+def test_computer_shows_no_install_hint_before_the_invite(admin, context):
+    page = context.new_page()
+    page.goto(create_invite(admin))
+    expect(page.get_by_role("button", name="Create my address")).to_be_visible()
+    expect(page.get_by_role("link", name="Install Delta Chat")).to_have_count(0)

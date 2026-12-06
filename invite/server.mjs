@@ -148,11 +148,16 @@ function invalidPage(lang) {
 <p>${T('invalidText')}</p>`, { switchLanguage: true });
 }
 
-function invitePage(lang, inv) {
+/** iPadOS identifies as a Mac and gets the computer layout, which also has the buttons for the phone. */
+const isMobile = req => /Android|iPhone|iPad|iPod|Mobile/i.test(req.headers['user-agent'] ?? '');
+
+function invitePage(lang, inv, mobile) {
   const T = translator(lang);
   return page(lang, T('inviteTitle', { site: SITE_NAME }), `<h1>${T('inviteHeading', { site: esc(SITE_NAME) })}</h1>
 <p>${T('inviteText', { domain: esc(MAIL_DOMAIN) })}</p>
 ${inv.note ? `<p class="note">${esc(inv.note)}</p>` : ''}
+${mobile ? `<section class="way install-first"><p>${T('inviteInstallFirst')}</p>
+  <p><a class="button" href="install">${T('installTitle')}</a></p></section>` : ''}
 <form method="post"><button class="primary" type="submit">${T('inviteButton')}</button></form>
 <p class="small">${T('inviteOnce')}</p>`, { script: 'submit.js', switchLanguage: true });
 }
@@ -163,59 +168,68 @@ function publicUrl(req, path) {
 
 const qrCode = text => QRCode.toDataURL(text, { errorCorrectionLevel: 'M', margin: 2, width: 320 });
 
-async function successPage(lang, account, req) {
-  const T = translator(lang);
-  const login = dclogin(account.addr, account.password);
-  const installQr = await qrCode(publicUrl(req, 'install'));
-  const loginQr = await qrCode(login);
-  const setupUrl = publicUrl(req, await setup.create(account.addr, login));
-  const setupQr = await qrCode(setupUrl);
-  const web = `${APP_URL}#login=${encodeURIComponent(login)}`;
-  return page(lang, T('readyTitle'), `<h1>${T('readyTitle')}</h1>
-<p>${T('readyAddress', { addr: esc(account.addr) })}</p>
-<p class="warn">${T('readyWarn')}</p>
-<section class="way"><h2>${T('readyWebHeading')}</h2>
-  <p>${T('readyWebText')}</p>
-  <p><a class="button primary" href="${esc(web)}">${T('readyWebButton')}</a></p></section>
-<section class="way"><h2>${T('readyPhoneOnlyHeading')}</h2>
-  <ol class="steps">
-    <li><h3>${T('readyInstallHeading')}</h3>
-      <p>${T('readyInstallText')}</p>
-      <img class="qr" src="${installQr}" alt="${T('readyInstallQrAlt')}" width="320" height="320">
-      <p><a class="button" href="install">${T('readyInstallButton')}</a></p></li>
-    <li><h3>${T('readyAppHeading')}</h3>
-      <p>${T('readyAppText')}</p>
-      <img class="qr" src="${loginQr}" alt="${T('readyQrAlt')}" width="320" height="320">
-      <p><a class="button" href="${esc(login)}">${T('readyAppButton')}</a></p>
-      <p class="warn">${T('readyAppOnce')}</p></li>
-  </ol>
-  <p class="small">${T('readyPhoneOnlyLater')}</p></section>
-<section class="way save"><h2>${T('saveHeading')}</h2>
-  <p>${T('saveText')}</p>
-  <img class="qr" src="${setupQr}" alt="${T('saveQrAlt')}" width="320" height="320">
-  <p><input type="text" readonly value="${esc(setupUrl)}" aria-label="${T('saveLinkLabel')}"></p>
-  <p class="buttons"><button type="button" data-copy data-copied="${T('saveCopied')}">${T('saveCopy')}</button>
-    <button type="button" data-print>${T('savePrint')}</button></p></section>`, { script: 'result.js' });
-}
-
 // Relative links of pages under s/ lead one level up; an absolute APP_URL stays as it is.
 const appUrlFrom = root => (/^[a-z][a-z0-9+.-]*:/i.test(APP_URL) ? APP_URL : root + APP_URL);
 
-function setupPage(lang, link) {
+/** Creates the account's setup link; the login code and the QR codes that contain secrets are sealed in it. */
+async function createSetupLink(account, req) {
+  const login = dclogin(account.addr, account.password);
+  return setup.create(account.addr, async path => JSON.stringify({
+    login,
+    loginQr: await qrCode(login),
+    linkQr: await qrCode(publicUrl(req, path)),
+  }));
+}
+
+/** The page after redeeming an invite; it can be opened again until a device has logged in. */
+async function setupPage(lang, link, req) {
   const T = translator(lang);
   if (!link.sealed) {
     return page(lang, T('setupUsedHeading'), `<h1>${T('setupUsedHeading')}</h1>
 <p>${T('setupUsedText', { addr: esc(link.addr) })}</p>`, { root: '../' });
   }
-  return page(lang, T('setupTitle'), `<h1>${T('setupTitle')}</h1>
+  const mobile = isMobile(req);
+  const web = `<section class="way"><h2>${T('readyWebHeading')}</h2>
+  <p>${T('readyWebText')}</p>
+  <p><a class="button${mobile ? '' : ' primary'}" data-web>${T('readyWebButton')}</a></p></section>`;
+  const phone = mobile
+    ? `<section class="way"><h2>${T('readyThisPhoneHeading')}</h2>
+  <ol class="steps">
+    <li><h3>${T('installTitle')}</h3>
+      <p>${T('readyThisInstallText')}</p>
+      <p><a class="button" href="../install">${T('installTitle')}</a></p></li>
+    <li><h3>${T('readyThisAppHeading')}</h3>
+      <p>${T('readyThisAppText')}</p>
+      <p><a class="button primary" data-app>${T('readyAppButton')}</a></p>
+      <p class="warn">${T('readyAppOnce')}</p></li>
+  </ol>
+  <p class="small">${T('readyPhoneOnlyLater')}</p></section>`
+    : `<section class="way"><h2>${T('readyPhoneOnlyHeading')}</h2>
+  <ol class="steps">
+    <li><h3>${T('readyInstallHeading')}</h3>
+      <p>${T('readyInstallText')}</p>
+      <img class="qr" src="${await qrCode(publicUrl(req, 'install'))}" alt="${T('readyInstallQrAlt')}" width="320" height="320">
+      <p><a class="button" href="../install">${T('readyInstallButton')}</a></p></li>
+    <li><h3>${T('readyAppHeading')}</h3>
+      <p>${T('readyAppText')}</p>
+      <img class="qr" data-login-qr alt="${T('readyQrAlt')}" width="320" height="320">
+      <p><a class="button" data-app>${T('readyAppButton')}</a></p>
+      <p class="warn">${T('readyAppOnce')}</p></li>
+  </ol>
+  <p class="small">${T('readyPhoneOnlyLater')}</p></section>`;
+  return page(lang, T('readyTitle'), `<h1>${T('readyTitle')}</h1>
 <p>${T('readyAddress', { addr: esc(link.addr) })}</p>
-<div id="setup" data-sealed="${esc(link.sealed)}" data-app="${esc(appUrlFrom('../'))}" data-failed="${esc(T('setupFailed'))}">
+<div id="setup" data-sealed="${esc(link.sealed)}" data-app-url="${esc(appUrlFrom('../'))}" data-failed="${esc(T('setupFailed'))}">
   <p class="status">${T('setupLoading')}</p>
   <div class="ready" hidden>
-    <p>${T('setupText')}</p>
-    <p class="buttons"><a class="button primary" data-web>${T('readyWebButton')}</a>
-      <a class="button" data-app>${T('readyAppButton')}</a></p>
-    <p class="warn">${T('readyAppOnce')}</p>
+    <p class="warn">${T('readyWarn')}</p>
+    ${mobile ? phone + web : web + phone}
+    <section class="way save"><h2>${T('saveHeading')}</h2>
+      <p>${T('saveText')}</p>
+      <img class="qr" data-link-qr alt="${T('saveQrAlt')}" width="320" height="320">
+      <p><input type="text" readonly aria-label="${T('saveLinkLabel')}"></p>
+      <p class="buttons"><button type="button" data-copy data-copied="${T('saveCopied')}">${T('saveCopy')}</button>
+        <button type="button" data-print>${T('savePrint')}</button></p></section>
   </div>
 </div>`, { script: 'setup.js', root: '../' });
 }
@@ -236,7 +250,7 @@ function installPage(lang) {
 <p class="small">${T('installApk', { url: DOWNLOAD_URL })}</p>
 <h2>${T('installOtherHeading')}</h2>
 <p>${T('installOther', { url: DOWNLOAD_URL })}</p>
-<p class="note">${T('installNext')}</p>`, { switchLanguage: true });
+<p class="note">${T('installNext', { open: T('readyAppButton') })}</p>`, { switchLanguage: true });
 }
 
 const plain = html => html.replace(/<[^>]+>/g, '');
@@ -345,7 +359,6 @@ const STATIC = {
   'admin.js': ['text/javascript; charset=utf-8', new URL('./public/admin.js', import.meta.url)],
   'handoff.js': ['text/javascript; charset=utf-8', new URL('./public/handoff.js', import.meta.url)],
   'submit.js': ['text/javascript; charset=utf-8', new URL('./public/submit.js', import.meta.url)],
-  'result.js': ['text/javascript; charset=utf-8', new URL('./public/result.js', import.meta.url)],
   'setup.js': ['text/javascript; charset=utf-8', new URL('./public/setup.js', import.meta.url)],
 };
 
@@ -359,7 +372,7 @@ const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
     const path = url.pathname.replace(/^\/+/, '');
     ({ lang, setCookie } = requestLanguage(req, url));
-    const html = (status, body) => send(res, status, body, undefined, { Vary: 'Accept-Language, Cookie', ...(setCookie ? { 'Set-Cookie': setCookie } : {}) });
+    const html = (status, body) => send(res, status, body, undefined, { Vary: 'Accept-Language, Cookie, User-Agent', ...(setCookie ? { 'Set-Cookie': setCookie } : {}) });
     if (path === 'healthz') return send(res, 200, 'ok', 'text/plain');
     if (STATIC[path]) {
       const [type, file] = STATIC[path];
@@ -389,13 +402,13 @@ const server = createServer(async (req, res) => {
     const s = /^s\/([A-Za-z0-9_-]{22})$/.exec(path);
     if (s && req.method === 'GET') {
       const link = await setup.get(s[1]);
-      return link ? html(200, setupPage(lang, link)) : html(410, setupGonePage(lang));
+      return link ? html(200, await setupPage(lang, link, req)) : html(410, setupGonePage(lang));
     }
 
     if (!/^[A-Za-z0-9_-]{24}$/.test(path)) return html(404, invalidPage(lang));
     const hash = sha256(path);
     const inv = invites.find(i => i.hash === hash);
-    if (req.method === 'GET') return html(inv && isActive(inv) ? 200 : 410, inv && isActive(inv) ? invitePage(lang, inv) : invalidPage(lang));
+    if (req.method === 'GET') return html(inv && isActive(inv) ? 200 : 410, inv && isActive(inv) ? invitePage(lang, inv, isMobile(req)) : invalidPage(lang));
     if (req.method !== 'POST') return send(res, 405, '');
 
     let account;
@@ -410,7 +423,8 @@ const server = createServer(async (req, res) => {
     await job;
     if (!account) return html(410, invalidPage(lang));
     console.log(`invite ${inv.id} redeemed: ${account.addr}`);
-    return html(200, await successPage(lang, account, req));
+    // Post/Redirect/Get: the result survives a reload and leaving the page, e.g. to install the app.
+    return send(res, 303, '', 'text/plain', { Location: await createSetupLink(account, req), ...(setCookie ? { 'Set-Cookie': setCookie } : {}) });
   } catch (e) {
     console.error(e);
     const T = translator(lang);

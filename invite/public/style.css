@@ -36,7 +36,7 @@ button[aria-busy="true"]::after { content: ''; display: inline-block; width: .85
 .save input { font-family: ui-monospace, monospace; font-size: .85rem; }
 @media print {
   body { padding: 0; }
-  main > :not(h1, .save), .save .buttons { display: none; }
+  main > :not(h1, #setup), #setup > .status, .ready > :not(.save), .save .buttons { display: none; }
   .save { border: none; }
 }
 h3 { font-size: 1rem; margin: 0 0 .3rem; }
@@ -73,3 +73,6 @@ button.compact { padding: .15rem .8rem; font-size: .85rem; border-width: 1.5px; 
 }
 .error { color: #b3261e; }
 .lang-switch { margin: 1.5rem 0 0; font-size: .9rem; text-align: right; }
+.install-first { margin: 1.2rem 0; }
+.install-first p:first-child { margin-top: 0; }
+.install-first p:last-child { margin-bottom: 0; }

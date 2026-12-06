@@ -1,4 +1,4 @@
-// Saved setup links: the login code is encrypted with a key that only the link's fragment holds.
+// Setup links: the login code is encrypted with a key that only the link's fragment holds.
 // A link works until a device has logged in, so later devices take over the profile instead.
 
 import { createCipheriv, randomBytes } from 'node:crypto';
@@ -32,16 +32,17 @@ export function setupLinks({ file, mailboxesDir }) {
       }
     },
 
-    /** Returns `s/<id>#<key>`, relative to the service root. */
-    async create(addr, login) {
+    /** Seals what `content` returns for the link and returns the link, `s/<id>#<key>` relative to the service root. */
+    async create(addr, content) {
+      const id = randomBytes(16).toString('base64url');
       const key = randomBytes(32);
+      const path = `s/${id}#${key.toString('base64url')}`;
       const iv = randomBytes(12);
       const cipher = createCipheriv('aes-256-gcm', key, iv);
-      const sealed = Buffer.concat([iv, cipher.update(login, 'utf8'), cipher.final(), cipher.getAuthTag()]);
-      const link = { id: randomBytes(16).toString('base64url'), addr, sealed: sealed.toString('base64'), written: await mtime(addr), expires: Date.now() + TTL };
-      links.push(link);
+      const sealed = Buffer.concat([iv, cipher.update(await content(path), 'utf8'), cipher.final(), cipher.getAuthTag()]);
+      links.push({ id, addr, sealed: sealed.toString('base64'), written: await mtime(addr), expires: Date.now() + TTL });
       await persist();
-      return `s/${link.id}#${key.toString('base64url')}`;
+      return path;
     },
 
     /** The link's state; after the first login only the address is kept. */
