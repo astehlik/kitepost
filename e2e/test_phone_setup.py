@@ -12,6 +12,12 @@ def back(page):
     page.get_by_role("button", name="Back", exact=True).click()
 
 
+def assert_left_of(dismiss, action):
+    """Leaving sits at the left edge, the action at the right one."""
+    a, b = dismiss.bounding_box(), action.bounding_box()
+    assert a["x"] + a["width"] < b["x"], (a, b)
+
+
 def new_profile(page):
     set_passphrase(page)
     submit_new_profile(page)
@@ -49,7 +55,14 @@ def test_wizard_steps_and_skip(page):
 
     page.get_by_role("button", name="I don't want to use it on my phone").click()
     expect(page.get_by_role("heading", name="Back up your profile")).to_be_visible()
-    page.get_by_role("button", name="Later").click()
+    later = page.get_by_role("button", name="Later")
+    export = page.get_by_role("button", name="Export backup")
+    assert_left_of(later, export)
+    export.click()
+    dialog = page.locator("dialog")
+    assert_left_of(dialog.get_by_role("button", name="Cancel"), dialog.get_by_role("button", name="Download"))
+    dialog.get_by_role("button", name="Cancel").click()
+    later.click()
     expect(page.locator(".chatlist")).to_be_visible()
 
     page.get_by_role("button", name="Settings").first.click()

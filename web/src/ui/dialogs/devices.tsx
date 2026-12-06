@@ -231,7 +231,7 @@ const Transfer = defineComponent({
 });
 
 export function transferDialog(ov: Overlays, client: DcClient) {
-  dialog(ov, t('transfer.title'), () => <Transfer client={client} />, [{ label: t('close'), primary: true }]);
+  dialog(ov, t('transfer.title'), () => <Transfer client={client} />, [{ label: t('close') }]);
 }
 
 export function exportDialog(ov: Overlays, client: DcClient, done?: () => void) {

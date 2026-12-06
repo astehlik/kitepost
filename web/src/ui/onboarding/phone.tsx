@@ -5,6 +5,7 @@ import { exportDialog } from '../dialogs/devices';
 import { PhoneWizard } from '../dialogs/phone';
 import { screen } from './screen';
 import { pageOverlays } from '../overlays/host';
+import { StepActions } from '../components/StepActions';
 
 /** After setup: asks how the phone fits in, or lets the user skip it. */
 export function renderPhoneSetup(client: DcClient, canHandoff: boolean) {
@@ -18,7 +19,8 @@ export function renderPhoneSetup(client: DcClient, canHandoff: boolean) {
 function renderBackupReminder(client: DcClient) {
   screen({ title: () => t('backup.title') }, () => [
     <p>{t('backup.text')}</p>,
-    <button class="primary" onClick={() => exportDialog(pageOverlays(), client, () => startMain(client))}>{t('profile.export')}</button>,
-    <p><button type="button" class="link" onClick={() => startMain(client)}>{t('backup.later')}</button></p>,
+    <StepActions skip={{ label: t('backup.later'), onClick: () => startMain(client) }}>
+      <button type="button" class="primary" onClick={() => exportDialog(pageOverlays(), client, () => startMain(client))}>{t('profile.export')}</button>
+    </StepActions>,
   ]);
 }

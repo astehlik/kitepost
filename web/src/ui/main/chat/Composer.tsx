@@ -86,7 +86,7 @@ export const Composer = defineComponent({
 
     async function attach(files: File[]) {
       if (context.value?.kind === 'edit') setContext();
-      if (files.some(f => f.size > MAX_UPLOAD)) void textDialog(ov, t('chat.tooLargeTitle'), t('chat.tooLargeText'), [{ label: t('ok') }]);
+      if (files.some(f => f.size > MAX_UPLOAD)) void textDialog(ov, t('chat.tooLargeTitle'), t('chat.tooLargeText'), [{ label: t('ok'), primary: true }]);
       const added: AttachmentData[] = [];
       for (const f of files.filter(f => f.size <= MAX_UPLOAD)) {
         added.push({ filename: f.name.replace(/[\\/\p{Cc}]/gu, '_') || 'file', mime: f.type || 'application/octet-stream', data_b64: await blobToBase64(f) });

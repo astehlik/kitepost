@@ -5,6 +5,7 @@ import { t } from '../../../i18n';
 import { ICONS } from '../../icons';
 import { Icon } from '../../components/Icon';
 import { MetaMark } from '../../components/MetaMark';
+import { StepActions } from '../../components/StepActions';
 import { Avatar, chatAvatar } from '../../components/Avatar';
 import { askNotifications, notifyAsk, setNotifyLater } from '../../lib/notifications';
 import { attachmentSummary } from '../../lib/media';
@@ -73,12 +74,11 @@ export const Sidebar = defineComponent({
       return <div class="key-warning" role="alert" hidden={!warn}>
         {warn ? [
           <p>{`${t('key.warning')} ${t(canHandoff ? 'key.replacePhone' : 'key.replaceBackup')}`}</p>,
-          <div class="row">
+          <StepActions skip={{ label: t('key.hide'), onClick: busyClick(ov, () => client.hideForeignKeyWarning()) }}>
             {canHandoff
               ? <button class="primary" onClick={() => phoneDialog(ov, client, canHandoff)}>{t('profile.phone')}</button>
               : <button class="primary" onClick={() => exportDialog(ov, client)}>{t('profile.export')}</button>}
-            <button onClick={busyClick(ov, () => client.hideForeignKeyWarning())}>{t('key.hide')}</button>
-          </div>,
+          </StepActions>,
         ] : null}
       </div>;
     }
@@ -88,10 +88,9 @@ export const Sidebar = defineComponent({
       return <div class="notify-bar" hidden={!ask}>
         {ask ? [
           <p>{t('notify.ask')}</p>,
-          <div class="row">
+          <StepActions skip={{ label: t('notify.later'), onClick: () => { setNotifyLater(); main.changed('notify'); } }}>
             <button class="primary" onClick={busyClick(ov, askNotifications)}>{t('notify.enable')}</button>
-            <button onClick={() => { setNotifyLater(); main.changed('notify'); }}>{t('notify.later')}</button>
-          </div>,
+          </StepActions>,
         ] : null}
       </div>;
     }

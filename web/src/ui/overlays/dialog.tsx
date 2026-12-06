@@ -81,6 +81,11 @@ export function dialog(ov: Overlays, title: string, body: () => VNodeChild, acti
       running.value = undefined;
     }
   }
+  const button = (a: DialogAction) => <button type="button" class={a.primary ? 'primary' : undefined} disabled={!!running.value}
+    aria-busy={running.value === a ? 'true' : undefined} onClick={(ev: MouseEvent) => void run(a, ev)}>{typeof a.label === 'function' ? a.label() : a.label}</button>;
+  // Actions that only close the dialog sit on the left, as in `StepActions`.
+  const dismiss = actions.filter(a => !a.onClick && !a.primary);
+  const forward = actions.filter(a => !dismiss.includes(a));
   const dlg = showModal(ov, {
     class: 'dialog',
     onClose: o.onClose,
@@ -93,10 +98,10 @@ export function dialog(ov: Overlays, title: string, body: () => VNodeChild, acti
     <h2>{title}</h2>,
     <div>{body()}</div>,
     <p class="error" hidden={!error.value}>{error.value}</p>,
-    <div class="actions">{actions.map(a =>
-      <button class={a.primary ? 'primary' : undefined} disabled={!!running.value} aria-busy={running.value === a ? 'true' : undefined}
-        onClick={(ev: MouseEvent) => void run(a, ev)}>{typeof a.label === 'function' ? a.label() : a.label}</button>)}
-    </div>,
+    actions.length ? <div class="actions">
+      {dismiss.map(button)}
+      <span class="step-forward">{forward.map(button)}</span>
+    </div> : null,
   ]);
   return dlg;
 }

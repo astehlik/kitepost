@@ -267,11 +267,10 @@ button[aria-busy="true"]::after { content: ''; display: inline-block; width: .85
 
 .key-warning { margin: 0 .8rem .8rem; padding: .7rem .8rem; border: 1px solid var(--danger); border-radius: 10px; font-size: .85rem; }
 .key-warning p { margin: 0 0 .6rem; }
-.key-warning .row { display: flex; gap: .4rem; flex-wrap: wrap; }
 .notify-bar { margin: 0 .8rem .8rem; padding: .7rem .8rem; border: 1px solid var(--border); border-radius: 10px; font-size: .85rem; }
 .notify-bar[hidden] { display: none; }
 .notify-bar p { margin: 0 0 .6rem; }
-.notify-bar .row { display: flex; gap: .4rem; flex-wrap: wrap; justify-content: flex-start; }
+:is(.key-warning, .notify-bar) .step-actions { margin-top: 0; gap: .4rem; }
 .notify-permission { margin: .4rem 0; }
 .icon-button.attention { position: relative; }
 .icon-button.attention::after { content: ''; position: absolute; top: 2px; right: 2px; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); }
@@ -279,10 +278,9 @@ button[aria-busy="true"]::after { content: ''; display: inline-block; width: .85
 .dialog { border: none; border-radius: 14px; padding: 1.3rem; width: min(480px, calc(100% - 2rem)); background: var(--panel); color: var(--text); }
 .dialog::backdrop { background: rgba(0,0,0,.4); }
 .dialog h2 { margin-top: 0; font-size: 1.2rem; }
-.dialog .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
-.dialog .actions:empty { display: none; }
+.dialog .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
 .step-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1.2rem; }
-.step-forward { display: flex; gap: .5rem; margin-left: auto; }
+.step-forward { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-left: auto; }
 .step-forward:empty { display: none; }
 /* Same rhythm as the onboarding forms. */
 .dialog .field + .field, .dialog .field + .remember, .dialog .remember + .remember, .dialog .remember + .existing { margin-top: .9rem; }

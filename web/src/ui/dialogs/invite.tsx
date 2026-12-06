@@ -20,8 +20,9 @@ export async function showInvite(ov: Overlays, client: DcClient, chatId?: string
     <QrCode text={link} />
     <input type="text" readonly value={link} aria-label={t('invite.link')} onFocus={selectAll} />
   </div>, [
+    { label: t('close') },
     {
-      label: () => copied.value ?? t('invite.copy'), onClick: async () => {
+      label: () => copied.value ?? t('invite.copy'), primary: true, onClick: async () => {
         try {
           await navigator.clipboard.writeText(link);
           flash(t('invite.copied'));
@@ -32,7 +33,6 @@ export async function showInvite(ov: Overlays, client: DcClient, chatId?: string
         return false;
       },
     },
-    { label: t('close'), primary: true },
   ], { onClose: () => clearTimeout(timer) });
 }
 

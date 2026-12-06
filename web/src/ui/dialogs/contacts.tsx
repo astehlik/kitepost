@@ -49,5 +49,5 @@ export function blockedDialog(ov: Overlays, client: DcClient) {
       </li>)}
       {blocked.length ? null : <li>{t('contact.blockedEmpty')}</li>}
     </ul>;
-  }, [{ label: t('close'), primary: true }]);
+  }, [{ label: t('close') }]);
 }
