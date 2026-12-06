@@ -55,6 +55,8 @@ services:
       ADMIN_TOKEN: test-admin-token-0123456789abcdef
       APP_URL: http://127.0.0.1:8080/
       PUBLIC_URL: http://127.0.0.1:8084/
+      # Empty, as compose.yaml passes it when INVITE_SITE_NAME is unset.
+      SITE_NAME: ""
       # Small chunks, so that the handoff tests upload several.
       HANDOFF_CHUNK_SIZE: "131072"
     volumes:

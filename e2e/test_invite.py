@@ -75,10 +75,12 @@ def test_admin_needs_the_token(context):
 def test_admin_offers_a_message_with_both_steps(admin):
     link = create_invite(admin)
     message = admin.get_by_label("Message for the invited person")
+    expect(message).to_have_value(re.compile(r"^I'm inviting you to Delta Chat, a free and secure chat app\."))
     expect(message).to_have_value(re.compile(r"1\. Install Delta Chat: https://get\.delta\.chat\n"))
-    expect(message).to_have_value(re.compile(re.escape(f"tap “Create my address”, then “Open in Delta Chat”: {link}?lang=en")))
+    expect(message).to_have_value(re.compile(re.escape(f"tap “Create my address” and then “Open in Delta Chat”:\n{link}?lang=en\n")))
+    assert RELAY not in message.input_value()
     admin.get_by_label("Language of the message").select_option("de")
-    expect(message).to_have_value(re.compile(re.escape(f"tippe auf „Meine Adresse erstellen“ und dann auf „In Delta Chat öffnen“: {link}?lang=de")))
+    expect(message).to_have_value(re.compile(re.escape(f"tippe auf „Meine Adresse erstellen“ und danach auf „In Delta Chat öffnen“:\n{link}?lang=de\n")))
 
 
 def test_static_files_change_their_url_with_their_content(context):
@@ -369,6 +371,7 @@ def test_result_page_buttons_fit_in_one_row_on_a_small_phone(admin, browser):
 def test_computer_shows_no_install_hint_before_the_invite(admin, context):
     page = context.new_page()
     page.goto(create_invite(admin))
+    expect(page.locator("h1")).to_have_text("You're invited to Delta Chat")
     expect(page.get_by_role("button", name="Create my address")).to_be_visible()
     expect(page.locator("a[href=\"https://get.delta.chat\"]")).to_have_count(0)
 

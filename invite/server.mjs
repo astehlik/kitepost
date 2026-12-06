@@ -21,7 +21,8 @@ const ADMIN_TOKEN = process.env.ADMIN_TOKEN ?? '';
 const APP_URL = process.env.APP_URL ?? '../app/';
 const USERNAME_LENGTH = Number(process.env.USERNAME_LENGTH ?? 9);
 const SELF_SIGNED = MAIL_DOMAIN.startsWith('_');
-const SITE_NAME = process.env.SITE_NAME ?? MAIL_DOMAIN;
+/** The name the operator gives the service, e.g. "Family chat"; compose passes an empty one when unset. */
+const SITE_NAME = process.env.SITE_NAME || '';
 // Absolute base for QR codes; the default matches the documented /join/ location.
 const PUBLIC_URL = process.env.PUBLIC_URL;
 const DOWNLOAD_URL = 'https://get.delta.chat';
@@ -155,7 +156,8 @@ const isMobile = req => /Android|iPhone|iPad|iPod|Mobile/i.test(req.headers['use
 
 function invitePage(lang, inv, mobile) {
   const T = translator(lang);
-  return page(lang, T('inviteTitle', { site: SITE_NAME }), `<h1>${T('inviteHeading', { site: esc(SITE_NAME) })}</h1>
+  const site = SITE_NAME || 'Delta Chat';
+  return page(lang, T('inviteTitle', { site }), `<h1>${T('inviteHeading', { site: esc(site) })}</h1>
 <p>${T('inviteText', { domain: esc(MAIL_DOMAIN) })}</p>
 ${inv.note ? `<p class="note">${esc(inv.note)}</p>` : ''}
 ${mobile ? `<p class="small">${T('inviteInstallHint', { link: `href="${DOWNLOAD_URL}" rel="noopener noreferrer"` })}</p>` : ''}
@@ -419,7 +421,7 @@ const server = createServer(async (req, res) => {
       if (!ADMIN_TOKEN) return html(404, page(lang, T('notFound'), `<h1>${T('notFound')}</h1>`));
       const messages = Object.fromEntries(Object.entries(LANGUAGES).map(([code, m]) => {
         const L = translator(code);
-        return [code, { name: m.langName, text: L('inviteMessage', { site: SITE_NAME, install: DOWNLOAD_URL, create: L('inviteButton'), open: L('readyAppButton') }) }];
+        return [code, { name: m.langName, text: L('inviteMessage', { intro: SITE_NAME ? L('inviteIntroSite', { site: SITE_NAME }) : L('inviteIntro'), install: DOWNLOAD_URL, create: L('inviteButton'), open: L('readyAppButton') }) }];
       }));
       return html(200, page(lang, T('adminTitle'), `<div id="admin" data-messages="${esc(JSON.stringify(messages))}"></div>`, { script: 'admin.js', switchLanguage: true, wide: true }));
     }
