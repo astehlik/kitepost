@@ -31,9 +31,10 @@ def admin(context):
     return page
 
 
-def create_invite(admin, note=""):
+def create_invite(admin, note="", uses=1):
     previous = admin.locator("#link").inner_text() if admin.locator("#link").count() else None
     admin.locator('input[name="note"]').fill(note)
+    admin.locator('input[name="uses"]').fill(str(uses))
     admin.get_by_role("button", name="Create invite link").click()
     if previous:
         expect(admin.locator("#link")).not_to_have_text(previous)
@@ -79,6 +80,7 @@ def test_admin_offers_a_message_with_both_steps(admin):
     expect(message).to_have_value(re.compile(r"1\. Install Delta Chat: https://get\.delta\.chat\n"))
     expect(message).to_have_value(re.compile(re.escape(f"tap “Create my address” and then “Open in Delta Chat”:\n{link}?lang=en\n")))
     assert RELAY not in message.input_value()
+    expect(message).to_have_value(re.compile(r"\n\nThe link works only once, so please don't pass it on\.$"))
     admin.get_by_label("Language of the message").select_option("de")
     expect(message).to_have_value(re.compile(re.escape(f"tippe auf „Meine Adresse erstellen“ und danach auf „In Delta Chat öffnen“:\n{link}?lang=de\n")))
 
@@ -334,6 +336,16 @@ def test_phone_opens_delta_chat_with_installing_as_a_hint(admin, browser):
         assert page.evaluate("() => window.shared.url") == page.url
     finally:
         phone.close()
+
+
+def test_invite_for_several_people_may_be_passed_on(admin, page):
+    link = create_invite(admin, uses=5)
+    message = admin.get_by_label("Message for the invited person")
+    expect(message).to_have_value(re.compile(r"\n\nUp to 5 people can get an address with this link\.$"))
+    expect(message).not_to_have_value(re.compile("pass it on"))
+    page.goto(link)
+    expect(page.locator(".card")).to_contain_text("Nothing is created until you press the button.")
+    expect(page.locator(".card")).not_to_contain_text("only once")
 
 
 def test_result_page_falls_back_to_the_choice_for_a_step_it_lacks(admin, browser):

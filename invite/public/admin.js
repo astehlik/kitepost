@@ -97,12 +97,14 @@ const addrParts = addr => { const i = addr.lastIndexOf('@'); return i > 0 ? [add
 const fmt = ts => (ts ? new Date(ts).toLocaleDateString(lang, { dateStyle: 'medium' }) : T('never'));
 
 /** The text to send with the link: install Delta Chat first, then open the link on the phone. */
-function messageBox(link) {
+function messageBox(link, uses) {
   const select = h('select', { 'aria-label': T('messageLang') },
     ...Object.entries(inviteMessages).map(([code, m]) => h('option', { value: code, selected: code === lang }, m.name)));
   const text = h('textarea', { rows: '11', 'aria-label': T('message') });
   const fill = () => {
-    text.value = inviteMessages[select.value].text.replace('{link}', `${link}?lang=${select.value}`);
+    const m = inviteMessages[select.value];
+    const closing = uses > 1 ? m.many.replace('{n}', String(uses)) : m.one;
+    text.value = m.text.replace('{link}', `${link}?lang=${select.value}`).replace('{closing}', closing);
   };
   select.addEventListener('change', fill);
   fill();
@@ -161,7 +163,7 @@ async function render(created) {
       e.preventDefault();
       whileBusy(submit, async () => {
         const inv = await api('POST', 'api/invites', { note: note.value, expiresDays: Number(days.value), uses: Number(uses.value) });
-        await render(new URL(inv.token, location.href).href);
+        await render({ link: new URL(inv.token, location.href).href, uses: inv.usesLeft });
       }, error);
     },
   },
@@ -172,9 +174,9 @@ async function render(created) {
 
   const box = created ? h('div', { class: 'created' },
     h('strong', {}, T('created')),
-    h('div', { class: 'linkrow' }, h('code', { id: 'link' }, created),
-      h('button', { onclick: e => copyText(e.currentTarget, created, () => getSelection().selectAllChildren(document.getElementById('link'))) }, T('copyLink'))),
-    messageBox(created)) : null;
+    h('div', { class: 'linkrow' }, h('code', { id: 'link' }, created.link),
+      h('button', { onclick: e => copyText(e.currentTarget, created.link, () => getSelection().selectAllChildren(document.getElementById('link'))) }, T('copyLink'))),
+    messageBox(created.link, created.uses)) : null;
 
   const account = r => h('div', { class: 'account' }, r.deleted
     ? h('del', { title: T('deleted', { date: fmt(r.deleted) }) }, ...addrParts(r.addr))

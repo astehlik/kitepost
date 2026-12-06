@@ -161,7 +161,7 @@ function invitePage(lang, inv, mobile) {
 <p>${T('inviteText', { domain: esc(MAIL_DOMAIN) })}</p>
 ${inv.note ? `<p class="note">${esc(inv.note)}</p>` : ''}
 ${mobile ? `<p class="small">${T('inviteInstallHint', { link: `href="${DOWNLOAD_URL}" rel="noopener noreferrer"` })}</p>` : ''}
-<p class="small">${T('inviteOnce')}</p>
+<p class="small">${T(inv.usesLeft > 1 ? 'inviteNothingYet' : 'inviteOnce')}</p>
 <form method="post" class="actions"><button class="primary" type="submit">${T('inviteButton')}</button></form>`, { script: 'submit.js', switchLanguage: true });
 }
 
@@ -421,7 +421,7 @@ const server = createServer(async (req, res) => {
       if (!ADMIN_TOKEN) return html(404, page(lang, T('notFound'), `<h1>${T('notFound')}</h1>`));
       const messages = Object.fromEntries(Object.entries(LANGUAGES).map(([code, m]) => {
         const L = translator(code);
-        return [code, { name: m.langName, text: L('inviteMessage', { intro: SITE_NAME ? L('inviteIntroSite', { site: SITE_NAME }) : L('inviteIntro'), install: DOWNLOAD_URL, create: L('inviteButton'), open: L('readyAppButton') }) }];
+        return [code, { name: m.langName, one: L('inviteClosingOne'), many: L('inviteClosingMany'), text: L('inviteMessage', { intro: SITE_NAME ? L('inviteIntroSite', { site: SITE_NAME }) : L('inviteIntro'), install: DOWNLOAD_URL, create: L('inviteButton'), open: L('readyAppButton') }) }];
       }));
       return html(200, page(lang, T('adminTitle'), `<div id="admin" data-messages="${esc(JSON.stringify(messages))}"></div>`, { script: 'admin.js', switchLanguage: true, wide: true }));
     }
