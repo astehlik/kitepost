@@ -148,6 +148,7 @@ export const de: Record<keyof typeof en, string> = {
   'phone.transferTitle': 'Profil aufs Handy übertragen',
   'phone.text': 'Scanne diesen Code mit der Kamera deines Handys und tippe auf der Seite, die sich öffnet, auf „Profildatei speichern“.',
   'phone.exportText': 'Exportiere ein Backup und bring die Datei aufs Handy, etwa per Kabel oder Cloud-Speicher.',
+  'phone.saved': 'Die Datei ist auf dem Handy gespeichert',
   'phone.restoreTitle': 'In Delta Chat wiederherstellen',
   'phone.restoreOpen': 'Öffne Delta Chat auf deinem Handy.',
   'phone.restoreAdd': 'Tippe in der Chatliste auf dein Profilbild und füge ein neues Profil hinzu.',

@@ -146,6 +146,7 @@ export const en = {
   'phone.transferTitle': 'Save the profile on your phone',
   'phone.text': "Scan this code with your phone's camera and tap “Save profile file” on the page that opens.",
   'phone.exportText': 'Export a backup and bring the file to your phone, for example by cable or cloud storage.',
+  'phone.saved': 'The file is saved on my phone',
   'phone.restoreTitle': 'Restore it in Delta Chat',
   'phone.restoreOpen': 'Open Delta Chat on your phone.',
   'phone.restoreAdd': 'Tap your profile picture in the chat list and add a new profile.',

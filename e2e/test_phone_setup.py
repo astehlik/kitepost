@@ -73,6 +73,16 @@ def test_wizard_without_invite_service_exports_a_backup(page):
 
 
 @pytest.mark.local_relay
+def test_wizard_goes_on_without_noticing_the_phone(page):
+    page.route("**/config.json", lambda route: route.fulfill(json={"handoffUrl": INVITE}))
+    new_profile(page)
+    page.get_by_role("button", name="Installed, without a profile").click()
+    expect(page.locator(".phone-setup .qr")).to_be_visible()
+    page.get_by_role("button", name="The file is saved on my phone").click()
+    expect(page.get_by_text("Step 2 of 2: Restore it in Delta Chat")).to_be_visible()
+
+
+@pytest.mark.local_relay
 def test_wizard_adds_the_profile_through_the_handoff(page, context):
     page.route("**/config.json", lambda route: route.fulfill(json={"handoffUrl": INVITE}))
     uploads = []
