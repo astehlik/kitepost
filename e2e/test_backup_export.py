@@ -142,7 +142,7 @@ def test_nicknames_sync_between_browsers(web, dora, browser, tmp_path):
 
     other = browser.new_context().new_page()
     set_passphrase(other)
-    import_backup(other, str(backup), "I already use Kitepost in another browser")
+    import_backup(other, str(backup), "My profile is in another browser")
     expect(other.locator(".status.ok")).to_be_visible()
     other_entry = other.locator(".chatlist li[data-chat] strong", has_text="Dora")
     expect(other_entry).to_have_text("Dora")

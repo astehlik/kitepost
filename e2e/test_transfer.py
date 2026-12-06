@@ -126,7 +126,7 @@ def test_transfer_between_browsers_by_link(page, browser):
 
     other = browser.new_context().new_page()
     other.goto(link)
-    expect(other.locator(".notice")).to_contain_text("takes over your profile")
+    expect(other.locator(".notice")).to_contain_text("your profile is taken over")
     other.locator('input[type="password"]').nth(0).fill(PASSPHRASE)
     other.locator('input[type="password"]').nth(1).fill(PASSPHRASE)
     other.get_by_role("button", name="Continue").click()
@@ -139,7 +139,7 @@ def test_transfer_between_browsers_by_link(page, browser):
 @pytest.mark.local_relay
 def test_transfer_by_code_to_another_instance(page, browser):
     dialog = offer_transfer(page)
-    instance = dialog.locator(".field", has_text="Kitepost address").locator("input")
+    instance = dialog.locator(".field", has_text="Web address").locator("input")
     expect(instance).to_have_value(URL)
     expect(dialog.locator(".warning")).to_be_hidden()
     instance.fill("http://kitepost.example.org/app/")
@@ -154,7 +154,7 @@ def test_transfer_by_code_to_another_instance(page, browser):
 
     other = browser.new_context().new_page()
     set_passphrase(other)
-    other.get_by_role("button", name="I already use Kitepost in another browser").click()
+    other.get_by_role("button", name="My profile is in another browser").click()
     field = other.get_by_label("Link or code from the other browser")
     field.fill("https://i.delta.chat/#nothing")
     other.get_by_role("button", name="Take over profile").click()
@@ -167,7 +167,7 @@ def test_transfer_by_code_to_another_instance(page, browser):
     reload_and_unlock(page)
     page.get_by_role("button", name="Settings").first.click()
     page.get_by_role("button", name="Transfer to another device").click()
-    expect(page.locator("dialog").locator(".field", has_text="Kitepost address").locator("input")).to_have_value(
+    expect(page.locator("dialog").locator(".field", has_text="Web address").locator("input")).to_have_value(
         "https://kitepost.example.org/app")
 
 

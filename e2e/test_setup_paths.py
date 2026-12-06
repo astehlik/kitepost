@@ -11,7 +11,7 @@ def test_start_page_explains_the_ways_before_asking(page):
     set_passphrase(page)
     for name, text in [("Create a new profile", "only enter a name"),
                        ("I already use Delta Chat", "all chats and contacts"),
-                       ("I already use Kitepost in another browser", "both browsers use it"),
+                       ("My profile is in another browser", "both browsers use it"),
                        ("Log in with address and password", "no device uses yet")]:
         expect(page.get_by_role("button", name=name)).to_contain_text(text)
     expect(page.locator("input")).to_have_count(0)
@@ -21,7 +21,7 @@ def test_new_profile_picks_a_relay_automatically(page):
     set_passphrase(page)
     page.get_by_role("button", name="Create a new profile").click()
     expect(page.get_by_role("heading", name="Create a new profile")).to_be_visible()
-    expect(page.locator("form")).to_contain_text("picks a chatmail relay")
+    expect(page.locator("form")).to_contain_text("chatmail relay that answers quickly is picked")
     expect(page.locator(".field", has_text="Chatmail relay")).to_be_hidden()
     page.locator("summary", has_text="Advanced").click()
     relay = page.locator(".field", has_text="Chatmail relay")
@@ -36,7 +36,7 @@ def test_configured_relay_is_shown_without_automatic_choice(page):
     set_passphrase(page)
     page.get_by_role("button", name="Create a new profile").click()
     expect(page.locator(".field", has_text="Chatmail relay").locator("input")).to_have_value("chat.example.org")
-    expect(page.locator("form")).not_to_contain_text("picks a chatmail relay")
+    expect(page.locator("form")).not_to_contain_text("chatmail relay that answers quickly is picked")
 
 
 def test_existing_profile_ways_explain_the_backup(page):
@@ -53,7 +53,7 @@ def test_existing_profile_ways_explain_the_backup(page):
     expect(scan).to_contain_text("current releases do not do yet")
 
     page.get_by_role("button", name="Back", exact=True).click()
-    page.get_by_role("button", name="I already use Kitepost in another browser").click()
+    page.get_by_role("button", name="My profile is in another browser").click()
     expect(way).to_contain_text("Settings → Transfer to another device")
     expect(way.get_by_role("button", name="Take over profile")).to_be_visible()
     way.locator("summary", has_text="No link? Use a backup file").click()
@@ -74,17 +74,17 @@ def test_login_warns_about_addresses_in_use(page):
 
 def test_reload_and_back_keep_the_step(page):
     set_passphrase(page)
-    page.get_by_role("button", name="I already use Kitepost in another browser").click()
+    page.get_by_role("button", name="My profile is in another browser").click()
     expect(page).to_have_url(re.compile(r"#setup=otherBrowser$"))
     page.reload()
     page.locator('input[type="password"]').fill(PASSPHRASE)
     page.get_by_role("button", name="Unlock").click()
-    expect(page.get_by_role("heading", name="I already use Kitepost in another browser")).to_be_visible()
+    expect(page.get_by_role("heading", name="My profile is in another browser")).to_be_visible()
 
     page.go_back()
     expect(page.get_by_role("heading", name="Set up your profile")).to_be_visible()
     page.go_forward()
-    expect(page.get_by_role("heading", name="I already use Kitepost in another browser")).to_be_visible()
+    expect(page.get_by_role("heading", name="My profile is in another browser")).to_be_visible()
     page.get_by_role("button", name="Back", exact=True).click()
     expect(page.get_by_role("heading", name="Set up your profile")).to_be_visible()
     expect(page).not_to_have_url(re.compile("#"))

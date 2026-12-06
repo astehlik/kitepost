@@ -289,7 +289,7 @@ def test_adding_a_relay_tells_a_contact_never_seen(web, dora, make_account):
 def test_adding_existing_addresses_up_to_the_limit(page, make_account, tmp_path):
     _, bob, _, _ = imported_with_two_relays(page, make_account, tmp_path)
     for relay, login, error in ((None, (addr_of(bob), "wrong password"), "The relay rejected the address or the password."),
-                                ("example.invalid", None, "Kitepost cannot reach example.invalid.")):
+                                ("example.invalid", None, "example.invalid cannot be reached.")):
         relays_in_settings(page)
         dialog = submit_add_relay(page, relay, login)
         expect(dialog.locator(".error")).to_contain_text(error)
