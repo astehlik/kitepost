@@ -46,11 +46,11 @@ def test_existing_profile_ways_explain_the_backup(page):
     expect(way).to_contain_text("Settings → Chats and media → Export backup")
     expect(way).to_contain_text("could not read the messages of the other")
     expect(way.get_by_role("button", name="Import backup file")).to_be_focused()
-    scan = way.locator("details", has_text="Transfer with a QR code")
+    scan = way.locator("details", has_text="Only for modified Delta Chat apps")
     expect(scan.locator("button")).to_be_hidden()
     scan.locator("summary").click()
     expect(scan.get_by_role("button", name="Scan QR from phone")).to_be_visible()
-    expect(scan).to_contain_text("current releases do not do yet")
+    expect(scan).to_contain_text("The official apps from the app stores cannot do this yet")
 
     page.get_by_role("button", name="Back", exact=True).click()
     page.get_by_role("button", name="My profile is in another browser").click()

@@ -64,6 +64,7 @@ def test_second_device_from_the_web(page, patched_rpc):
     submit_new_profile(page)
     page.get_by_role("button", name="Installed, not set up yet").click()
     capture_clipboard(page)
+    page.locator("summary", has_text="add as second device").click()
     page.get_by_role("button", name="Show the code for “Add as second device”").click()
     page.get_by_role("button", name="Copy code").click()
     qr = page.wait_for_function("window.copied").json_value()

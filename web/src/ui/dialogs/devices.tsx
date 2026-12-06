@@ -122,12 +122,16 @@ export const PhoneSetup = defineComponent({
       if (s.step === 'done') return <p class="ok">{t('phone.transferred')}</p>;
       if (s.step === 'offer') return [
         s.failed ? <p class="error">{t('phone.transferFailed')}</p> : null,
-        <button type="button" class="link" onClick={() => void startSecond(s.relayUrl)}>{t('phone.secondDevice')}</button>,
+        <details class="fallback">
+          <summary>{t('phone.secondDeviceMore')}</summary>
+          <p class="hint">{t('phone.secondDeviceNote')}</p>
+          <button type="button" onClick={() => void startSecond(s.relayUrl)}>{t('phone.secondDevice')}</button>
+        </details>,
       ];
       const back = () => { s.stop.abort(); second.value = { step: 'offer', relayUrl: s.relayUrl }; };
       const qr = s.qr;
       return [
-        <p>{t('phone.secondDeviceNote')}</p>,
+        <p>{t('phone.secondDeviceScan')}</p>,
         qr ? [<QrCode text={qr} />, <p><CopyButton label={t('phone.copyCode')} text={() => qr} /></p>] : null,
         <p class="hint">{s.status}</p>,
         <p><button type="button" class="link" onClick={back}>{t('phone.cameraCode')}</button></p>,
