@@ -1,5 +1,6 @@
 """The invite service against the local relay."""
 
+import hashlib
 import re
 import secrets
 
@@ -71,6 +72,18 @@ def test_admin_offers_a_message_with_both_steps(admin):
     expect(message).to_have_value(re.compile(re.escape(f"tap “Create my address”, then “Open in Delta Chat”: {link}?lang=en")))
     admin.get_by_label("Language of the message").select_option("de")
     expect(message).to_have_value(re.compile(re.escape(f"tippe auf „Meine Adresse erstellen“ und dann auf „In Delta Chat öffnen“: {link}?lang=de")))
+
+
+def test_static_files_change_their_url_with_their_content(context):
+    page = context.new_page()
+    page.goto(INVITE + "admin")
+    urls = [page.locator("link[rel=stylesheet]").get_attribute("href")]
+    urls += [src for src in page.locator("script").evaluate_all("els => els.map(e => e.getAttribute('src'))")]
+    assert len(urls) == 3, urls
+    for url in urls:
+        name, version = url.split("?v=")
+        body = page.request.get(INVITE + url).body()
+        assert version == hashlib.sha256(body).hexdigest()[:12], url
 
 
 def test_copy_gives_feedback(admin):

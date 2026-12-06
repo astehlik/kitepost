@@ -128,8 +128,8 @@ function page(lang, title, body, { script, switchLanguage = false, root = '' } =
   return `<!doctype html>
 <html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
-<title>${esc(title)}</title><link rel="stylesheet" href="${root}style.css"></head>
-<body><main class="card">${select}${body}</main>${scripts.map(s => `<script src="${root}${s}" type="module"></script>`).join('')}</body></html>`;
+<title>${esc(title)}</title><link rel="stylesheet" href="${root}${versioned('style.css')}"></head>
+<body><main class="card">${select}${body}</main>${scripts.map(s => `<script src="${root}${versioned(s)}" type="module"></script>`).join('')}</body></html>`;
 }
 
 const SECURITY_HEADERS = {
@@ -365,6 +365,10 @@ const STATIC = {
   'setup.js': ['text/javascript; charset=utf-8', new URL('./public/setup.js', import.meta.url)],
   'lang.js': ['text/javascript; charset=utf-8', new URL('./public/lang.js', import.meta.url)],
 };
+
+/** Content hashes of the static files; a changed file gets a new URL, so its long cache time does no harm. */
+const VERSIONS = Object.fromEntries(await Promise.all(Object.entries(STATIC).map(async ([name, [, file]]) => [name, sha256(await readFile(file)).slice(0, 12)])));
+const versioned = name => `${name}?v=${VERSIONS[name]}`;
 
 // Redeeming is serialised so two clicks on one link cannot both create an account.
 let redeeming = Promise.resolve();
