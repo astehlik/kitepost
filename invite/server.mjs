@@ -249,10 +249,6 @@ function handoffPage(lang, id) {
   return page(lang, T('handoffTitle'), `<h1>${T('handoffTitle')}</h1>
 <p>${T('handoffText', { addr: esc(addr) })}</p>
 <ol class="steps">
-  <li><h2>${T('handoffInstallHeading')}</h2>
-    <p class="buttons"><a class="button" href="${PLAY_URL}" rel="noopener noreferrer">Google Play</a>
-      <a class="button" href="${FDROID_URL}" rel="noopener noreferrer">F-Droid</a></p>
-    <p class="small">${T('handoffInstallOther', { url: DOWNLOAD_URL })}</p></li>
   <li><h2>${T('handoffSaveHeading')}</h2>
     <div id="handoff" data-src="${esc(id)}/data" data-filename="${esc(filename)}"
       data-gone="${esc(plain(T('handoffGone')))}" data-failed="${esc(T('handoffFailed'))}" data-loading="${esc(T('handoffLoading'))}">
