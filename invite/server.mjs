@@ -115,9 +115,9 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 /**
  * `switchLanguage` adds the language select at the top right, for pages that can safely be reloaded.
- * `root` leads from the page's path back to the service root.
+ * `root` leads from the page's path back to the service root; `wide` is for the admin table.
  */
-function page(lang, title, body, { script, switchLanguage = false, root = '' } = {}) {
+function page(lang, title, body, { script, switchLanguage = false, root = '', wide = false } = {}) {
   const select = switchLanguage
     ? `<form class="lang-switch" method="get"><select name="lang" aria-label="${translator(lang)('language')}">${Object.entries(LANGUAGES)
       .map(([code, m]) => `<option value="${code}" lang="${code}"${code === lang ? ' selected' : ''}>${m.langName}</option>`).join('')}</select></form>`
@@ -127,7 +127,8 @@ function page(lang, title, body, { script, switchLanguage = false, root = '' } =
 <html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
 <title>${esc(title)}</title><link rel="stylesheet" href="${root}${versioned('style.css')}"></head>
-<body><main class="card">${select ? `<div class="card-tools">${select}</div>` : ''}${body}</main>${scripts.map(s => `<script src="${root}${versioned(s)}" type="module"></script>`).join('')}</body></html>`;
+<body><main class="card${wide ? ' wide' : ''}"><div class="card-head"><img class="card-logo" src="${root}${versioned('icon.svg')}" alt="">
+<div class="card-tools">${select}</div></div>${body}</main>${scripts.map(s => `<script src="${root}${versioned(s)}" type="module"></script>`).join('')}</body></html>`;
 }
 
 const SECURITY_HEADERS = {
@@ -384,6 +385,7 @@ const STATIC = {
   'submit.js': ['text/javascript; charset=utf-8', new URL('./public/submit.js', import.meta.url)],
   'setup.js': ['text/javascript; charset=utf-8', new URL('./public/setup.js', import.meta.url)],
   'lang.js': ['text/javascript; charset=utf-8', new URL('./public/lang.js', import.meta.url)],
+  'icon.svg': ['image/svg+xml', new URL('./public/icon.svg', import.meta.url)],
 };
 
 /** Content hashes of the static files; a changed file gets a new URL, so its long cache time does no harm. */
@@ -414,7 +416,7 @@ const server = createServer(async (req, res) => {
         const L = translator(code);
         return [code, { name: m.langName, text: L('inviteMessage', { site: SITE_NAME, install: DOWNLOAD_URL, create: L('inviteButton'), open: L('readyAppButton') }) }];
       }));
-      return html(200, page(lang, T('adminTitle'), `<div id="admin" data-messages="${esc(JSON.stringify(messages))}"></div>`, { script: 'admin.js', switchLanguage: true }));
+      return html(200, page(lang, T('adminTitle'), `<div id="admin" data-messages="${esc(JSON.stringify(messages))}"></div>`, { script: 'admin.js', switchLanguage: true, wide: true }));
     }
     if (path.startsWith('api/')) return admin(req, res, path);
     if (await handoff.api(req, res, path)) return;
