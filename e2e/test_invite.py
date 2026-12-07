@@ -401,7 +401,7 @@ def test_selection_by_state(admin):
     open_box = admin.locator("tbody tr", has_text=note + " open").get_by_role("checkbox")
     revoked_box = admin.locator("tbody tr", has_text=note + " revoked").get_by_role("checkbox")
     choose = admin.get_by_label("Select invites")
-    expect(admin.locator("tbody tr", has_text=note + " revoked")).to_contain_text("revoked")
+    expect(admin.locator("tbody tr", has_text=note + " revoked").locator(".status")).to_have_text("revoked")
 
     choose.select_option("revoked")
     expect(revoked_box).to_be_checked()
