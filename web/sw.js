@@ -1,6 +1,7 @@
-// Template: vite.config.ts fills in the build id and the files of the build as dist/sw.js.
+// Template: vite.config.ts fills in the build id, the files of the build and their hashes as dist/sw.js.
 const BUILD = '__BUILD__';
 const PRECACHE = __PRECACHE__;
+const HASHES = __HASHES__;
 const CACHE = `kitepost-${BUILD}`;
 const scope = self.registration.scope;
 const local = path => new URL(path, scope).href;
@@ -9,7 +10,15 @@ self.addEventListener('install', event => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then(cache => cache.addAll(PRECACHE.map(local)))
+      .then(cache =>
+        Promise.all(
+          PRECACHE.map(async path => {
+            const response = await fetch(local(path), { integrity: HASHES[path] ?? '' });
+            if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
+            await cache.put(local(path), response);
+          }),
+        ),
+      )
       .then(() => self.skipWaiting()),
   );
 });
@@ -23,10 +32,12 @@ self.addEventListener('activate', event => {
   );
 });
 
-async function cacheFirst(request) {
+// A file that differs from the build fails here like in the page and is not cached.
+async function cacheFirst(request, path) {
   const cached = await caches.match(request, { cacheName: CACHE });
   if (cached) return cached;
-  const response = await fetch(request);
+  // Opaque responses (no-cors, e.g. images) cannot be checked.
+  const response = await fetch(request, request.mode === 'no-cors' ? {} : { integrity: HASHES[path] ?? '' });
   if (response.ok) await (await caches.open(CACHE)).put(request, response.clone());
   return response;
 }
@@ -45,10 +56,11 @@ async function networkFirst(request, fallback) {
 
 self.addEventListener('fetch', event => {
   const { request } = event;
-  if (request.method !== 'GET' || !request.url.startsWith(scope)) return;
+  // The page asks with no-store to see what the server delivers, e.g. after a failed integrity check.
+  if (request.method !== 'GET' || request.cache === 'no-store' || !request.url.startsWith(scope)) return;
   const path = request.url.slice(scope.length).split(/[?#]/)[0];
   // The index.html of this build, which matches the assets in its cache.
   if (request.mode === 'navigate') event.respondWith(networkFirst(request, local('index.html')));
   else if (path === 'config.json') event.respondWith(networkFirst(request));
-  else if (path.startsWith('assets/')) event.respondWith(cacheFirst(request));
+  else if (path.startsWith('assets/')) event.respondWith(cacheFirst(request, path));
 });

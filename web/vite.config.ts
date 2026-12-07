@@ -7,40 +7,51 @@ import { defineConfig, type Plugin } from 'vite';
 
 const jsxRuntime = fileURLToPath(new URL('./src/jsx/jsx-runtime.ts', import.meta.url));
 
-/** Emits sw.js, which keeps the files needed to start this build for offline use. */
+/**
+ * Writes sw.js, which keeps the files needed to start this build for offline use and caches assets
+ * only if they have the hash of this build. It runs after subresourceIntegrity() changed index.html.
+ */
 function serviceWorker(): Plugin {
   return {
     name: 'kitepost-service-worker',
     apply: 'build',
-    enforce: 'post',
-    generateBundle(_, bundle) {
-      const files = new Set(['index.html', 'icon.svg']);
-      const add = (name: string) => {
-        if (files.has(name)) return;
-        files.add(name);
-        const chunk = bundle[name];
-        if (chunk?.type !== 'chunk') return;
-        chunk.imports.forEach(add);
-        chunk.viteMetadata?.importedCss.forEach(f => files.add(f));
-        // The other WebAssembly modules are only loaded for backups and transfers.
-        chunk.viteMetadata?.importedAssets.forEach(f => f.endsWith('.wasm') || files.add(f));
-      };
-      for (const chunk of Object.values(bundle))
-        if (chunk.type === 'chunk' && chunk.isEntry && chunk.name === 'index') add(chunk.fileName);
-      for (const name of Object.keys(bundle)) if (/kitepost_core_bg-.*\.wasm$/.test(name)) files.add(name);
-      const list = [...files].sort();
-      const html = bundle['index.html'];
-      const build = createHash('sha256')
-        .update(list.join('\n'))
-        .update(html?.type === 'asset' ? html.source : '')
-        .digest('hex')
-        .slice(0, 16);
-      const template = readFileSync(new URL('./sw.js', import.meta.url), 'utf8');
-      this.emitFile({
-        type: 'asset',
-        fileName: 'sw.js',
-        source: template.replace('__BUILD__', build).replace('__PRECACHE__', JSON.stringify(list)),
-      });
+    writeBundle: {
+      sequential: true,
+      handler(options, bundle) {
+        const dir = options.dir ?? '';
+        const files = new Set(['index.html', 'icon.svg']);
+        const add = (name: string) => {
+          if (files.has(name)) return;
+          files.add(name);
+          const chunk = bundle[name];
+          if (chunk?.type !== 'chunk') return;
+          chunk.imports.forEach(add);
+          chunk.viteMetadata?.importedCss.forEach(f => files.add(f));
+          // The other WebAssembly modules are only loaded for backups and transfers.
+          chunk.viteMetadata?.importedAssets.forEach(f => f.endsWith('.wasm') || files.add(f));
+        };
+        for (const chunk of Object.values(bundle))
+          if (chunk.type === 'chunk' && chunk.isEntry && chunk.name === 'index') add(chunk.fileName);
+        for (const name of Object.keys(bundle)) if (/kitepost_core_bg-.*\.wasm$/.test(name)) files.add(name);
+        const list = [...files].sort();
+        const hashes = Object.fromEntries(
+          Object.keys(bundle)
+            .filter(name => name.startsWith('assets/'))
+            .sort()
+            .map(name => [name, sri(readFileSync(join(dir, name)))]),
+        );
+        const build = createHash('sha256')
+          .update(list.join('\n'))
+          .update(readFileSync(join(dir, 'index.html')))
+          .digest('hex')
+          .slice(0, 16);
+        const template = readFileSync(new URL('./sw.js', import.meta.url), 'utf8');
+        const source = template
+          .replace('__BUILD__', build)
+          .replace('__PRECACHE__', JSON.stringify(list))
+          .replace('__HASHES__', JSON.stringify(hashes));
+        writeFileSync(join(dir, 'sw.js'), source);
+      },
     },
   };
 }
@@ -153,6 +164,7 @@ function buildInfo(): Plugin {
 }
 
 export default defineConfig(({ mode }) => ({
+  // Both write in writeBundle: serviceWorker() reads the index.html that subresourceIntegrity() wrote.
   plugins: [wasmIntegrity(), subresourceIntegrity(), serviceWorker(), buildInfo()],
   base: './',
   // Vue's runtime-only build: templates are JSX compiled ahead of time, so the CSP needs no 'unsafe-eval'.
