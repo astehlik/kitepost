@@ -25,7 +25,9 @@ expect.set_options(timeout=TIMEOUT)
 
 def parallel(config):
     # Workers collect the tests themselves and do not see -n.
-    return (config.getoption("numprocesses", None) or "PYTEST_XDIST_WORKER" in os.environ) and not config.getoption("markexpr")
+    return (config.getoption("numprocesses", None) or "PYTEST_XDIST_WORKER" in os.environ) and not config.getoption(
+        "markexpr"
+    )
 
 
 def pytest_collection_modifyitems(config, items):
@@ -82,7 +84,9 @@ def context(context):
 def bridge():
     """Serves web/dist and bridges to the relay; the iroh relay of e2e/relay is allowed for the transfer test."""
     env = {
-        **os.environ, "PORT": str(PORT), "HOST_MAP": f"{RELAY}={RELAY_IP}" if RELAY_IP else "",
+        **os.environ,
+        "PORT": str(PORT),
+        "HOST_MAP": f"{RELAY}={RELAY_IP}" if RELAY_IP else "",
         "CONNECT_SRC": f"ws://127.0.0.1:3340 http://127.0.0.1:3340 {INVITE.rstrip('/')}",
     }
     with socket.socket() as probe:

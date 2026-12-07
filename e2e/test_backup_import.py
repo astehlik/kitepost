@@ -80,8 +80,16 @@ def imported(page, make_account, tmp_path):
     set_passphrase(page)
     import_backup(page, str(next(backup_dir.glob("*.tar"))))
     expect(page.locator(".status.ok")).to_be_visible()
-    return SimpleNamespace(page=page, phone=phone, bob=bob, phone_bob=phone_bob, bob_chat=bob_chat,
-                           phone_saved=phone_saved, bob_group=bob_group, reply=reply)
+    return SimpleNamespace(
+        page=page,
+        phone=phone,
+        bob=bob,
+        phone_bob=phone_bob,
+        bob_chat=bob_chat,
+        phone_saved=phone_saved,
+        bob_group=bob_group,
+        reply=reply,
+    )
 
 
 def test_history_is_imported(imported):
@@ -103,7 +111,9 @@ def test_history_is_imported(imported):
 def test_avatars_are_imported(imported):
     expect(imported.page.locator(".chatlist li[data-chat]", has_text="Bob").locator(".avatar img")).to_be_visible()
     expect(imported.page.locator(".profile .avatar img")).to_be_visible()
-    expect(imported.page.locator(".chatlist li[data-chat]", has_text="Backup group").locator(".avatar img")).to_be_visible()
+    expect(
+        imported.page.locator(".chatlist li[data-chat]", has_text="Backup group").locator(".avatar img")
+    ).to_be_visible()
 
 
 def test_own_avatar_syncs_between_devices(imported, tmp_path):
@@ -211,7 +221,9 @@ def test_chat_visibility_syncs_between_devices(imported):
     entry.click(button="right")
     page.locator(".menu").get_by_role("menuitem", name="Archive").click()
     expect(entry).to_have_count(0)
-    phone_group = phone.get_chat_by_id(next(c.id for c in phone.get_chatlist() if c.get_basic_snapshot().name == "Backup group"))
+    phone_group = phone.get_chat_by_id(
+        next(c.id for c in phone.get_chatlist() if c.get_basic_snapshot().name == "Backup group")
+    )
     wait_visibility(phone_group, True, False)
 
     saved = page.locator(".chatlist li[data-chat]", has_text="Saved messages")
@@ -320,7 +332,10 @@ def test_clearing_a_chat_syncs_between_devices(imported):
     while True:
         # The batch call reports a message deleted after get_messages() listed it instead of failing.
         loaded = chat.account._rpc.get_messages(chat.account.id, [m.id for m in chat.get_messages()]).values()
-        if not {m["text"] for m in loaded if m["kind"] == "message"} & {"reply from bob", "hello from alice\nsecond line"}:
+        if not {m["text"] for m in loaded if m["kind"] == "message"} & {
+            "reply from bob",
+            "hello from alice\nsecond line",
+        }:
             break
         assert time.monotonic() < deadline, "the phone kept the messages"
         time.sleep(0.2)
@@ -348,7 +363,9 @@ def test_saving_syncs_between_devices(imported, rpc):
     message_action(page, reply, "Save")
     expect(reply.get_by_role("button", name="Show in saved messages")).to_be_visible()
     saved_on_phone(phone, imported.reply.id, True)
-    copy = phone.get_message_by_id(phone.get_message_by_id(imported.reply.id).get_snapshot().saved_message_id).get_snapshot()
+    copy = phone.get_message_by_id(
+        phone.get_message_by_id(imported.reply.id).get_snapshot().saved_message_id
+    ).get_snapshot()
     assert copy.chat_id == imported.phone_saved.id and copy.text == "reply from bob", copy
     open_chat(page, "Saved messages")
     expect(page.locator(".messages .msg", has_text="reply from bob")).to_be_visible()
@@ -378,7 +395,9 @@ def test_receive_times_and_read_receipts_are_imported(imported):
     page.locator("dialog").get_by_role("button", name="Close").click()
 
     received = imported.phone.get_message_by_id(imported.reply.id).get_snapshot().received_timestamp
-    shown = page.evaluate("ts => new Date(ts * 1000).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'medium' })", received)
+    shown = page.evaluate(
+        "ts => new Date(ts * 1000).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'medium' })", received
+    )
     reply = page.locator(".msg.in", has_text="reply from bob")
     message_action(page, reply, "Message info")
     expect(page.locator("dialog dd").nth(1)).to_have_text(shown)
@@ -466,7 +485,6 @@ def test_pins_from_before_kitepost_knew_them_are_repaired(page, make_account, tm
     expect(page.locator(".msg.in", has_text="pin me later").get_by_role("img", name="Pinned")).to_be_visible()
     expect(page.locator(".messages .info", has_text="You pinned a message.")).to_be_visible()
     expect(page.locator(".msg.out", has_text="You pinned a message.")).to_have_count(0)
-
 
 
 def test_nicknames_are_imported(page, make_account, tmp_path):

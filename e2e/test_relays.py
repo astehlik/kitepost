@@ -306,8 +306,10 @@ def test_adding_a_relay_tells_a_contact_never_seen(web, dora, make_account):
 
 def test_adding_existing_addresses_up_to_the_limit(page, make_account, tmp_path):
     _, bob, _, _ = imported_with_two_relays(page, make_account, tmp_path)
-    for relay, login, error in ((None, (addr_of(bob), "wrong password"), "The relay rejected the address or the password."),
-                                ("example.invalid", None, "example.invalid cannot be reached.")):
+    for relay, login, error in (
+        (None, (addr_of(bob), "wrong password"), "The relay rejected the address or the password."),
+        ("example.invalid", None, "example.invalid cannot be reached."),
+    ):
         relays_in_settings(page)
         dialog = submit_add_relay(page, relay, login)
         expect(dialog.locator(".error")).to_contain_text(error)
@@ -361,6 +363,8 @@ def test_password_of_the_sending_relay_changed_on_the_phone(page, make_account, 
     phone.set_config("displayname", "Alice New Password")
     expect(page.locator(".profile")).to_contain_text("Alice New Password")
     reload_and_unlock(page)
-    (bob.get_contact_by_addr(second) or bob.get_contact_by_addr(first)).create_chat().send_text("after logging in again")
+    (bob.get_contact_by_addr(second) or bob.get_contact_by_addr(first)).create_chat().send_text(
+        "after logging in again"
+    )
     open_chat(page, "Bob")
     expect(page.locator(".msg.in", has_text="after logging in again")).to_be_visible()

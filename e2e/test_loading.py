@@ -13,6 +13,7 @@ def hold_core(page):
         for route in held:
             route.continue_()
         page.unroute("**/kitepost_core_bg-*.wasm")
+
     return release
 
 

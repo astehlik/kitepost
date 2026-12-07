@@ -10,10 +10,12 @@ from helpers import PASSPHRASE, URL, set_passphrase
 
 def test_start_page_explains_the_ways_before_asking(page):
     set_passphrase(page)
-    for name, text in [("Create a new profile", "only enter a name"),
-                       ("I already use Delta Chat", "all chats and contacts"),
-                       ("My profile is in another browser", "both browsers use it"),
-                       ("Log in with address and password", "no device uses yet")]:
+    for name, text in [
+        ("Create a new profile", "only enter a name"),
+        ("I already use Delta Chat", "all chats and contacts"),
+        ("My profile is in another browser", "both browsers use it"),
+        ("Log in with address and password", "no device uses yet"),
+    ]:
         expect(page.get_by_role("button", name=name)).to_contain_text(text)
     expect(page.locator("input")).to_have_count(0)
 
@@ -27,7 +29,9 @@ def test_new_profile_picks_a_relay_automatically(page):
     page.locator("summary", has_text="Advanced").click()
     relay = page.locator(".field", has_text="Chatmail relay")
     expect(relay.locator("input")).to_have_value("")
-    expect(relay.get_by_role("link", name="List of chatmail relays")).to_have_attribute("href", "https://chatmail.at/relays")
+    expect(relay.get_by_role("link", name="List of chatmail relays")).to_have_attribute(
+        "href", "https://chatmail.at/relays"
+    )
     page.get_by_role("button", name="Back", exact=True).click()
     expect(page.get_by_role("heading", name="Set up your profile")).to_be_visible()
 
@@ -134,8 +138,12 @@ def test_deleting_the_profile_waits_for_tabs_of_older_builds(page):
 @pytest.mark.browser_context_args(locale="de-DE", viewport={"width": 360, "height": 740})
 def test_step_buttons_fit_in_one_row_on_a_small_phone(page):
     set_passphrase(page, continue_label="Weiter")
-    for way in ("Ich nutze Delta Chat schon", "Mein Profil ist in einem anderen Browser",
-                "Mit Adresse und Passwort anmelden", "Neues Profil erstellen"):
+    for way in (
+        "Ich nutze Delta Chat schon",
+        "Mein Profil ist in einem anderen Browser",
+        "Mit Adresse und Passwort anmelden",
+        "Neues Profil erstellen",
+    ):
         page.get_by_role("button", name=way).click()
         buttons = page.locator(".step-actions button:visible")
         tops = {buttons.nth(i).bounding_box()["y"] for i in range(buttons.count())}

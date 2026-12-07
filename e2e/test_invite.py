@@ -26,7 +26,6 @@ from helpers import (
 pytestmark = pytest.mark.local_relay
 
 
-
 @pytest.fixture
 def registration_closed():
     relay_exec("touch", "/etc/chatmail-nocreate")
@@ -91,11 +90,17 @@ def test_admin_offers_a_message_with_both_steps(admin):
     message = admin.get_by_label("Message for the invited person")
     expect(message).to_have_value(re.compile(r"^I'm inviting you to Delta Chat, a free and secure chat app\."))
     expect(message).to_have_value(re.compile(r"1\. Install Delta Chat: https://get\.delta\.chat\n"))
-    expect(message).to_have_value(re.compile(re.escape(f"tap “Create my address” and then “Open in Delta Chat”:\n{link}?lang=en\n")))
+    expect(message).to_have_value(
+        re.compile(re.escape(f"tap “Create my address” and then “Open in Delta Chat”:\n{link}?lang=en\n"))
+    )
     assert RELAY not in message.input_value()
     expect(message).to_have_value(re.compile(r"\n\nThe link works only once, so please don't pass it on\.$"))
     admin.get_by_label("Language of the message").select_option("de")
-    expect(message).to_have_value(re.compile(re.escape(f"tippe auf „Meine Adresse erstellen“ und danach auf „In Delta Chat öffnen“:\n{link}?lang=de\n")))
+    expect(message).to_have_value(
+        re.compile(
+            re.escape(f"tippe auf „Meine Adresse erstellen“ und danach auf „In Delta Chat öffnen“:\n{link}?lang=de\n")
+        )
+    )
 
 
 def test_static_files_change_their_url_with_their_content(context):
@@ -151,7 +156,8 @@ def test_result_page_leads_through_the_ways(admin, context):
     _, dclogin = redeem(friend, create_invite(admin))
     expect(friend.get_by_role("heading", name="How do you want to chat?")).to_be_visible()
     expect(friend.locator(".way-option strong")).to_have_text(
-        ["Use Delta Chat in the browser", "Only use Delta Chat on the phone", "Save for later"])
+        ["Use Delta Chat in the browser", "Only use Delta Chat on the phone", "Save for later"]
+    )
 
     friend.get_by_role("button", name="Only use Delta Chat on the phone").click()
     expect(friend.get_by_role("heading", name="Step 1 of 2: Install Delta Chat on your phone")).to_be_visible()
@@ -324,17 +330,21 @@ def test_phone_opens_delta_chat_with_installing_as_a_hint(admin, browser):
         page = phone.new_page()
         link = create_invite(admin)
         page.goto(link)
-        expect(page.locator("p.small", has_text="not on this phone yet").get_by_role("link", name="install it")).to_have_attribute(
-            "href", "https://get.delta.chat")
+        expect(
+            page.locator("p.small", has_text="not on this phone yet").get_by_role("link", name="install it")
+        ).to_have_attribute("href", "https://get.delta.chat")
         _, dclogin = redeem(page, link)
         expect(page.locator(".way-option strong")).to_have_text(
-            ["Use Delta Chat on this phone", "Use Delta Chat in the browser", "Save for later"])
+            ["Use Delta Chat on this phone", "Use Delta Chat in the browser", "Save for later"]
+        )
         page.get_by_role("button", name="Use Delta Chat on this phone").click()
         app = page.locator('[data-step="app"]')
         expect(app.get_by_role("heading")).to_have_text("Set up your address in Delta Chat")
         expect(app.get_by_role("link", name="Open in Delta Chat")).to_have_attribute("href", dclogin)
         expect(app.get_by_role("link", name="Open in Delta Chat")).to_have_class(re.compile(r"\bprimary\b"))
-        expect(app.locator(".small").get_by_role("link", name="Install it")).to_have_attribute("href", "https://get.delta.chat")
+        expect(app.locator(".small").get_by_role("link", name="Install it")).to_have_attribute(
+            "href", "https://get.delta.chat"
+        )
         expect(app.locator("img.qr")).to_have_count(0)
 
         page.add_init_script("navigator.share = async data => { window.shared = data; }")
@@ -399,7 +409,7 @@ def test_computer_shows_no_install_hint_before_the_invite(admin, context):
     expect(page.locator("h1")).to_have_text("You're invited to Delta Chat")
     expect(page.locator(".card")).not_to_contain_text(RELAY)
     expect(page.get_by_role("button", name="Create my address")).to_be_visible()
-    expect(page.locator("a[href=\"https://get.delta.chat\"]")).to_have_count(0)
+    expect(page.locator('a[href="https://get.delta.chat"]')).to_have_count(0)
 
 
 def test_install_page_is_gone(context):

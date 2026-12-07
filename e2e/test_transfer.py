@@ -34,7 +34,9 @@ from helpers import (
     web_send,
 )
 
-needs_patched_core = pytest.mark.skipif(not os.environ.get("DC_RPC_SERVER"), reason="needs a patched core in DC_RPC_SERVER")
+needs_patched_core = pytest.mark.skipif(
+    not os.environ.get("DC_RPC_SERVER"), reason="needs a patched core in DC_RPC_SERVER"
+)
 
 
 @pytest.fixture
@@ -165,7 +167,9 @@ def test_transfer_by_code_to_another_instance(page, browser):
     instance.fill("http://kitepost.example.org/app/")
     expect(dialog.locator(".transfer-code .error")).to_contain_text("https://")
     instance.fill("https://kitepost.example.org/app")
-    expect(dialog.get_by_label("Transfer link")).to_have_value(re.compile(r"^https://kitepost\.example\.org/app/#transfer=DCBACKUP"))
+    expect(dialog.get_by_label("Transfer link")).to_have_value(
+        re.compile(r"^https://kitepost\.example\.org/app/#transfer=DCBACKUP")
+    )
     expect(dialog.locator(".warning")).to_contain_text("operator you trust")
     capture_clipboard(page)
     dialog.get_by_role("button", name="Copy code only").click()
@@ -188,7 +192,8 @@ def test_transfer_by_code_to_another_instance(page, browser):
     page.get_by_role("button", name="Settings").first.click()
     page.get_by_role("button", name="Transfer to another device").click()
     expect(page.locator("dialog").locator(".field", has_text="Web address").locator("input")).to_have_value(
-        "https://kitepost.example.org/app")
+        "https://kitepost.example.org/app"
+    )
 
 
 def test_transfer_link_in_a_browser_with_a_profile(page):

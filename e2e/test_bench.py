@@ -14,7 +14,9 @@ from playwright.sync_api import expect
 from helpers import PASSPHRASE, import_backup, set_passphrase
 
 # Messages and images per profile; a quarter of the messages is in the chat that is opened.
-SIZES = [tuple(map(int, s.split(":"))) for s in os.environ.get("BENCH_SIZES", "5000:100,20000:300,50000:600").split(",")]
+SIZES = [
+    tuple(map(int, s.split(":"))) for s in os.environ.get("BENCH_SIZES", "5000:100,20000:300,50000:600").split(",")
+]
 CHATS = 50
 RESULTS = Path(__file__).parent.parent / "work/bench.jsonl"
 
@@ -47,7 +49,10 @@ def peak_while(cdp, page, done):
 def fill(page, messages, images):
     page.goto(page.url.split("#")[0].rstrip("/") + "/bench.html")
     page.wait_for_function("() => typeof fillProfile === 'function'")
-    filled = page.evaluate("o => fillProfile(o)", {"passphrase": PASSPHRASE, "chats": CHATS, "messages": messages, "longest": 0.25, "images": images})
+    filled = page.evaluate(
+        "o => fillProfile(o)",
+        {"passphrase": PASSPHRASE, "chats": CHATS, "messages": messages, "longest": 0.25, "images": images},
+    )
     page.goto(page.url.replace("bench.html", ""))
     return filled
 
@@ -63,15 +68,21 @@ def unlock(page):
     page.reload()
     page.locator('input[type="password"]').fill(PASSPHRASE)
     last = f"Bench contact {CHATS}"
-    return timed(page, lambda: page.get_by_role("button", name="Unlock").click(timeout=120_000),
-                 f"[...document.querySelectorAll('.chatlist li')].some(li => li.textContent.includes({json.dumps(last)}))")
+    return timed(
+        page,
+        lambda: page.get_by_role("button", name="Unlock").click(timeout=120_000),
+        f"[...document.querySelectorAll('.chatlist li')].some(li => li.textContent.includes({json.dumps(last)}))",
+    )
 
 
 def open_chat(page, name, newest):
     """Until the chat's newest message is rendered, which comes last however many are rendered."""
     rows = page.locator(".chatlist li", has_text=name).first
-    return timed(page, lambda: rows.click(timeout=120_000),
-                 f"!!document.querySelector('.messages [data-id=\"{newest}\"]') && document.querySelector('.chathead')?.textContent.includes({json.dumps(name)})")
+    return timed(
+        page,
+        lambda: rows.click(timeout=120_000),
+        f"!!document.querySelector('.messages [data-id=\"{newest}\"]') && document.querySelector('.chathead')?.textContent.includes({json.dumps(name)})",
+    )
 
 
 @pytest.mark.parametrize("messages,images", SIZES, ids=[f"{m}msgs" for m, _ in SIZES])
@@ -80,8 +91,14 @@ def test_bench(web, browser_name, messages, images):
     filled = fill(page, messages, images)
     cdp = page.context.new_cdp_session(page) if browser_name == "chromium" else None
 
-    result = {"browser": browser_name, "messages": messages, "images": filled["images"], "longest": filled["longest"], "fill_s": filled["seconds"]}
-    for throttle in ([1, 4] if cdp else [1]):
+    result = {
+        "browser": browser_name,
+        "messages": messages,
+        "images": filled["images"],
+        "longest": filled["longest"],
+        "fill_s": filled["seconds"],
+    }
+    for throttle in [1, 4] if cdp else [1]:
         if cdp:
             cdp.send("Emulation.setCPUThrottlingRate", {"rate": throttle})
         key = f"x{throttle}"
@@ -112,7 +129,14 @@ def test_bench_import(web, browser, browser_name, tmp_path):
     page.get_by_role("button", name="Export backup").click()
     with page.expect_download(timeout=600_000) as download:
         page.get_by_role("button", name="Download").click()
-        export_s, export_peak = peak_while(cdp, page, lambda: page.locator(".settings").get_by_role("button", name="Export backup").is_enabled() and not page.locator("dialog[open]").count())
+        export_s, export_peak = peak_while(
+            cdp,
+            page,
+            lambda: (
+                page.locator(".settings").get_by_role("button", name="Export backup").is_enabled()
+                and not page.locator("dialog[open]").count()
+            ),
+        )
     backup = tmp_path / "bench.tar"
     download.value.save_as(backup)
 
@@ -127,8 +151,18 @@ def test_bench_import(web, browser, browser_name, tmp_path):
         expect(other.locator(".chatlist li", has_text=filled["firstChat"]).first).to_be_attached()
     finally:
         fresh.close()
-    result = {"browser": browser_name, "test": "import", "messages": IMPORT[0], "images": filled["images"], "backup_mb": round(backup.stat().st_size / 2**20),
-              "export_s": export_s, "export_peak_mb": export_peak, "import_s": import_s, "import_base_mb": base and round(base), "import_peak_mb": import_peak}
+    result = {
+        "browser": browser_name,
+        "test": "import",
+        "messages": IMPORT[0],
+        "images": filled["images"],
+        "backup_mb": round(backup.stat().st_size / 2**20),
+        "export_s": export_s,
+        "export_peak_mb": export_peak,
+        "import_s": import_s,
+        "import_base_mb": base and round(base),
+        "import_peak_mb": import_peak,
+    }
     print(json.dumps(result))
     with RESULTS.open("a") as f:
         f.write(json.dumps(result) + "\n")
@@ -144,7 +178,7 @@ def test_bench_unlock_phases(web, browser_name, messages):
     filled = fill(page, messages, 0)
     cdp = page.context.new_cdp_session(page) if browser_name == "chromium" else None
     result = {"browser": browser_name, "test": "unlock_phases", "messages": messages, "fill_s": filled["seconds"]}
-    for throttle in ([1, 4] if cdp else [1]):
+    for throttle in [1, 4] if cdp else [1]:
         key = f"x{throttle}"
         page.goto(page.url.split("#")[0].rstrip("/") + "/bench.html")
         page.wait_for_function("() => typeof unlockPhases === 'function'")

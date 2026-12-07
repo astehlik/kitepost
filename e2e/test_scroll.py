@@ -4,7 +4,9 @@ from playwright.sync_api import expect
 
 from helpers import expect_read, open_chat, solid_png, web_send
 
-AT_BOTTOM = "() => { const l = document.querySelector('.messages'); return l.scrollHeight - l.scrollTop - l.clientHeight < 2; }"
+AT_BOTTOM = (
+    "() => { const l = document.querySelector('.messages'); return l.scrollHeight - l.scrollTop - l.clientHeight < 2; }"
+)
 IMAGES_LOADED = "() => [...document.querySelectorAll('.messages img')].every(i => i.complete && i.naturalWidth)"
 
 

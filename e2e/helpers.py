@@ -26,12 +26,16 @@ INVITE_APP_URL = "http://127.0.0.1:8080/"
 INVITE = "http://127.0.0.1:8084/"
 ADMIN_TOKEN = "test-admin-token-0123456789abcdef"
 PASSPHRASE = "correct horse battery"
-IPHONE = ("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) "
-          "Version/18.0 Mobile/15E148 Safari/604.1")
+IPHONE = (
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) "
+    "Version/18.0 Mobile/15E148 Safari/604.1"
+)
 # Locally the slowest test takes about 5 s; these leave room for slower CI runners.
 TIMEOUT = 15_000
 EVENT_TIMEOUT = 30
-PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYPj/HwADAgH/eL9GtQAAAABJRU5ErkJggg==")
+PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYPj/HwADAgH/eL9GtQAAAABJRU5ErkJggg=="
+)
 # Half a second of 32x24 VP8 video.
 WEBM = base64.b64decode(
     "GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAI7EU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZU"
@@ -49,9 +53,14 @@ WEBM = base64.b64decode(
 def solid_png(width, height):
     def chunk(kind, data):
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
     rows = b"".join(b"\x00" + b"\x40\x80\xc0" * width for _ in range(height))
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
-            + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(rows))
+        + chunk(b"IEND", b"")
+    )
 
 
 def wait_msg_state(acc, msg_id, state, timeout=60):
@@ -66,7 +75,10 @@ def wait_msg_state(acc, msg_id, state, timeout=60):
         try:
             while True:
                 ev = AttrDict(queue.get_nowait())
-                seen.append(f"{time.strftime('%H:%M:%S')} {ev.kind} " + " ".join(f"{k}={v}" for k, v in ev.items() if k != "kind"))
+                seen.append(
+                    f"{time.strftime('%H:%M:%S')} {ev.kind} "
+                    + " ".join(f"{k}={v}" for k, v in ev.items() if k != "kind")
+                )
         except Empty:
             pass
         time.sleep(0.5)
@@ -82,10 +94,14 @@ def wait_event(acc, kind, pred=lambda e: True, timeout=EVENT_TIMEOUT):
             ev = AttrDict(queue.get(timeout=max(0, deadline - time.monotonic())))
         except Empty:
             log = "\n".join(seen) or "(none)"
-            raise TimeoutError(f"no {kind} matching the condition on account {acc.id} within {timeout} s, last events:\n{log}") from None
+            raise TimeoutError(
+                f"no {kind} matching the condition on account {acc.id} within {timeout} s, last events:\n{log}"
+            ) from None
         if ev.kind == kind and pred(ev):
             return ev
-        seen.append(f"{time.strftime('%H:%M:%S')} {ev.kind} " + " ".join(f"{k}={v}" for k, v in ev.items() if k != "kind"))
+        seen.append(
+            f"{time.strftime('%H:%M:%S')} {ev.kind} " + " ".join(f"{k}={v}" for k, v in ev.items() if k != "kind")
+        )
 
 
 def wait_text(acc, text, timeout=EVENT_TIMEOUT):
@@ -96,11 +112,13 @@ def wait_text(acc, text, timeout=EVENT_TIMEOUT):
 
 def wait_own_msg(acc, text, timeout=EVENT_TIMEOUT):
     """Waits until a message with `text` sent from another device shows up as outgoing."""
+
     def own(e):
         if not e.msg_id:
             return False
         s = acc.get_message_by_id(e.msg_id).get_snapshot()
         return s.text == text and s.from_id == 1
+
     return acc.get_message_by_id(wait_event(acc, EventType.MSGS_CHANGED, own, timeout).msg_id).get_snapshot()
 
 
@@ -111,9 +129,14 @@ def addr_of(acc):
 def transport(addr, password):
     """Login data that reaches the local relay, which has no public DNS."""
     return {
-        "addr": addr, "password": password,
-        "imapServer": RELAY_IP, "imapPort": 993, "imapSecurity": "ssl",
-        "smtpServer": RELAY_IP, "smtpPort": 465, "smtpSecurity": "ssl",
+        "addr": addr,
+        "password": password,
+        "imapServer": RELAY_IP,
+        "imapPort": 993,
+        "imapSecurity": "ssl",
+        "smtpServer": RELAY_IP,
+        "smtpPort": 465,
+        "smtpSecurity": "ssl",
         "certificateChecks": "acceptInvalidCertificates",
     }
 
@@ -133,8 +156,19 @@ def configure(acc, name):
 
 def mailbox_size(addr):
     """Number of mails in the INBOX of `addr` on the local relay."""
-    out = subprocess.run(["docker", "exec", "kitepost-test-chatmail", "sh", "-c", f"ls /home/vmail/mail/{RELAY}/{addr}/cur /home/vmail/mail/{RELAY}/{addr}/new | grep -c ."],
-                         capture_output=True, text=True, check=False)
+    out = subprocess.run(
+        [
+            "docker",
+            "exec",
+            "kitepost-test-chatmail",
+            "sh",
+            "-c",
+            f"ls /home/vmail/mail/{RELAY}/{addr}/cur /home/vmail/mail/{RELAY}/{addr}/new | grep -c .",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
     return int(out.stdout.strip() or 0)
 
 

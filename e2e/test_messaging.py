@@ -81,6 +81,7 @@ def test_read_receipt_is_sent_after_a_failed_attempt(web, dora):
             ws.close()
         else:
             ws.connect_to_server()
+
     page.route_web_socket(re.compile(r"port=465"), route)
     with page.expect_console_message(lambda m: m.text.startswith("MDN failed")):
         msg = dora.chat.send_text("read while sending fails")
@@ -186,7 +187,11 @@ def test_messages_of_the_same_second_keep_their_order(web, dora):
     def timestamps():
         """Both messages as Dora's core recorded them, to tell a clock problem from a sorting one."""
         snaps = [m.get_snapshot() for m in dora.chat.get_messages()]
-        return {m.text: {"sent": m.timestamp, "sort": m.sort_timestamp, "received": m.received_timestamp, "id": m.id} for m in snaps if m.text.startswith(("first,", "second,"))}
+        return {
+            m.text: {"sent": m.timestamp, "sort": m.sort_timestamp, "received": m.received_timestamp, "id": m.id}
+            for m in snaps
+            if m.text.startswith(("first,", "second,"))
+        }
 
     texts = page.locator(".messages .msg .text").all_inner_texts()
     assert texts.index("first, from the browser") < texts.index("second, from core"), (texts, timestamps())
@@ -252,7 +257,9 @@ def test_hover_offers_react_reply_and_the_menu(web, dora):
 
     incoming.locator(".text").click(button="right")
     menu = page.locator(".menu")
-    expect(menu.get_by_role("menuitem")).to_have_text(["React", "Reply", "Message info", "Pin", "Save", "Copy text", "Delete message", "Select"])
+    expect(menu.get_by_role("menuitem")).to_have_text(
+        ["React", "Reply", "Message info", "Pin", "Save", "Copy text", "Delete message", "Select"]
+    )
     page.keyboard.press("Escape")
     expect(menu).to_have_count(0)
 
@@ -511,7 +518,8 @@ def test_new_messages_leave_the_chat_in_place(web, dora):
 
 def test_composer_order_like_android(web, dora):
     order = web.page.locator(".composer").evaluate(
-        "c => [...c.children].filter(e => e.checkVisibility()).map(e => e.getAttribute('aria-label') || (e.querySelector('textarea') ? 'input' : e.textContent))")
+        "c => [...c.children].filter(e => e.checkVisibility()).map(e => e.getAttribute('aria-label') || (e.querySelector('textarea') ? 'input' : e.textContent))"
+    )
     assert order == ["Insert emoji", "input", "Attach file", "Send"], order
 
 
@@ -633,10 +641,12 @@ def test_picker_only_offers_emojis_the_browser_can_show(web):
     renders = page.evaluate(RENDERS_AS_EMOJI, "🫫")
     if offered != renders:
         fonts = subprocess.run(["fc-list", ":", "family"], capture_output=True, text=True, check=False).stdout
-        pytest.fail(f"offered={offered} renders={renders} "
-                    f"picker hides versions: {page.locator('.emoji-picker').get_attribute('data-unsupported')}\n"
-                    f"pixels: {page.evaluate(PIXEL_STATS)}\n"
-                    f"emoji fonts: {sorted({f for f in fonts.splitlines() if 'moji' in f.lower()})}")
+        pytest.fail(
+            f"offered={offered} renders={renders} "
+            f"picker hides versions: {page.locator('.emoji-picker').get_attribute('data-unsupported')}\n"
+            f"pixels: {page.evaluate(PIXEL_STATS)}\n"
+            f"emoji fonts: {sorted({f for f in fonts.splitlines() if 'moji' in f.lower()})}"
+        )
 
 
 def received_files(acc, chat_id, count):
@@ -733,7 +743,11 @@ def test_attachment_by_paste(web, dora, browser_name):
     expect(chips).to_have_text(["📎 Holiday photo.png ✕", "📎 a.png ✕", "📎 b.png ✕"])
     web_send(page, "pasted pictures")
     snap = wait_text(dora.acc, "pasted pictures")
-    assert received_files(dora.acc, snap.chat_id, 3) == [("pasted pictures", "Holiday photo.png"), ("", "a.png"), ("", "b.png")]
+    assert received_files(dora.acc, snap.chat_id, 3) == [
+        ("pasted pictures", "Holiday photo.png"),
+        ("", "a.png"),
+        ("", "b.png"),
+    ]
 
     textarea.evaluate(PASTE, [PNG.hex(), ["a.png"], "", "file:///home/me/a.png\r\nfile:///home/me/b.png\r\n"])
     expect(chips).to_have_text(["📎 a.png ✕"])
@@ -825,7 +839,10 @@ def test_media_keeps_its_size_until_it_is_loaded(web, dora, tmp_path):
     expect(box.locator("img")).to_be_visible()
     expect(box).not_to_have_class(re.compile(r"\bloading\b"))
     after = box.bounding_box()
-    assert abs(after["width"] - before["width"]) < 0.5 and abs(after["height"] - before["height"]) < 0.5, (before, after)
+    assert abs(after["width"] - before["width"]) < 0.5 and abs(after["height"] - before["height"]) < 0.5, (
+        before,
+        after,
+    )
 
 
 def test_files_download_and_disappear_with_their_message(web, dora, tmp_path):
@@ -864,7 +881,9 @@ def test_videos_play_in_the_lightbox(web, dora, tmp_path):
     dora.chat.send_file(str(tmp_path / "clip.webm"))
     preview = page.get_by_role("button", name="Play video: clip.webm")
     expect(preview.locator(".play")).to_be_visible()
-    preview.locator("video").evaluate("v => v.readyState >= 1 || new Promise(r => v.addEventListener('loadedmetadata', r))")
+    preview.locator("video").evaluate(
+        "v => v.readyState >= 1 || new Promise(r => v.addEventListener('loadedmetadata', r))"
+    )
     preview.click()
     box = page.locator("dialog.lightbox")
     expect(box.locator(".name")).to_have_text("clip.webm")
@@ -905,12 +924,16 @@ def next_note(page, count):
     while page.evaluate("window.notes.length") < count:
         assert time.monotonic() < deadline, page.evaluate("window.notes.map(n => n.body)")
         time.sleep(0.1)
-    return page.evaluate(f"(({{ title, body, tag, icon, renotify }}) => ({{ title, body, tag, icon: !!icon, renotify }}))(window.notes[{count - 1}])")
+    return page.evaluate(
+        f"(({{ title, body, tag, icon, renotify }}) => ({{ title, body, tag, icon: !!icon, renotify }}))(window.notes[{count - 1}])"
+    )
 
 
 def test_links(web, dora):
     page = web.page
-    page.context.route("https://*.test/**", lambda route: route.fulfill(body="<title>target</title>", content_type="text/html"))
+    page.context.route(
+        "https://*.test/**", lambda route: route.fulfill(body="<title>target</title>", content_type="text/html")
+    )
     dora.chat.send_text("see https://kitepost.test/a_(b). or https://bank.test@evil.test/ but not javascript:alert(1)")
     msg = page.locator(".msg.in", has_text="see https://kitepost.test")
     links = msg.locator(".text a")
@@ -960,7 +983,9 @@ def test_notifications_show_sender_and_content(web, dora, tmp_path):
     page.evaluate(NOTIFICATIONS)
     dora.chat.send_text("hello from dora")
     note = next_note(page, 1)
-    assert note == {"title": "Dora", "body": "hello from dora", "tag": note["tag"], "icon": True, "renotify": True}, note
+    assert note == {"title": "Dora", "body": "hello from dora", "tag": note["tag"], "icon": True, "renotify": True}, (
+        note
+    )
     png = tmp_path / "dot.png"
     png.write_bytes(PNG)
     dora.chat.send_file(str(png))
@@ -986,7 +1011,9 @@ def test_notifications_show_sender_and_content(web, dora, tmp_path):
     page.get_by_label("Notifications show").select_option(label="No details")
     dora.chat.send_text("secret")
     note = next_note(page, 6)
-    assert note == {"title": "Kitepost", "body": "New message", "tag": note["tag"], "icon": False, "renotify": True}, note
+    assert note == {"title": "Kitepost", "body": "New message", "tag": note["tag"], "icon": False, "renotify": True}, (
+        note
+    )
 
     page.evaluate("window.notes[5].onclick()")
     expect(page.locator(".chathead strong")).to_have_text("Dora")
@@ -1087,7 +1114,9 @@ def test_group_changes_in_core_show_info_messages(web, dora):
     open_chat(page, "Before")
     expect(page.locator(".messages .info", has_text="Dora added you to the group.")).to_be_visible()
     group.set_name("After")
-    expect(page.locator(".messages .info", has_text='Group name changed from "Before" to "After" by Dora.')).to_be_visible()
+    expect(
+        page.locator(".messages .info", has_text='Group name changed from "Before" to "After" by Dora.')
+    ).to_be_visible()
     expect(page.locator(".messages .msg")).to_have_count(0)
 
 
@@ -1149,6 +1178,7 @@ def test_group_image_from_web(web, dora, make_account, tmp_path):
 
     def erin_group():
         return next((c for c in erin.get_chatlist() if c.get_basic_snapshot().name == "Web picture group"), None)
+
     wait_until(lambda: erin_group() and erin_group().get_basic_snapshot().profile_image, "Erin got no group image")
 
     fred = make_account("Fred")
@@ -1167,6 +1197,7 @@ def test_group_image_from_web(web, dora, make_account, tmp_path):
     expect(page.locator(".messages .info", has_text="You deleted the group image.")).to_be_visible()
     expect(page.locator(".chathead .avatar img")).to_have_count(0)
     wait_until(lambda: not dora_group.get_basic_snapshot().profile_image, "Dora still has the group image")
+
 
 def test_chat_header_survives_the_handshake(web, make_account):
     page = web.page
@@ -1442,7 +1473,9 @@ def test_chat_settings_explain_deletion(web, dora):
 
 def test_saved_messages_exist_from_the_start(web):
     page = web.page
-    expect(page.locator(".chatlist li", has_text="Saved messages")).to_contain_text("Notes, synced with your other devices")
+    expect(page.locator(".chatlist li", has_text="Saved messages")).to_contain_text(
+        "Notes, synced with your other devices"
+    )
     open_chat(page, "Saved messages")
     web_send(page, "first note to myself")
     expect(page.locator(".msg.out", has_text="first note to myself")).to_be_visible()

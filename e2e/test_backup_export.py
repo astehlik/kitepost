@@ -37,7 +37,9 @@ def test_export_restores_in_core(web, dora, rpc, make_account, tmp_path):
     message_action(page, page.locator(".msg.in", has_text="hello web"), "Pin")
     expect(page.locator(".pinbar")).to_contain_text("hello web")
     message_action(page, page.locator(".msg.in", has_text="hello web"), "Save")
-    expect(page.locator(".msg.in", has_text="hello web").get_by_role("button", name="Show in saved messages")).to_be_visible()
+    expect(
+        page.locator(".msg.in", has_text="hello web").get_by_role("button", name="Show in saved messages")
+    ).to_be_visible()
     png = tmp_path / "dot.png"
     png.write_bytes(PNG)
     page.locator('.composer input[type="file"]').set_input_files(str(png))

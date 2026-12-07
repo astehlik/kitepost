@@ -9,6 +9,7 @@ def deploy_new_version(page):
     def serve(route):
         html = route.fetch().text().replace("assets/index-", "assets/index-next-")
         route.fulfill(body=html, content_type="text/html")
+
     page.route("**/index.html", serve)
 
 

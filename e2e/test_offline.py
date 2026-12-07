@@ -10,7 +10,9 @@ def test_app_starts_offline(browser):
         page.goto(URL)
         # wait_for_function() would take the Promise of an async function as true.
         for _ in range(50):
-            if page.evaluate("async () => !!(await navigator.serviceWorker.ready).active && !!navigator.serviceWorker.controller"):
+            if page.evaluate(
+                "async () => !!(await navigator.serviceWorker.ready).active && !!navigator.serviceWorker.controller"
+            ):
                 break
             page.wait_for_timeout(200)
         cached = page.evaluate("""async () => {
