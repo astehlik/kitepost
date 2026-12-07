@@ -12,7 +12,7 @@ export interface TextPart {
 const LINK = /\bhttps?:\/\/[^\s<>"`\p{Cc}\p{Cf}]+/giu;
 const LABEL = '[\\p{L}\\p{N}_](?:[\\p{L}\\p{N}_-]*[\\p{L}\\p{N}])?';
 const EMAIL = new RegExp(`(?<![\\p{L}\\p{N}+._%@-])[\\p{L}\\p{N}+_%-]+(?:\\.[\\p{L}\\p{N}+_%-]+)*@${LABEL}(?:\\.${LABEL})+`, 'gu');
-const TRAILING = new Set([...'.,:;!?\'"’”*_~']);
+const TRAILING = new Set('.,:;!?\'"’”*_~');
 const PAIRS: Record<string, string> = { ')': '(', ']': '[', '}': '{' };
 
 const count = (s: string, c: string) => s.split(c).length - 1;

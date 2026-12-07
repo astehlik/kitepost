@@ -1,0 +1,22 @@
+{
+  "$schema": "./web/node_modules/oxlint/configuration_schema.json",
+  "options": {
+    "typeAware": true,
+    "denyWarnings": true,
+    "reportUnusedDisableDirectives": "error"
+  },
+  "ignorePatterns": ["web/src/wasm/**", "**/dist/**", "**/public/**", "work/**", "core/**", "tools/**"],
+  "rules": {
+    "typescript/no-floating-promises": ["error", {
+      "allowForKnownSafeCalls": [{ "from": "package", "package": "node:test", "name": ["test", "describe", "it", "suite"] }]
+    }],
+    "typescript/no-meaningless-void-operator": "off",
+    "unicorn/no-useless-spread": "off"
+  },
+  "overrides": [
+    {
+      "files": ["**/*.mjs", "**/*.js"],
+      "rules": { "typescript/restrict-template-expressions": "off" }
+    }
+  ]
+}

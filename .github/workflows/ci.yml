@@ -87,6 +87,10 @@ jobs:
         working-directory: web
         run: pnpm install --frozen-lockfile
 
+      - name: Lint
+        working-directory: web
+        run: pnpm run lint
+
       - name: Unit tests
         working-directory: web
         run: node --test 'test/*.test.ts'

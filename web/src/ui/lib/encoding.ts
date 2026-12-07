@@ -13,7 +13,7 @@ export function randomAlnum(n: number): string {
 export function blobToBase64(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const r = new FileReader();
-    r.onload = () => resolve(String(r.result).split(',', 2)[1] ?? '');
+    r.onload = () => resolve((r.result as string).split(',', 2)[1] ?? '');
     r.onerror = () => reject(r.error);
     r.readAsDataURL(file);
   });

@@ -5,10 +5,13 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "lint": "cd .. && OXLINT_TSGOLINT_PATH=web/node_modules/.bin/tsgolint web/node_modules/.bin/oxlint"
   },
   "devDependencies": {
     "@types/sql.js": "^1.4.11",
+    "oxlint": "1.96.0",
+    "oxlint-tsgolint": "7.0.2009",
     "typescript": "7.0.2",
     "vite": "8.3.8"
   },

@@ -166,7 +166,8 @@ async function relay(ws, req, url) {
   perIp.set(ip, count + 1);
   const release = () => {
     const n = (perIp.get(ip) ?? 1) - 1;
-    n > 0 ? perIp.set(ip, n) : perIp.delete(ip);
+    if (n > 0) perIp.set(ip, n);
+    else perIp.delete(ip);
   };
 
   // Handlers must exist before the first await, or data sent right after the

@@ -15,6 +15,7 @@ export function trailingSmiley(text: string): { from: number; emoji: string } | 
 }
 
 // After whitespace or an emoji, so that times (10:30) and URLs do not start a completion.
+// oxlint-disable-next-line no-misleading-character-class -- a lone skin tone modifier ends an emoji
 const COMPLETION = /(?:^|[\s\p{Extended_Pictographic}\u{FE0F}\u{20E3}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}\u{E0020}-\u{E007F}]):([\p{L}\p{N}_+-]{2,})$/u;
 
 /** The `:query` that `text` ends with, for emoji suggestions. */

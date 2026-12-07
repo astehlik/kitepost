@@ -200,10 +200,11 @@ export class Store {
     const [ids, values] = await Promise.all([req(store.getAllKeys(range)), req(store.getAll(range))]);
     let done = 0;
     return Promise.all(
-      ids.map(async (id, i) => {
-        const value = await unseal<T>(this.key, values[i], String(id));
+      ids.map(async (key, i) => {
+        const id = key as string;
+        const value = await unseal<T>(this.key, values[i], id);
         if (progress && ++done % 1000 === 0) progress(done / ids.length);
-        return { id: String(id), value };
+        return { id, value };
       }),
     );
   }

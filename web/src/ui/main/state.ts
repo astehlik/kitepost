@@ -34,7 +34,7 @@ export function createMain(client: DcClient) {
       return keys.reduce((n, k) => n + (counts[k] ?? 0), 0);
     },
     /** Opens a chat, scrolled to the message `jump` if given. */
-    open(chatId: string, jump?: string) {
+    open: (chatId: string, jump?: string) => {
       nav.chat = chatId;
       nav.view = undefined;
       nav.jump = jump;
@@ -49,7 +49,7 @@ export function createMain(client: DcClient) {
       show({ group: chat.id });
     },
     /** What the back button of the open chat or view does: a group's profile returns to its chat. */
-    closeCurrent() {
+    closeCurrent: () => {
       const view = nav.view;
       if (typeof view === 'object' && 'group' in view) return main.open(view.group);
       if (typeof view === 'object') return main.back(view.from);
