@@ -30,11 +30,11 @@ COPY --from=wasm /src/web/src/wasm src/wasm
 # For build.json; the context has no .git.
 ARG KITEPOST_COMMIT KITEPOST_REPOSITORY
 RUN pnpm run build
-# The CSP allows the import map in index.html by its hash.
+# The CSP allows the inline scripts of index.html by their hashes.
 COPY docker/app/default.conf.template /src/
-RUN hash=$(node -p "require('./dist/build.json').importmapHash") \
- && echo "$hash" | grep -q '^sha256-' \
- && sed -i "s|__IMPORTMAP_HASH__|'$hash'|" /src/default.conf.template
+RUN node -e "const fs = require('fs'); const f = '/src/default.conf.template'; \
+  const hashes = require('./dist/build.json').inlineScriptHashes; if (!hashes?.length) process.exit(1); \
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('__INLINE_SCRIPT_HASHES__', hashes.map(h => \"'\" + h + \"'\").join(' ')))"
 
 # docker buildx build --target web-out --output <dir> exports the web client for comparison.
 FROM scratch AS web-out

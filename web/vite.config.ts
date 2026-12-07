@@ -57,7 +57,7 @@ function serviceWorker(): Plugin {
 }
 
 const sri = (data: string | Uint8Array) => `sha256-${createHash('sha256').update(data).digest('base64')}`;
-const IMPORTMAP = /<script type="importmap">(.*?)<\/script>/s;
+const INLINE_SCRIPT = /<script(?![^>]*\ssrc=)[^>]*>(.*?)<\/script>/gs;
 
 /** `virtual:wasm-integrity`: the SRI hashes of the WebAssembly files, which the build copies unchanged. */
 function wasmIntegrity(): Plugin {
@@ -154,10 +154,10 @@ function buildInfo(): Plugin {
       const commit = process.env.KITEPOST_COMMIT || git('rev-parse', 'HEAD');
       const modified = !process.env.KITEPOST_COMMIT && git('status', '--porcelain', '--untracked-files=no') !== '';
       const repository = process.env.KITEPOST_REPOSITORY || undefined;
-      // The CSP allows the inline import map by this hash.
-      const importmap = IMPORTMAP.exec(readFileSync(join(outDir, 'index.html'), 'utf8'))?.[1];
-      const importmapHash = importmap ? sri(importmap) : undefined;
-      const info = { commit, modified, repository, digest, importmapHash, files };
+      // The CSP allows the inline scripts (import map, start error) by these hashes.
+      const html = readFileSync(join(outDir, 'index.html'), 'utf8');
+      const inlineScriptHashes = [...html.matchAll(INLINE_SCRIPT)].map(([, script]) => sri(script ?? ''));
+      const info = { commit, modified, repository, digest, inlineScriptHashes, files };
       writeFileSync(join(outDir, 'build.json'), JSON.stringify(info, null, 2) + '\n');
     },
   };

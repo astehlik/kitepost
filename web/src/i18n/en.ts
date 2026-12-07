@@ -27,6 +27,9 @@ export const en = {
   'update.available': 'A new version of Kitepost is available.',
   'update.hint': 'Without “Stay unlocked in this browser” you will need your passphrase again.',
   'update.reload': 'Reload',
+  'integrity.blocked': 'The server delivered a file that differs from this version of Kitepost. It was blocked.',
+  'integrity.hint':
+    'A proxy that changes files or a manipulated server can cause this. Reload the page; if it happens again, tell the operator of this server.',
 
   'welcome.title': 'Welcome to Kitepost',
   'welcome.text':

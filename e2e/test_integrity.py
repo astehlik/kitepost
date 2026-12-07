@@ -1,13 +1,13 @@
 """Subresource integrity: the browser refuses scripts and WebAssembly that differ from the build."""
 
-import re
-
 from playwright.sync_api import expect
 
-from helpers import PASSPHRASE, open_chat
+from helpers import PASSPHRASE, URL, open_chat
 
 # An empty custom section keeps the module valid, so only the integrity check can reject it.
 WASM_SECTION = b"\x00\x05\x04test"
+MARKER = b"\n;globalThis.altered = true;\n"
+BLOCKED = "The server delivered a file that differs from this version of Kitepost."
 
 
 def alter_chunks(page, entry):
@@ -19,11 +19,17 @@ def alter_chunks(page, entry):
             route.continue_()
             return
         altered.append(route.request.url)
-        body = route.fetch().body() + b"\n;globalThis.altered = true;\n"
-        route.fulfill(body=body, content_type="text/javascript")
+        route.fulfill(body=route.fetch().body() + MARKER, content_type="text/javascript")
 
     page.route("**/assets/*.js", serve)
     return altered
+
+
+def alter(page, pattern, suffix, content_type):
+    def serve(route):
+        route.fulfill(body=route.fetch().body() + suffix, content_type=content_type)
+
+    page.route(pattern, serve)
 
 
 def test_altered_chunk_is_not_run(web):
@@ -32,24 +38,43 @@ def test_altered_chunk_is_not_run(web):
     entry = page.evaluate("() => document.querySelector('script[type=module]').src")
     altered = alter_chunks(page, entry)
     page.get_by_role("button", name="Insert emoji").click()
-    page.wait_for_timeout(2000)
+    expect(page.locator(".update-bar")).to_contain_text(BLOCKED)
     assert altered, "no chunk was loaded"
     assert page.evaluate("() => globalThis.altered") is None
 
 
 def test_altered_webassembly_is_not_used(web):
     page = web.page
-    altered = []
-
-    def serve(route):
-        altered.append(route.request.url)
-        route.fulfill(body=route.fetch().body() + WASM_SECTION, content_type="application/wasm")
-
-    page.route("**/kitepost_core_bg-*.wasm", serve)
+    alter(page, "**/kitepost_core_bg-*.wasm", WASM_SECTION, "application/wasm")
     page.reload()
     page.locator('input[type="password"]').fill(PASSPHRASE)
     page.get_by_role("button", name="Unlock").click()
-    # Chromium and Firefox report it like a network error.
-    expect(page.get_by_text(re.compile("Failed to fetch|NetworkError"))).to_be_visible()
-    assert altered, "the core was not requested"
+    expect(page.locator("form").get_by_text(BLOCKED)).to_be_visible()
+    expect(page.locator(".update-bar")).to_contain_text(BLOCKED)
     expect(page.locator(".chatlist")).to_have_count(0)
+
+
+def test_start_stops_at_an_altered_script(page):
+    alter(page, "**/assets/index-*.js", MARKER, "text/javascript")
+    page.goto(URL)
+    alert = page.get_by_role("alert")
+    expect(alert.get_by_role("heading")).to_have_text(
+        "Kitepost was not started: the server delivered a file that differs from this version."
+    )
+    assert page.evaluate("() => globalThis.altered") is None
+    with page.expect_navigation():
+        alert.get_by_role("button", name="Reload").click()
+
+
+def test_start_error_without_the_script_names_the_connection(page):
+    page.context.add_cookies([{"name": "kitepost_lang", "value": "de", "url": URL}])
+    page.route("**/assets/index-*.js", lambda route: route.abort())
+    page.goto(URL)
+    expect(page.get_by_role("alert").get_by_role("heading")).to_have_text("Kitepost konnte nicht geladen werden.")
+
+
+def test_app_starts_below_the_error_when_only_a_style_is_altered(page):
+    alter(page, "**/assets/index-*.css", b"\nbody { color: red; }\n", "text/css")
+    page.goto(URL)
+    expect(page.get_by_role("alert").get_by_role("heading")).to_contain_text("Kitepost was not started")
+    expect(page.get_by_role("button", name="Continue")).to_be_visible()

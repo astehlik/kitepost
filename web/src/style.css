@@ -94,6 +94,22 @@ body {
 .boot img {
   animation: pulse 1s ease-in-out infinite alternate;
 }
+/* Shown by index.html when a script or style of the app was blocked. */
+.boot-error {
+  align-content: center;
+  gap: 0.8rem;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+  text-align: center;
+}
+.boot-error h1 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.boot-error p {
+  margin: 0;
+}
 
 button {
   font: inherit;

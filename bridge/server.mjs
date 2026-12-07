@@ -153,11 +153,11 @@ const MIME = {
   '.webmanifest': 'application/manifest+json',
 };
 
-/** The CSP source that allows the import map of the served build (see build.json). */
-async function importmapHash() {
+/** The CSP sources that allow the inline scripts of the served build (see build.json). */
+async function inlineScriptHashes() {
   try {
-    const { importmapHash } = JSON.parse(await readFile(join(STATIC_DIR, 'build.json'), 'utf8'));
-    return importmapHash ? ` '${importmapHash}'` : '';
+    const { inlineScriptHashes = [] } = JSON.parse(await readFile(join(STATIC_DIR, 'build.json'), 'utf8'));
+    return inlineScriptHashes.map(hash => ` '${hash}'`).join('');
   } catch {
     return '';
   }
@@ -184,7 +184,7 @@ const server = createServer(async (req, res) => {
     const info = await stat(file);
     if (!info.isFile()) throw new Error('not a file');
     const headers = { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream', ...SECURITY_HEADERS };
-    if (extname(file) === '.html') headers['Content-Security-Policy'] = csp(await importmapHash());
+    if (extname(file) === '.html') headers['Content-Security-Policy'] = csp(await inlineScriptHashes());
     res.writeHead(200, headers);
     res.end(await readFile(file));
   } catch {

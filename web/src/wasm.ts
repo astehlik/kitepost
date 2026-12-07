@@ -1,13 +1,20 @@
 import init, * as core from './wasm/kitepost_core.js';
 import wasmHashes from 'virtual:wasm-integrity';
+import { differs, IntegrityError, reportIntegrityFailure } from './integrity';
 
 export { TlsClient } from './wasm/kitepost_core.js';
 
 /** Fetches a WebAssembly file of this build; the browser rejects it unless it has the hash it was built with. */
-export function fetchWasm(url: URL, name: string): Promise<Response> {
+export async function fetchWasm(url: URL, name: string): Promise<Response> {
   const integrity = wasmHashes[name];
-  if (!integrity) return Promise.reject(new Error(`no hash for ${name}`));
-  return fetch(url, { integrity });
+  if (!integrity) throw new Error(`no hash for ${name}`);
+  try {
+    return await fetch(url, { integrity });
+  } catch (e) {
+    if (!(await differs(url.href, integrity))) throw e;
+    reportIntegrityFailure();
+    throw new IntegrityError();
+  }
 }
 
 let ready: Promise<unknown> | undefined;

@@ -6,6 +6,56 @@
     <meta name="referrer" content="no-referrer" />
     <title>Kitepost</title>
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <script>
+      // Explains a start that failed because a script or style of this page was blocked. It runs
+      // before the app and its texts are loaded, so it has its own; the CSP allows it by its hash.
+      addEventListener(
+        'error',
+        async ev => {
+          const el = ev.target;
+          const integrity = el instanceof Element ? el.getAttribute('integrity') : null;
+          if (!integrity || document.querySelector('.boot-error')) return;
+          let altered = false;
+          try {
+            const res = await fetch(el.src || el.href, { cache: 'no-store' });
+            const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await res.arrayBuffer()));
+            altered = res.ok && 'sha256-' + btoa(String.fromCharCode(...digest)) !== integrity;
+          } catch {}
+          let lang = /(?:^|; )kitepost_lang=(\w+)/.exec(document.cookie)?.[1];
+          try {
+            lang ??= localStorage.getItem('kitepost-lang');
+          } catch {}
+          const de = lang ? lang === 'de' : navigator.language.toLowerCase().startsWith('de');
+          const text = de
+            ? altered
+              ? [
+                  'Kitepost wurde nicht gestartet: Der Server hat eine Datei geliefert, die von dieser Version abweicht.',
+                  'Das kann an einem Proxy liegen, der Dateien verändert, oder an einem manipulierten Server. Lade die Seite neu; wenn es wieder passiert, sag dem Betreiber dieses Servers Bescheid.',
+                  'Neu laden',
+                ]
+              : ['Kitepost konnte nicht geladen werden.', 'Prüfe die Verbindung und lade die Seite neu.', 'Neu laden']
+            : altered
+              ? [
+                  'Kitepost was not started: the server delivered a file that differs from this version.',
+                  'A proxy that changes files or a manipulated server can cause this. Reload the page; if it happens again, tell the operator of this server.',
+                  'Reload',
+                ]
+              : ['Kitepost could not be loaded.', 'Check the connection and reload the page.', 'Reload'];
+          const main = document.createElement('main');
+          main.className = 'boot boot-error';
+          main.setAttribute('role', 'alert');
+          const button = document.createElement('button');
+          button.textContent = text[2];
+          button.addEventListener('click', () => location.reload());
+          main.append(Object.assign(document.createElement('h1'), { textContent: text[0] }));
+          main.append(Object.assign(document.createElement('p'), { textContent: text[1] }), button);
+          // Outside #app: if only a style was blocked, the app still starts there.
+          document.querySelector('#app > .boot')?.remove();
+          document.body.prepend(main);
+        },
+        true,
+      );
+    </script>
   </head>
   <body>
     <div id="app">

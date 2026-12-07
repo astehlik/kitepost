@@ -31,6 +31,10 @@ export const de: Record<keyof typeof en, string> = {
   'update.available': 'Eine neue Version von Kitepost ist verfügbar.',
   'update.hint': 'Ohne „In diesem Browser entsperrt bleiben“ brauchst du danach wieder deine Passphrase.',
   'update.reload': 'Neu laden',
+  'integrity.blocked':
+    'Der Server hat eine Datei geliefert, die von dieser Kitepost-Version abweicht. Sie wurde blockiert.',
+  'integrity.hint':
+    'Das kann an einem Proxy liegen, der Dateien verändert, oder an einem manipulierten Server. Lade die Seite neu; wenn es wieder passiert, sag dem Betreiber dieses Servers Bescheid.',
 
   'welcome.title': 'Willkommen bei Kitepost',
   'welcome.text':
