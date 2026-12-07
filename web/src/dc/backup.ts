@@ -1,5 +1,6 @@
 import { t } from '../i18n';
 import type { Database } from '../wasm/kitepost_backup.js';
+import { fetchWasm } from '../wasm';
 import type { BackupAttachment, NewMessage } from './files';
 import { avatarDataUrl } from './avatar';
 import { SELF_CHAT, type AuthToken, type Chat, type Contact, type MessageState, type Relay } from './types';
@@ -161,7 +162,8 @@ let sqlite: Promise<typeof import('../wasm/kitepost_backup.js')> | undefined;
 /** Opens an in-memory SQLite database; the module is only loaded for imports and exports. */
 export async function openDatabase(bytes?: Uint8Array): Promise<Database> {
   sqlite ??= import('../wasm/kitepost_backup.js').then(async m => {
-    await m.default();
+    const url = new URL('../wasm/kitepost_backup_bg.wasm', import.meta.url);
+    await m.default({ module_or_path: fetchWasm(url, 'kitepost_backup_bg.wasm') });
     return m;
   });
   return new (await sqlite).Database(bytes);

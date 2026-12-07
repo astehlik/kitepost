@@ -30,6 +30,11 @@ COPY --from=wasm /src/web/src/wasm src/wasm
 # For build.json; the context has no .git.
 ARG KITEPOST_COMMIT KITEPOST_REPOSITORY
 RUN pnpm run build
+# The CSP allows the import map in index.html by its hash.
+COPY docker/app/default.conf.template /src/
+RUN hash=$(node -p "require('./dist/build.json').importmapHash") \
+ && echo "$hash" | grep -q '^sha256-' \
+ && sed -i "s|__IMPORTMAP_HASH__|'$hash'|" /src/default.conf.template
 
 # docker buildx build --target web-out --output <dir> exports the web client for comparison.
 FROM scratch AS web-out
@@ -40,6 +45,6 @@ ENV BRIDGE_URL=../bridge \
     DEFAULT_RELAY= \
     HANDOFF_URL=../join/ \
     CONNECT_SRC=""
-COPY docker/app/default.conf.template /etc/nginx/templates/default.conf.template
+COPY --from=web /src/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=web /src/web/dist /usr/share/nginx/html
 EXPOSE 8080

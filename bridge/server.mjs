@@ -117,22 +117,23 @@ function connectFirst(addresses, port) {
   });
 }
 
-const CSP = [
-  "default-src 'self'",
-  "script-src 'self' 'wasm-unsafe-eval'",
-  "style-src 'self'",
-  "img-src 'self' blob: data:",
-  "media-src 'self' blob:",
-  `connect-src 'self' ${process.env.CONNECT_SRC ?? ''}`.trim(),
-  "worker-src 'self'",
-  "object-src 'none'",
-  "base-uri 'none'",
-  "form-action 'none'",
-  "frame-ancestors 'none'",
-].join('; ');
+const csp = (scriptHashes = '') =>
+  [
+    "default-src 'self'",
+    `script-src 'self' 'wasm-unsafe-eval'${scriptHashes}`,
+    "style-src 'self'",
+    "img-src 'self' blob: data:",
+    "media-src 'self' blob:",
+    `connect-src 'self' ${process.env.CONNECT_SRC ?? ''}`.trim(),
+    "worker-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "frame-ancestors 'none'",
+  ].join('; ');
 
 const SECURITY_HEADERS = {
-  'Content-Security-Policy': CSP,
+  'Content-Security-Policy': csp(),
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'Cross-Origin-Opener-Policy': 'same-origin',
@@ -151,6 +152,16 @@ const MIME = {
   '.ico': 'image/x-icon',
   '.webmanifest': 'application/manifest+json',
 };
+
+/** The CSP source that allows the import map of the served build (see build.json). */
+async function importmapHash() {
+  try {
+    const { importmapHash } = JSON.parse(await readFile(join(STATIC_DIR, 'build.json'), 'utf8'));
+    return importmapHash ? ` '${importmapHash}'` : '';
+  } catch {
+    return '';
+  }
+}
 
 const server = createServer(async (req, res) => {
   try {
@@ -172,7 +183,9 @@ const server = createServer(async (req, res) => {
     if (!file.startsWith(STATIC_DIR + '/')) throw new Error('bad path');
     const info = await stat(file);
     if (!info.isFile()) throw new Error('not a file');
-    res.writeHead(200, { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream', ...SECURITY_HEADERS });
+    const headers = { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream', ...SECURITY_HEADERS };
+    if (extname(file) === '.html') headers['Content-Security-Policy'] = csp(await importmapHash());
+    res.writeHead(200, headers);
     res.end(await readFile(file));
   } catch {
     res.writeHead(404, SECURITY_HEADERS);

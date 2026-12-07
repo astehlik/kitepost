@@ -44,6 +44,70 @@ function serviceWorker(): Plugin {
   };
 }
 
+const sri = (data: string | Uint8Array) => `sha256-${createHash('sha256').update(data).digest('base64')}`;
+const IMPORTMAP = /<script type="importmap">(.*?)<\/script>/s;
+
+/** `virtual:wasm-integrity`: the SRI hashes of the WebAssembly files, which the build copies unchanged. */
+function wasmIntegrity(): Plugin {
+  const id = 'virtual:wasm-integrity';
+  const dir = fileURLToPath(new URL('./src/wasm/', import.meta.url));
+  return {
+    name: 'kitepost-wasm-integrity',
+    resolveId: source => (source === id ? `\0${id}` : undefined),
+    load(resolved) {
+      if (resolved !== `\0${id}`) return;
+      const hashes: Record<string, string> = {};
+      for (const name of readdirSync(dir).filter(name => name.endsWith('.wasm'))) {
+        this.addWatchFile(join(dir, name));
+        hashes[name] = sri(readFileSync(join(dir, name)));
+      }
+      return `export default ${JSON.stringify(hashes)};`;
+    },
+  };
+}
+
+/**
+ * Lets index.html fix every script and style that runs: its own tags get `integrity` attributes,
+ * and an import map holds the hashes of all chunks for the imports between them. It works on the
+ * written files, because Vite still changes chunks in `generateBundle`.
+ */
+function subresourceIntegrity(): Plugin {
+  return {
+    name: 'kitepost-sri',
+    apply: 'build',
+    writeBundle: {
+      sequential: true,
+      handler(options, bundle) {
+        const dir = options.dir ?? '';
+        const hashes = new Map<string, string>();
+        for (const name of Object.keys(bundle))
+          if (/\.(js|css)$/.test(name)) hashes.set(name, sri(readFileSync(join(dir, name))));
+        const chunks = [...hashes].filter(([name]) => name.endsWith('.js')).map(([name, hash]) => [`./${name}`, hash]);
+        const importmap = JSON.stringify({ integrity: Object.fromEntries(chunks) });
+        const linked = new Set<string>();
+        for (const name of Object.keys(bundle).filter(name => name.endsWith('.html'))) {
+          const html = readFileSync(join(dir, name), 'utf8').replace(
+            /\s(?:src|href)="\.\/([^"]+)"/g,
+            (attr, path: string) => {
+              const hash = hashes.get(path);
+              if (!hash) return attr;
+              linked.add(path);
+              return `${attr} integrity="${hash}"`;
+            },
+          );
+          writeFileSync(
+            join(dir, name),
+            html.replace('<head>', `<head>\n    <script type="importmap">${importmap}</script>`),
+          );
+        }
+        // Styles loaded later would not be covered by the import map.
+        for (const name of hashes.keys())
+          if (name.endsWith('.css') && !linked.has(name)) this.error(`${name} is not linked from an HTML file`);
+      },
+    },
+  };
+}
+
 function git(...args: string[]): string {
   try {
     return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
@@ -78,14 +142,17 @@ function buildInfo(): Plugin {
       const commit = process.env.KITEPOST_COMMIT || git('rev-parse', 'HEAD');
       const modified = !process.env.KITEPOST_COMMIT && git('status', '--porcelain', '--untracked-files=no') !== '';
       const repository = process.env.KITEPOST_REPOSITORY || undefined;
-      const info = { commit, modified, repository, digest, files };
+      // The CSP allows the inline import map by this hash.
+      const importmap = IMPORTMAP.exec(readFileSync(join(outDir, 'index.html'), 'utf8'))?.[1];
+      const importmapHash = importmap ? sri(importmap) : undefined;
+      const info = { commit, modified, repository, digest, importmapHash, files };
       writeFileSync(join(outDir, 'build.json'), JSON.stringify(info, null, 2) + '\n');
     },
   };
 }
 
 export default defineConfig(({ mode }) => ({
-  plugins: [serviceWorker(), buildInfo()],
+  plugins: [wasmIntegrity(), subresourceIntegrity(), serviceWorker(), buildInfo()],
   base: './',
   // Vue's runtime-only build: templates are JSX compiled ahead of time, so the CSP needs no 'unsafe-eval'.
   define: {

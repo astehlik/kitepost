@@ -179,8 +179,13 @@ docker compose --profile invite up -d   # set MAIL_DOMAIN, INVITE_ADMIN_TOKEN, C
   browser connects to the relay itself, so its origin must be allowed by the CSP: same-origin
   relays are covered by `'self'`, others need `CONNECT_SRC` (e.g. `wss://chat.example.org
   https://chat.example.org`). The camera is only used while the scanner is open.
+- **Subresource integrity**: `index.html` carries the SHA-256 of every script and style it loads,
+  an import map those of all chunks loaded later, and the WebAssembly is fetched with its hash. The
+  browser refuses any file that differs, so `index.html` alone determines the code that runs (the
+  CSP allows the import map by its hash).
 - **Limit of any web app**: the code is delivered by the server on each visit. Users trust the
-  operator every time they load it.
+  operator every time they load it; subresource integrity only moves that trust to `index.html`
+  and the service worker `sw.js`, which can serve another `index.html` on later visits.
 
 Not supported yet: encrypted backups, multi-device sync items (other than read state and sent
 messages), broadcast channels, webxdc, calls, read receipts to contacts, ephemeral messages.
