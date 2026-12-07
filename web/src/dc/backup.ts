@@ -1,5 +1,5 @@
 import { t } from '../i18n';
-import type { Database, SqlValue } from 'sql.js';
+import type { Database } from '../wasm/kitepost_backup.js';
 import type { BackupAttachment, NewMessage } from './files';
 import { avatarDataUrl } from './avatar';
 import { SELF_CHAT, type AuthToken, type Chat, type Contact, type MessageState, type Relay } from './types';
@@ -100,16 +100,10 @@ export async function listTar(readAt: ReadAt, total: number): Promise<Map<string
   return entries;
 }
 
+export type SqlValue = number | string | Uint8Array | null;
+
 function rows(db: Database, sql: string, params: SqlValue[] = []): Record<string, SqlValue>[] {
-  const stmt = db.prepare(sql);
-  try {
-    stmt.bind(params);
-    const out: Record<string, SqlValue>[] = [];
-    while (stmt.step()) out.push(stmt.getAsObject());
-    return out;
-  } finally {
-    stmt.free();
-  }
+  return db.rows(sql, params) as Record<string, SqlValue>[];
 }
 
 /** Like core's `Params`: a newline inside a value is stored as an empty line before the continuation. */
@@ -162,14 +156,15 @@ function messageState(state: number, incoming: boolean): MessageState {
   return 'failed';
 }
 
-/** Opens a database with sql.js, which is only loaded for imports and exports. */
+let sqlite: Promise<typeof import('../wasm/kitepost_backup.js')> | undefined;
+
+/** Opens an in-memory SQLite database; the module is only loaded for imports and exports. */
 export async function openDatabase(bytes?: Uint8Array): Promise<Database> {
-  const [{ default: initSqlJs }, { default: wasmUrl }] = await Promise.all([
-    import('sql.js'),
-    import('sql.js/dist/sql-wasm-browser.wasm?url'),
-  ]);
-  const SQL = await initSqlJs({ locateFile: () => wasmUrl });
-  return new SQL.Database(bytes);
+  sqlite ??= import('../wasm/kitepost_backup.js').then(async m => {
+    await m.default();
+    return m;
+  });
+  return new (await sqlite).Database(bytes);
 }
 
 export async function readBackup(
@@ -482,7 +477,7 @@ export async function readBackup(
       ),
     };
   } finally {
-    db.close();
+    db.free();
   }
 }
 

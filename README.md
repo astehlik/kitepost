@@ -56,6 +56,7 @@ language needs `web/src/i18n/<code>.ts` (the compiler reports missing keys), an 
 |-------------|-----------------------------------------------------------------------|
 | `core/`     | Rust → WASM: keys, OpenPGP, message rendering/parsing, sans-I/O TLS    |
 | `core/transfer/` | Rust → WASM, loaded on demand: iroh receiver and provider for *Add second device* |
+| `core/backup/` | Rust → WASM, loaded on demand: SQLite for backup import and export      |
 | `web/`      | TypeScript client: IMAP/SMTP, SecureJoin, encrypted IndexedDB, UI      |
 | `bridge/`   | Node WebSocket → TCP relay (SSRF-safe: public IPs and mail ports only)  |
 | `site/`     | Static landing page                                                    |
@@ -199,10 +200,9 @@ docker buildx build -f docker/app/Dockerfile --target wasm-out --output work/was
 sha256sum work/wasm/*.wasm
 ```
 
-The served files are `assets/kitepost_core_bg-<hash>.wasm` and
-`assets/kitepost_transfer_bg-<hash>.wasm`; Vite only adds the hash to the name. A build outside this
-image gives different files, as rustc's output also depends on the host's system libraries and
-`ring` is compiled with the system's clang.
+The served files are `assets/kitepost_{core,transfer,backup}_bg-<hash>.wasm`; Vite only adds the
+hash to the name. A build outside this image gives different files, as rustc's output also depends
+on the host's system libraries and `ring` and SQLite are compiled with the system's clang.
 
 ## Development
 

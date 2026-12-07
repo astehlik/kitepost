@@ -1,6 +1,5 @@
-import type { SqlValue } from 'sql.js';
 import schema from './backup-schema.sql?raw';
-import { openDatabase } from './backup';
+import { openDatabase, type SqlValue } from './backup';
 import { avatarBase64, avatarExtension } from './avatar';
 import {
   byChatOrder,
@@ -401,6 +400,6 @@ export async function buildBackup(src: BackupSource): Promise<Blob> {
 
     return tar([{ name: DB_NAME, data: new Blob([db.export() as BlobPart]) }, ...files]);
   } finally {
-    db.close();
+    db.free();
   }
 }

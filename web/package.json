@@ -11,7 +11,6 @@
     "format:check": "cd .. && web/node_modules/.bin/prettier --check '**/*.{ts,tsx,js,mjs,css,html,json}'"
   },
   "devDependencies": {
-    "@types/sql.js": "^1.4.11",
     "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.0.2009",
     "prettier": "3.10.2",
@@ -22,7 +21,6 @@
   "dependencies": {
     "emojibase-data": "18.0.0",
     "jsqr": "^1.4.0",
-    "sql.js": "^1.16.0",
     "vue": "3.5.47"
   }
 }
