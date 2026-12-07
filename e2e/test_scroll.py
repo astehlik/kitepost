@@ -70,6 +70,7 @@ def test_unread_divider_goes_once_the_message_was_seen(web, dora):
     page = web.page
     dora.chat.send_text("seen first")
     expect(page.locator(".msg.in", has_text="seen first")).to_be_visible()
+    expect_read(page, "Dora")
     open_chat(page, "Phone")
     dora.chat.send_text("new one")
     badge = page.locator(".chatlist li", has_text="Dora").locator(".badge")
