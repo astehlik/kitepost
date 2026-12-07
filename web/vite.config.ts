@@ -22,7 +22,8 @@ function serviceWorker(): Plugin {
         if (chunk?.type !== 'chunk') return;
         chunk.imports.forEach(add);
         chunk.viteMetadata?.importedCss.forEach(f => files.add(f));
-        chunk.viteMetadata?.importedAssets.forEach(f => files.add(f));
+        // The other WebAssembly modules are only loaded for backups and transfers.
+        chunk.viteMetadata?.importedAssets.forEach(f => f.endsWith('.wasm') || files.add(f));
       };
       for (const chunk of Object.values(bundle))
         if (chunk.type === 'chunk' && chunk.isEntry && chunk.name === 'index') add(chunk.fileName);
