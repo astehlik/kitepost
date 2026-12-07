@@ -1,6 +1,7 @@
 import type { DcClient } from '../../dc/client';
 import type { Chat } from '../../dc/types';
 import { t } from '../../i18n';
+import { avatarLetter } from './avatar-letter';
 import { blobToBase64 } from './encoding';
 
 export const chatAvatarKey = (client: DcClient, chat: Chat) =>
@@ -23,7 +24,7 @@ export function avatarImage(name: string, key: string): string {
   ctx.font = '600 48px sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(([...name.trim()][0] ?? '?').toUpperCase(), 48, 51);
+  ctx.fillText(avatarLetter(name), 48, 51);
   return canvas.toDataURL();
 }
 
