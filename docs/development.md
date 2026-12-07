@@ -1,0 +1,91 @@
+# Development
+
+## Layout
+
+| Path             | Content                                                                 |
+| ---------------- | ----------------------------------------------------------------------- |
+| `core/`          | Rust → WebAssembly: keys, OpenPGP, message parsing and rendering, TLS   |
+| `core/transfer/` | Rust → WebAssembly, loaded on demand: iroh device transfer              |
+| `core/backup/`   | Rust → WebAssembly, loaded on demand: SQLite for backup import/export   |
+| `web/`           | TypeScript client: IMAP/SMTP, SecureJoin, encrypted IndexedDB, UI       |
+| `bridge/`        | Node WebSocket → TCP relay                                              |
+| `site/`          | Landing page                                                            |
+| `invite/`        | Invite service: one-time account links and the phone handoff            |
+| `docker/`        | Images, nginx templates, Caddyfile, chatmail nginx hook                 |
+| `e2e/`           | End-to-end tests and the local test relay                               |
+| `docs/upstream/` | Patches proposed to chatmail/relay and chatmail/core                    |
+
+## Running locally
+
+```sh
+./build-wasm.sh                          # needs the wasm32-unknown-unknown target, clang and llvm-ar
+(cd bridge && pnpm install && HOST_MAP=_chatmail.test=172.30.99.10 node server.mjs) &
+cd web && pnpm install && pnpm dev       # Vite forwards /bridge to the bridge on :8080
+```
+
+`scripts/dev-local.sh` serves the built client (`web/dist`) on `http://127.0.0.1:8080`. It uses
+the test relay as default relay and the invite service on port 8084 for the phone handoff.
+
+The bridge reaches hosts outside public DNS only through `HOST_MAP=name=ip`.
+
+## Tests
+
+The end-to-end tests run the web client in a browser against Delta Chat core
+(`deltachat-rpc-server`) and a chatmail relay in Docker (`e2e/relay`, domain `_chatmail.test`).
+
+```sh
+python -m venv work/venv && work/venv/bin/pip install -r e2e/requirements.txt
+work/venv/bin/playwright install chromium firefox   # or set CHROMIUM_PATH
+e2e/run-local.sh                                    # builds everything and runs all tests
+```
+
+Single runs, after building the client:
+
+```sh
+work/venv/bin/pytest e2e -k reactions               # one test
+work/venv/bin/pytest e2e --browser firefox          # in Firefox
+work/venv/bin/pytest e2e -n 4                       # in parallel
+work/venv/bin/pytest e2e -m exclusive               # tests that change the whole relay
+RELAY=nine.testrun.org RELAY_IP= work/venv/bin/pytest e2e   # against a public relay
+```
+
+- `-n` skips the tests marked `exclusive`. `e2e/run-local.sh` and CI run them afterwards in a
+  second pass. `E2E_WORKERS` sets the number of workers for `e2e/run-local.sh`.
+- Too many workers make chatmail refuse registrations for lack of memory.
+- Each test stops after 90 seconds. Failed tests leave a Playwright trace and a screenshot in
+  `work/test-results`. CI uploads them as the artifact `e2e-results`.
+- `e2e/test_transfer.py` needs a `deltachat-rpc-server` built with
+  `docs/upstream/0003-backup-transfer-relay.patch`, set in `DC_RPC_SERVER`. Without it these tests
+  are skipped.
+
+### Benchmark
+
+`e2e/test_bench.py` measures unlocking and opening chats in profiles with 5,000 to 50,000 generated
+messages. Set the sizes with `BENCH_SIZES=messages:images,...`.
+
+```sh
+(cd web && pnpm exec vite build --mode bench)
+work/venv/bin/pytest e2e -m bench -s                # results in work/bench.jsonl
+(cd web && pnpm run build)                          # rebuild before the other tests
+```
+
+## Backup schema
+
+Backup export starts from `web/src/dc/backup-schema.sql`, an empty profile of the pinned Delta Chat
+core. After updating `deltachat-rpc-server` in `e2e/requirements.txt`, regenerate it:
+
+```sh
+work/venv/bin/python -I scripts/backup-schema.py
+```
+
+## Adding a language
+
+A new language needs:
+
+- `web/src/i18n/<code>.ts` (the compiler reports missing keys)
+- an entry in `invite/i18n.mjs`
+- `site/index.<code>.html`
+- the language code in the maps of `docker/site/default.conf.template`
+
+The web client, landing page and invite pages share the chosen language through the cookie
+`kitepost_lang`.
