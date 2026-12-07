@@ -2,7 +2,7 @@
 
 from playwright.sync_api import expect
 
-from helpers import open_chat, solid_png, web_send
+from helpers import expect_read, open_chat, solid_png, web_send
 
 AT_BOTTOM = "() => { const l = document.querySelector('.messages'); return l.scrollHeight - l.scrollTop - l.clientHeight < 2; }"
 IMAGES_LOADED = "() => [...document.querySelectorAll('.messages img')].every(i => i.complete && i.naturalWidth)"
@@ -20,6 +20,7 @@ def test_chat_with_images_opens_at_the_last_message(web, dora, tmp_path):
         dora.chat.send_file(str(tmp_path / "pic.png"))
     dora.chat.send_text("after the pictures")
     expect(page.locator(".msg.in", has_text="after the pictures")).to_be_visible()
+    expect_read(page, "Dora")
 
     open_chat(page, "Phone")
     open_chat(page, "Dora")
@@ -33,6 +34,7 @@ def test_chat_opens_at_the_first_unread_message(web, dora):
     page = web.page
     long_texts(dora.chat, 3, "read")
     expect(page.locator(".msg.in", has_text="read 2")).to_be_visible()
+    expect_read(page, "Dora")
     open_chat(page, "Phone")
     long_texts(dora.chat, 8, "unread")
     expect(page.locator(".chatlist li", has_text="Dora").locator(".badge")).to_have_text("8")
@@ -44,18 +46,43 @@ def test_chat_opens_at_the_first_unread_message(web, dora):
     first = page.locator(".msg.in", has_text="unread 0")
     assert divider.evaluate("(d, m) => d.nextElementSibling === m", first.element_handle())
     expect(page.locator(".msg.in", has_text="unread 7")).not_to_be_in_viewport()
+    badge = page.locator(".chatlist li", has_text="Dora").locator(".badge")
+    page.wait_for_timeout(3000)
+    expect(divider).to_be_visible()
+    expect(badge).to_be_visible()
 
     jump = page.get_by_role("button", name="Jump to the newest message")
     expect(jump).to_be_visible()
     jump.click()
     page.wait_for_function(AT_BOTTOM)
     expect(jump).to_be_hidden()
-    expect(divider).to_be_attached()
+    expect(badge).to_have_count(0)
+    expect(divider).to_have_count(0)
+    assert page.evaluate(AT_BOTTOM)
 
     open_chat(page, "Phone")
     open_chat(page, "Dora")
     expect(divider).to_have_count(0)
     page.wait_for_function(AT_BOTTOM)
+
+
+def test_unread_divider_goes_once_the_message_was_seen(web, dora):
+    page = web.page
+    dora.chat.send_text("seen first")
+    expect(page.locator(".msg.in", has_text="seen first")).to_be_visible()
+    open_chat(page, "Phone")
+    dora.chat.send_text("new one")
+    badge = page.locator(".chatlist li", has_text="Dora").locator(".badge")
+    expect(badge).to_have_text("1")
+
+    open_chat(page, "Dora")
+    divider = page.locator(".messages .unread-divider")
+    expect(divider).to_have_text("1 unread message")
+    page.wait_for_timeout(1000)
+    expect(divider).to_be_visible()
+    expect(badge).to_have_text("1")
+    expect(divider).to_have_count(0)
+    expect(badge).to_have_count(0)
 
 
 def test_jump_button_counts_messages_that_arrive_above_the_end(web, dora):
@@ -91,6 +118,7 @@ def test_long_chat_renders_older_messages_on_the_way_up(web, dora):
     expect(page.locator(".msg.in", has_text="about the first one")).to_be_visible(timeout=120_000)
     messages = page.locator(".messages .msg")
     assert messages.count() <= 200
+    expect_read(page, "Dora")
     first = lambda i: page.locator(".msg.in .text").get_by_text(f"old {i}", exact=True)
 
     open_chat(page, "Saved messages")

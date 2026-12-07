@@ -47,9 +47,7 @@ function listen(main: Main) {
   }, { signal });
   window.addEventListener('notify-permission', () => main.changed('notify'), { signal });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) return;
-    if (main.nav.chat) void client.markRead(main.nav.chat);
-    client.poke();
+    if (!document.hidden) client.poke();
   }, { signal });
   const tick = setInterval(() => main.changed('tick'), 60_000);
   signal.addEventListener('abort', () => clearInterval(tick));

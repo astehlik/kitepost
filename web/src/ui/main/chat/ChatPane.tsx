@@ -31,6 +31,8 @@ function unreadDivider(chat: Chat, msgs: Message[]) {
 const BATCH = 100;
 /** Older messages rendered before a message that is jumped to or the unread divider. */
 const CONTEXT = 20;
+/** How long a message must stay in view of a visible page before it counts as read. */
+const READ_AFTER = 2000;
 
 /** Long press on touch screens and Ctrl/Cmd+click select messages, like Android's action mode. */
 function listenForSelection(list: HTMLElement, selecting: () => boolean, toggle: (id: string) => void,
@@ -115,11 +117,17 @@ export const ChatPane = defineComponent({
     let scroll: ChatScroll | undefined;
     const composer = ref<ComposerApi>();
     let shownIds = new Set<string>();
-    const markRead = () => { if (!document.hidden) void client.markRead(chatId); };
+    const dividerGone = ref(false);
+    const hideDivider = () => {
+      scroll?.release(dividerEl.value);
+      const restore = scroll?.keepPosition();
+      dividerGone.value = true;
+      void nextTick(() => restore?.());
+    };
 
     // Before the redraw, which changes what is shown and where the list ends.
     watch(version, () => {
-      markRead();
+      if (divider && !dividerGone.value && !client.chats.get(chatId)?.unread) hideDivider();
       const known = shownIds;
       const wasAtEnd = scroll?.atEnd() ?? true;
       void nextTick(() => {
@@ -206,10 +214,51 @@ export const ChatPane = defineComponent({
         if (ev.key === 'Escape' && selected.size && !document.querySelector('dialog[open], .popover')) clearSelection();
       }, { signal: listeners.signal });
       main.chatPane.value = dropTarget;
-      markRead();
       takeJump();
     });
+
+    // Read receipts and the end of the unread divider wait until a message has been seen.
+    const inView = new Map<string, number>();
+    let lastRead: string | undefined;
+    let readTimer = 0;
+    const since = () => (document.hidden ? Infinity : Date.now());
+    const checkRead = () => {
+      clearTimeout(readTimer);
+      const now = Date.now();
+      const newest = messages().findLast(m => (inView.get(m.id) ?? Infinity) <= now - READ_AFTER);
+      if (newest && newest.id !== lastRead) {
+        lastRead = newest.id;
+        void client.markRead(chatId, newest.id);
+      }
+      const pending = [...inView.values()].filter(t => t > now - READ_AFTER && t < Infinity);
+      if (pending.length) readTimer = window.setTimeout(checkRead, Math.min(...pending) + READ_AFTER - now);
+    };
+    let seen: IntersectionObserver | undefined;
+    const watchSeen = () => {
+      for (const el of list.value?.querySelectorAll(':scope > [data-id]') ?? []) seen?.observe(el);
+    };
+    onMounted(() => {
+      seen = new IntersectionObserver(entries => {
+        for (const e of entries) {
+          const id = (e.target as HTMLElement).dataset.id!;
+          // Half of the message, or half of the list for messages taller than that.
+          const enough = e.isIntersecting && (e.intersectionRatio >= .5 || e.intersectionRect.height >= (e.rootBounds?.height ?? Infinity) / 2);
+          if (!enough) inView.delete(id);
+          else if (!inView.has(id)) inView.set(id, since());
+        }
+        checkRead();
+      }, { root: list.value, threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
+      watchSeen();
+      document.addEventListener('visibilitychange', () => {
+        for (const id of inView.keys()) inView.set(id, since());
+        checkRead();
+      }, { signal: listeners.signal });
+    });
+    onUpdated(watchSeen);
+
     onBeforeUnmount(() => {
+      clearTimeout(readTimer);
+      seen?.disconnect();
       scroll?.stop();
       older?.disconnect();
       listeners.abort();
@@ -289,7 +338,7 @@ export const ChatPane = defineComponent({
       const from = firstIndex(msgs);
       const items: VNode[] = from ? [<div class="older" key={`older-${from}`} aria-hidden="true" />] : [];
       for (const m of msgs.slice(from)) {
-        if (m.id === divider?.before) items.push(<div class="unread-divider" key="unread-divider" ref={dividerEl}>{divider.text()}</div>);
+        if (m.id === divider?.before && !dividerGone.value) items.push(<div class="unread-divider" key="unread-divider" ref={dividerEl}>{divider.text()}</div>);
         items.push(<MessageItem key={m.id} chat={chat} m={m} rev={rev}
           selected={selected.has(m.id)} flash={flash.value === m.id} jumpTo={jumpTo} />);
       }

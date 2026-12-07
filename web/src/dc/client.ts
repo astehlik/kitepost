@@ -257,6 +257,20 @@ export class DcClient extends EventTarget {
     if (m.ephemeralAt) this.scheduleEphemeral();
   }
 
+  /** Replaces stored messages of one chat with one write per record and one change event. */
+  private async replaceMessages(chatId: string, ms: Message[]) {
+    if (!ms.length) return;
+    const list = this.messages.get(chatId) ?? [];
+    const index = new Map(list.map((m, i) => [m.id, i]));
+    for (const m of ms) {
+      const i = index.get(m.id);
+      if (i !== undefined) list[i] = m;
+    }
+    await this.msgStore.putAll(ms);
+    this.changed(`messages:${chatId}`);
+    if (ms.some(m => m.ephemeralAt)) this.scheduleEphemeral();
+  }
+
   private ephemeralFields(p: ParsedMessage, own: boolean): Partial<Message> {
     const timer = ephemeralTimer(p);
     if (!timer) return {};
@@ -633,20 +647,21 @@ export class DcClient extends EventTarget {
     this.changed('chats');
   }
 
-  async markRead(chatId: string) {
-    await this.startTimers(this.messages.get(chatId) ?? []);
+  /** The user has seen the chat up to the message `upTo`, and so every message before it. */
+  async markRead(chatId: string, upTo: string) {
+    const list = this.messages.get(chatId) ?? [];
+    const seen = () => list.slice(0, list.findIndex(m => m.id === upTo) + 1);
+    if (!seen().length) return;
+    await this.startTimers(seen());
     const chat = this.chats.get(chatId);
-    if (chat && chat.unread) {
-      chat.unread = 0;
+    const unread = Math.min(chat?.unread ?? 0, list.slice(seen().length).filter(m => m.from !== 'self' && !m.info).length);
+    if (chat && chat.unread !== unread) {
+      chat.unread = unread;
       await this.saveChat(chat);
     }
-    const read: Message[] = [];
-    for (const m of this.messages.get(chatId) ?? []) {
-      if (!m.unseenUid) continue;
-      this.queueUid(this.seenQueue, m.unseenUid);
-      await this.saveMessage({ ...m, unseenUid: undefined, wantsMdn: undefined });
-      read.push(m);
-    }
+    const read = seen().filter(m => m.unseenUid);
+    for (const m of read) this.queueUid(this.seenQueue, m.unseenUid!);
+    await this.replaceMessages(chatId, read.map(m => ({ ...m, unseenUid: undefined, wantsMdn: undefined })));
     if (!read.length) return;
     await this.saveQueue('seenQueue');
     this.poke();
@@ -2227,7 +2242,8 @@ export class DcClient extends EventTarget {
   /** Like core's start_ephemeral_timer(): the countdown starts once a message was seen. */
   private async startTimers(msgs: Message[]) {
     const now = Date.now();
-    for (const m of msgs) if (m.ephemeralTimer && !m.ephemeralAt) await this.saveMessage({ ...m, ephemeralAt: now + m.ephemeralTimer * 1000 });
+    const started = msgs.filter(m => m.ephemeralTimer && !m.ephemeralAt).map(m => ({ ...m, ephemeralAt: now + m.ephemeralTimer! * 1000 }));
+    if (started.length) await this.replaceMessages(started[0].chatId, started);
   }
 
   /** Like core's receive_imf(): only members change pins; Kitepost also keeps them to their chat. */

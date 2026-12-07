@@ -66,6 +66,10 @@ export function chatScroll(list: HTMLElement, anchor: Element | undefined, onSta
       centered = true;
       apply();
     },
+    /** Stops holding `node` in place, before it is removed. */
+    release(node: Element | undefined) {
+      if (node && follow === node) follow = atEnd() ? 'end' : undefined;
+    },
     toEnd() {
       follow = 'end';
       apply();

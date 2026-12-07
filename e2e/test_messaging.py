@@ -11,7 +11,7 @@ from deltachat_rpc_client import EventType
 from deltachat_rpc_client.const import MessageState
 from playwright.sync_api import expect
 
-from helpers import close_view, open_chat_info, EVENT_TIMEOUT, PNG, WEBM, mailbox_size, addr_of, capture_clipboard, message_action, new_chat, open_chat, open_profile, own_state, reload_and_unlock, set_nickname, solid_png, wait_event, wait_text, web_send
+from helpers import close_view, open_chat_info, EVENT_TIMEOUT, PNG, WEBM, mailbox_size, addr_of, capture_clipboard, expect_read, message_action, new_chat, open_chat, open_profile, own_state, reload_and_unlock, set_nickname, solid_png, wait_event, wait_text, web_send
 
 
 def test_phone_connects_by_scanning_the_setup_qr(web):
@@ -788,6 +788,7 @@ def test_media_keeps_its_size_until_it_is_loaded(web, dora, tmp_path):
     dora.chat.send_file(str(tmp_path / "wide.png"))
     dora.chat.send_text("\n".join(f"line {i}" for i in range(80)))
     expect(page.locator(".msg.in", has_text="line 79")).to_be_visible()
+    expect_read(page, "Dora")
     reload_and_unlock(page)
     open_chat(page, "Dora")
     expect(page.locator(".msg.in", has_text="line 79")).to_be_visible()
@@ -1505,6 +1506,7 @@ def test_disappearing_messages_set_in_web(web, dora):
     reply = page.locator(".msg.in", has_text="vanishing reply")
     expect(reply.get_by_role("img", name="Disappears")).to_be_visible()
     expect(page.locator(".msg.out", has_text="vanishing").get_by_role("img", name="Disappears")).to_be_visible()
+    expect_read(page, "Dora")
     stored = mailbox_size(web.addr)
 
     page.clock.install()

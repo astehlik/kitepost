@@ -241,6 +241,11 @@ def open_chat(page: Page, title):
     page.locator(".chatlist li", has_text=title).first.click()
 
 
+def expect_read(page: Page, title):
+    """Messages count as read once they stayed in view for a while; waits for that."""
+    expect(page.locator(".chatlist li", has_text=title).first.locator(".badge")).to_have_count(0)
+
+
 def own_state(page: Page, text):
     """The state mark of the own message with `text`; its data-state is pending, sent, read or failed."""
     return page.locator(".msg.out", has_text=text).locator(".meta .state")
