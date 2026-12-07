@@ -158,7 +158,7 @@ function invitePage(lang, inv, mobile) {
   const T = translator(lang);
   const site = SITE_NAME || 'Delta Chat';
   return page(lang, T('inviteTitle', { site }), `<h1>${T('inviteHeading', { site: esc(site) })}</h1>
-<p>${T('inviteText', { domain: esc(MAIL_DOMAIN) })}</p>
+<p>${T('inviteText')}</p>
 ${inv.note ? `<p class="note">${esc(inv.note)}</p>` : ''}
 ${mobile ? `<p class="small">${T('inviteInstallHint', { link: `href="${DOWNLOAD_URL}" rel="noopener noreferrer"` })}</p>` : ''}
 <p class="small">${T(inv.usesLeft > 1 ? 'inviteNothingYet' : 'inviteOnce')}</p>

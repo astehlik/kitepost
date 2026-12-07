@@ -384,6 +384,7 @@ def test_computer_shows_no_install_hint_before_the_invite(admin, context):
     page = context.new_page()
     page.goto(create_invite(admin))
     expect(page.locator("h1")).to_have_text("You're invited to Delta Chat")
+    expect(page.locator(".card")).not_to_contain_text(RELAY)
     expect(page.get_by_role("button", name="Create my address")).to_be_visible()
     expect(page.locator("a[href=\"https://get.delta.chat\"]")).to_have_count(0)
 
