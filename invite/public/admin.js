@@ -136,7 +136,7 @@ function login(error) {
       e.preventDefault();
       token = input.value;
       sessionStorage.setItem('invite-admin-token', token);
-      whileBusy(submit, render);
+      void whileBusy(submit, render);
     },
   }, input, h('div', { class: 'actions' }, submit))];
   if (error) children.push(h('p', { class: 'error' }, error));
@@ -161,7 +161,7 @@ async function render(created) {
     class: 'grid',
     onsubmit: e => {
       e.preventDefault();
-      whileBusy(submit, async () => {
+      void whileBusy(submit, async () => {
         const inv = await api('POST', 'api/invites', { note: note.value, expiresDays: Number(days.value), uses: Number(uses.value) });
         await render({ link: new URL(inv.token, location.href).href, uses: inv.usesLeft });
       }, error);
@@ -185,7 +185,7 @@ async function render(created) {
     class: 'compact',
     onclick: e => {
       if (!confirm(T('confirmDelete', { addr: r.addr }))) return;
-      whileBusy(e.currentTarget, async () => { await api('DELETE', `api/accounts/${encodeURIComponent(r.addr)}`); await render(); }, error);
+      void whileBusy(e.currentTarget, async () => { await api('DELETE', `api/accounts/${encodeURIComponent(r.addr)}`); await render(); }, error);
     },
   }, T('delete')));
 
@@ -201,7 +201,7 @@ async function render(created) {
     onclick: e => {
       const open = chosen().filter(inv => inv.active);
       if (!confirm(T('confirmRevokeSelected', { n: open.length }))) return;
-      whileBusy(e.currentTarget, async () => { await api('POST', 'api/invites/revoke', { ids: open.map(inv => inv.id) }); await render(); }, error);
+      void whileBusy(e.currentTarget, async () => { await api('POST', 'api/invites/revoke', { ids: open.map(inv => inv.id) }); await render(); }, error);
     },
   }, T('revokeSelected'));
   const deleteSelected = h('button', {
@@ -210,7 +210,7 @@ async function render(created) {
       const invs = chosen();
       const accounts = invs.reduce((n, inv) => n + inv.redeemed.filter(r => !r.deleted).length, 0);
       if (!confirm(T('confirmDeleteSelected', { n: invs.length, m: accounts }))) return;
-      whileBusy(e.currentTarget, async () => { await api('POST', 'api/invites/delete', { ids: invs.map(inv => inv.id) }); await render(); }, error);
+      void whileBusy(e.currentTarget, async () => { await api('POST', 'api/invites/delete', { ids: invs.map(inv => inv.id) }); await render(); }, error);
     },
   }, T('deleteSelected'));
   const update = () => {
@@ -252,4 +252,5 @@ async function render(created) {
     h('table', {}, h('thead', {}, h('tr', {}, ...['', T('note'), T('status'), T('accounts'), T('valid'), ''].map(t => h('th', {}, t)))), h('tbody', {}, ...rows)));
 }
 
-token ? render() : login();
+if (token) void render();
+else login();
