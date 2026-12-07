@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 work/venv/bin/ruff check e2e scripts
 work/venv/bin/ruff format --check e2e scripts
 docker compose -f e2e/relay/compose.yaml up -d --build --wait
-(cd core && cargo test --quiet --release --workspace)
+(cd core && cargo fmt --check && cargo clippy --quiet --workspace --all-targets -- -D warnings && cargo test --quiet --release --workspace)
 (cd invite && node --test)
 ./build-wasm.sh
 (cd web && pnpm run lint && pnpm run format:check && node --test 'test/*.test.ts' && pnpm run build)
