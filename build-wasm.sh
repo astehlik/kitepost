@@ -15,6 +15,7 @@ command -v "$CC_wasm32_unknown_unknown" >/dev/null || { echo "clang is required,
 cd core
 # Panic messages contain source paths: fixed prefixes keep the build reproducible. With rust-src
 # installed, rustc writes the local path of the standard library instead of /rustc/<commit>.
+mkdir -p "${CARGO_HOME:-$HOME/.cargo}"
 cargo_home=$(realpath "${CARGO_HOME:-$HOME/.cargo}")
 rust_src="$(rustc --print sysroot)/lib/rustlib/src/rust"
 rustc_commit=$(rustc -vV | sed -n 's/^commit-hash: //p')
