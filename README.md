@@ -185,24 +185,37 @@ docker compose --profile invite up -d   # set MAIL_DOMAIN, INVITE_ADMIN_TOKEN, C
 Not supported yet: encrypted backups, multi-device sync items (other than read state and sent
 messages), broadcast channels, webxdc, calls, read receipts to contacts, ephemeral messages.
 
-### Verifying the WebAssembly
+### Verifying the web client
 
-The WebAssembly is built reproducibly in `docker/app/Dockerfile`: the base image and the Rust
-toolchain are pinned, clang comes from the Debian snapshot the base image was built from, and
-`build-wasm.sh` writes source paths with fixed prefixes. CI builds it a second time in another
-directory and with another cargo home, and fails if the files differ from those in the `app` image.
-To check the files a server delivers, build the commit it runs (the `sha-<commit>` image tag) and
-compare the hashes:
+The web client, its WebAssembly included, is built reproducibly in `docker/app/Dockerfile`: the base
+image and the Rust toolchain are pinned, clang comes from the Debian snapshot the base image was
+built from, and `build-wasm.sh` writes source paths with fixed prefixes. CI builds it a second time
+outside the image, with the WebAssembly in another directory and cargo home, and fails if any file
+differs from the `app` image.
+
+Each build writes `build.json` with the commit, the SHA-256 of every file and the build digest: the
+SHA-256 of those hashes in `sha256sum` format, sorted by path. Kitepost shows commit and digest
+under Settings → Version, and the release notes of each version tag list them.
+`scripts/verify-build.py` downloads every file a server lists in its `build.json` and prints the
+digest of what it actually received:
+
+```sh
+python3 scripts/verify-build.py https://web.example.org/app/
+```
+
+If it matches the digest in the release notes, the server delivers exactly that release. To check a
+commit without a release, build it and compare:
 
 ```sh
 git checkout <commit>
-docker buildx build -f docker/app/Dockerfile --target wasm-out --output work/wasm .
-sha256sum work/wasm/*.wasm
+docker buildx build -f docker/app/Dockerfile --target web-out --output work/dist .
+python3 scripts/verify-build.py work/dist
 ```
 
-The served files are `assets/kitepost_{core,transfer,backup}_bg-<hash>.wasm`; Vite only adds the
-hash to the name. A build outside this image gives different files, as rustc's output also depends
-on the host's system libraries and `ring` and SQLite are compiled with the system's clang.
+A build outside this image gives different WebAssembly, as rustc's output also depends on the
+host's system libraries and `ring` and SQLite are compiled with the system's clang. The check
+covers the files, not the server's behaviour: a server can deliver other files to other visitors,
+so the digest Kitepost shows comes from the same server it describes.
 
 ## Development
 

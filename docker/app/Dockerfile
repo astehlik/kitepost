@@ -20,10 +20,6 @@ COPY build-wasm.sh ./
 COPY core/ core/
 RUN ./build-wasm.sh
 
-# docker buildx build --target wasm-out --output <dir> exports the WebAssembly for comparison.
-FROM scratch AS wasm-out
-COPY --from=wasm /src/web/src/wasm /
-
 FROM node:24-alpine AS web
 RUN corepack enable
 WORKDIR /src/web
@@ -34,6 +30,10 @@ COPY --from=wasm /src/web/src/wasm src/wasm
 # For build.json; the context has no .git.
 ARG KITEPOST_COMMIT KITEPOST_REPOSITORY
 RUN pnpm run build
+
+# docker buildx build --target web-out --output <dir> exports the web client for comparison.
+FROM scratch AS web-out
+COPY --from=web /src/web/dist /
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine
 ENV BRIDGE_URL=../bridge \

@@ -82,7 +82,7 @@ jobs:
           tags: kitepost-wasm-toolchain
           cache-from: type=gha,scope=app
 
-      # The app image's toolchain in another path, cargo home and user; "Reproducible WASM" compares the results.
+      # The app image's toolchain in another path, cargo home and user; "Reproducible build" compares the results.
       - name: Build WASM
         run: >-
           docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD"
@@ -233,43 +233,45 @@ jobs:
             type=gha,mode=max,scope=${{ matrix.image }}
             ${{ github.event_name == 'push' && format('type=registry,ref={0},mode=max', env.CACHE_REF) || '' }}
 
-      - name: Export the WASM of the app image
+      - name: Export the web client of the app image
         if: matrix.image == 'app'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: docker/app/Dockerfile
-          target: wasm-out
-          outputs: type=local,dest=work/wasm-image
+          target: web-out
+          build-args: |
+            KITEPOST_COMMIT=${{ github.sha }}
+            KITEPOST_REPOSITORY=${{ github.server_url }}/${{ github.repository }}
+          outputs: type=local,dest=work/web-image
 
       - if: matrix.image == 'app'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: wasm-image
-          path: work/wasm-image
+          name: web-image
+          path: work/web-image
           retention-days: 3
 
-  wasm-reproducible:
-    name: Reproducible WASM
-    needs: [wasm, docker]
+  reproducible:
+    name: Reproducible build
+    needs: [web, docker]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: wasm
-          path: work/wasm-job
+          name: web-dist
+          path: work/web-job
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: wasm-image
-          path: work/wasm-image
+          name: web-image
+          path: work/web-image
 
-      - name: Compare the WASM job's files with the app image's
-        run: |
-          sha256sum work/wasm-image/*.wasm
-          diff -r work/wasm-job work/wasm-image
+      # The web job builds from the WASM job's files, natively and with another Node; the image builds everything itself.
+      - name: Compare the web job's build with the app image's
+        run: diff -r work/web-job work/web-image
 
   e2e:
     name: End-to-end (local chatmail relay + Delta Chat core)
@@ -356,7 +358,7 @@ jobs:
   # Only after every other job passed, and only for main; release.yml promotes these images for version tags.
   publish:
     name: Publish ${{ matrix.image }}
-    needs: [core, wasm, web, services, docker, wasm-reproducible, e2e, zizmor]
+    needs: [core, wasm, web, services, docker, reproducible, e2e, zizmor]
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 40

@@ -1,0 +1,95 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # Promotes the images CI tested and published for the tagged commit, without building again.
+  images:
+    name: Tag images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      packages: write # add tags to the images on ghcr.io
+    steps:
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tag the tested images
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=${TAG#v}
+          if [[ $version =~ ^([0-9]+)\.([0-9]+)\.[0-9]+$ ]]; then
+            tags=("$version" "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}" latest)
+          elif [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z.-]+$ ]]; then
+            tags=("$version")
+          else
+            echo "::error::tag $TAG is not v<major>.<minor>.<patch>[-<pre-release>]"
+            exit 1
+          fi
+          for image in site app bridge invite; do
+            ref="ghcr.io/${GITHUB_REPOSITORY,,}-$image"
+            docker buildx imagetools create "${tags[@]/#/--tag=$ref:}" "$ref:sha-$GITHUB_SHA"
+          done
+
+  release:
+    name: GitHub release
+    needs: images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the release
+      packages: read # read the web client from the app image
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Read the web client from the app image
+        run: |
+          mkdir -p work
+          id=$(docker create "ghcr.io/${GITHUB_REPOSITORY,,}-app:sha-$GITHUB_SHA")
+          docker cp "$id:/usr/share/nginx/html" work/html
+          docker rm "$id"
+          test "$(jq -r .commit work/html/build.json)" = "$GITHUB_SHA"
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          python3 -I scripts/verify-build.py work/html > work/verify.txt
+          digest=$(sed -n 's/^digest: //p' work/verify.txt)
+          test "$digest" = "$(jq -r .digest work/html/build.json)"
+          {
+            echo "Build digest of the web client: \`$digest\`"
+            echo
+            echo "Kitepost shows it under Settings → Version. To check what a server delivers, run"
+            echo "\`python3 scripts/verify-build.py https://<server>/<path of the app>/\`; it must print this digest."
+            echo
+            echo "Files of the web client (\`sha256sum\` format):"
+            echo
+            echo '```'
+            jq -r '.files | to_entries[] | "\(.value)  \(.key)"' work/html/build.json
+            echo '```'
+          } > work/notes.md
+          prerelease=()
+          if [[ $TAG == *-* ]]; then prerelease=(--prerelease); fi
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file work/notes.md "${prerelease[@]}" work/html/build.json
