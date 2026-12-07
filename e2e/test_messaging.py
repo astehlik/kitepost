@@ -1188,7 +1188,8 @@ def test_group_image_from_web(web, dora, make_account, tmp_path):
     fred.secure_join(link)
     wait_event(fred, EventType.SECUREJOIN_JOINER_PROGRESS, lambda e: e.progress == 1000)
     fred_group = next(c for c in fred.get_chatlist() if c.get_basic_snapshot().name == "Web picture group")
-    assert fred_group.get_basic_snapshot().profile_image
+    # Core reports progress 1000 before it applies the rest of vg-member-added, including the image.
+    wait_until(lambda: fred_group.get_basic_snapshot().profile_image, "Fred got no group image")
 
     settings = open_chat_info(page)
     settings.get_by_role("button", name="Remove", exact=True).click()
