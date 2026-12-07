@@ -3,3 +3,6 @@
 
 # style(core): format with rustfmt
 63dd38337c90f24a3a538ca1e09a824fd2670b65
+
+# style: format the Python tests and scripts with ruff
+e7ed860ac2e842e9b4fca27d8e86437f7e32b7fb
