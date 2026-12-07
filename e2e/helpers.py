@@ -134,7 +134,7 @@ def configure(acc, name):
 def mailbox_size(addr):
     """Number of mails in the INBOX of `addr` on the local relay."""
     out = subprocess.run(["docker", "exec", "kitepost-test-chatmail", "sh", "-c", f"ls /home/vmail/mail/{RELAY}/{addr}/cur /home/vmail/mail/{RELAY}/{addr}/new | grep -c ."],
-                         capture_output=True, text=True)
+                         capture_output=True, text=True, check=False)
     return int(out.stdout.strip() or 0)
 
 

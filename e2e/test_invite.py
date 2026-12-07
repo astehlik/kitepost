@@ -8,7 +8,20 @@ import pytest
 from deltachat_rpc_client import DeltaChat
 from playwright.sync_api import expect
 
-from helpers import ADMIN_TOKEN, INVITE, INVITE_APP_URL, IPHONE, RELAY, URL, own_addr, relay_exec, set_passphrase, skip_phone, submit_new_profile, transport
+from helpers import (
+    ADMIN_TOKEN,
+    INVITE,
+    INVITE_APP_URL,
+    IPHONE,
+    RELAY,
+    URL,
+    own_addr,
+    relay_exec,
+    set_passphrase,
+    skip_phone,
+    submit_new_profile,
+    transport,
+)
 
 pytestmark = pytest.mark.local_relay
 
@@ -92,7 +105,7 @@ def test_static_files_change_their_url_with_their_content(context):
     urls += [src for src in page.locator("script").evaluate_all("els => els.map(e => e.getAttribute('src'))")]
     assert len(urls) == 3, urls
     for url in urls:
-        name, version = url.split("?v=")
+        _, version = url.split("?v=")
         body = page.request.get(INVITE + url).body()
         assert version == hashlib.sha256(body).hexdigest()[:12], url
 
@@ -313,7 +326,7 @@ def test_phone_opens_delta_chat_with_installing_as_a_hint(admin, browser):
         page.goto(link)
         expect(page.locator("p.small", has_text="not on this phone yet").get_by_role("link", name="install it")).to_have_attribute(
             "href", "https://get.delta.chat")
-        addr, dclogin = redeem(page, link)
+        _, dclogin = redeem(page, link)
         expect(page.locator(".way-option strong")).to_have_text(
             ["Use Delta Chat on this phone", "Use Delta Chat in the browser", "Save for later"])
         page.get_by_role("button", name="Use Delta Chat on this phone").click()

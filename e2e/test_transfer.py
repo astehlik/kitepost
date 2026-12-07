@@ -8,12 +8,31 @@ import os
 import re
 
 import pytest
+from conftest import start_rpc
 from deltachat_rpc_client import DeltaChat, EventType
 from playwright.sync_api import expect
 
-from conftest import start_rpc
-from helpers import (INVITE, PASSPHRASE, PORT, RELAY, RELAY_IP, URL, addr_of, capture_clipboard, configure, open_chat, own_addr, reload_and_unlock, set_passphrase, skip_phone, submit_new_profile, transport,
-                     wait_event, wait_own_msg, wait_text, web_send)
+from helpers import (
+    INVITE,
+    PASSPHRASE,
+    PORT,
+    RELAY_IP,
+    URL,
+    addr_of,
+    capture_clipboard,
+    configure,
+    open_chat,
+    own_addr,
+    reload_and_unlock,
+    set_passphrase,
+    skip_phone,
+    submit_new_profile,
+    transport,
+    wait_event,
+    wait_own_msg,
+    wait_text,
+    web_send,
+)
 
 needs_patched_core = pytest.mark.skipif(not os.environ.get("DC_RPC_SERVER"), reason="needs a patched core in DC_RPC_SERVER")
 

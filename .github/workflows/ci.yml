@@ -231,6 +231,9 @@ jobs:
           work/venv/bin/pip install -r e2e/requirements.txt
           work/venv/bin/playwright install --with-deps chromium firefox
 
+      - name: Lint Python
+        run: work/venv/bin/ruff check e2e scripts
+
       - name: Start local chatmail relay
         run: docker compose -f e2e/relay/compose.yaml up -d --build --wait
 

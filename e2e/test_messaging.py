@@ -11,7 +11,28 @@ from deltachat_rpc_client import EventType
 from deltachat_rpc_client.const import MessageState
 from playwright.sync_api import expect
 
-from helpers import close_view, open_chat_info, EVENT_TIMEOUT, PNG, WEBM, mailbox_size, addr_of, capture_clipboard, expect_read, message_action, new_chat, open_chat, open_profile, own_state, reload_and_unlock, set_nickname, solid_png, wait_event, wait_text, web_send
+from helpers import (
+    EVENT_TIMEOUT,
+    PNG,
+    WEBM,
+    addr_of,
+    capture_clipboard,
+    close_view,
+    expect_read,
+    mailbox_size,
+    message_action,
+    new_chat,
+    open_chat,
+    open_chat_info,
+    open_profile,
+    own_state,
+    reload_and_unlock,
+    set_nickname,
+    solid_png,
+    wait_event,
+    wait_text,
+    web_send,
+)
 
 
 def test_phone_connects_by_scanning_the_setup_qr(web):
@@ -611,11 +632,11 @@ def test_picker_only_offers_emojis_the_browser_can_show(web):
     offered = page.locator(".emoji-picker button.emoji", has_text="🫫").count() == 1
     renders = page.evaluate(RENDERS_AS_EMOJI, "🫫")
     if offered != renders:
-        fonts = subprocess.run(["fc-list", ":", "family"], capture_output=True, text=True).stdout
+        fonts = subprocess.run(["fc-list", ":", "family"], capture_output=True, text=True, check=False).stdout
         pytest.fail(f"offered={offered} renders={renders} "
                     f"picker hides versions: {page.locator('.emoji-picker').get_attribute('data-unsupported')}\n"
                     f"pixels: {page.evaluate(PIXEL_STATS)}\n"
-                    f"emoji fonts: {sorted(set(f for f in fonts.splitlines() if 'moji' in f.lower()))}")
+                    f"emoji fonts: {sorted({f for f in fonts.splitlines() if 'moji' in f.lower()})}")
 
 
 def received_files(acc, chat_id, count):

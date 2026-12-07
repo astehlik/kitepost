@@ -9,7 +9,6 @@ import time
 from pathlib import Path
 
 import pytest
-
 from playwright.sync_api import expect
 
 from helpers import PASSPHRASE, import_backup, set_passphrase

@@ -4,7 +4,17 @@ from deltachat_rpc_client import EventType
 from deltachat_rpc_client.const import ViewType
 from playwright.sync_api import expect
 
-from helpers import addr_of, new_chat, open_chat, open_profile, reload_and_unlock, solid_png, wait_event, wait_text, web_send
+from helpers import (
+    addr_of,
+    new_chat,
+    open_chat,
+    open_profile,
+    reload_and_unlock,
+    solid_png,
+    wait_event,
+    wait_text,
+    web_send,
+)
 
 
 def delete_chat(page):

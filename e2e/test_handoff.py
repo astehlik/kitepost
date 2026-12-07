@@ -6,8 +6,23 @@ import pytest
 from deltachat_rpc_client import DeltaChat, EventType
 from playwright.sync_api import expect
 
-from helpers import (INVITE, RELAY, RELAY_IP, addr_of, new_chat, open_chat, own_addr, set_passphrase, skip_phone, submit_new_profile, transport, wait_event,
-                     wait_own_msg, wait_text, web_send)
+from helpers import (
+    INVITE,
+    RELAY,
+    RELAY_IP,
+    addr_of,
+    new_chat,
+    open_chat,
+    own_addr,
+    set_passphrase,
+    skip_phone,
+    submit_new_profile,
+    transport,
+    wait_event,
+    wait_own_msg,
+    wait_text,
+    web_send,
+)
 
 pytestmark = pytest.mark.local_relay
 

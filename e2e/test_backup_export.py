@@ -5,7 +5,25 @@ from pathlib import Path
 from deltachat_rpc_client import DeltaChat, EventType
 from playwright.sync_api import expect
 
-from helpers import PNG, RELAY_IP, addr_of, import_backup, message_action, new_chat, open_chat, open_profile, own_state, set_nickname, set_passphrase, solid_png, transport, wait_event, wait_own_msg, wait_text, web_send
+from helpers import (
+    PNG,
+    RELAY_IP,
+    addr_of,
+    import_backup,
+    message_action,
+    new_chat,
+    open_chat,
+    open_profile,
+    own_state,
+    set_nickname,
+    set_passphrase,
+    solid_png,
+    transport,
+    wait_event,
+    wait_own_msg,
+    wait_text,
+    web_send,
+)
 
 
 def test_export_restores_in_core(web, dora, rpc, make_account, tmp_path):

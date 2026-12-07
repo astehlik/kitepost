@@ -11,7 +11,27 @@ from deltachat_rpc_client import EventType
 from deltachat_rpc_client.const import MessageState
 from playwright.sync_api import expect
 
-from helpers import open_chat_info, EVENT_TIMEOUT, PNG, addr_of, import_backup, mailbox_size, message_action, open_chat, open_profile, own_addr, own_state, set_nickname, set_passphrase, solid_png, wait_event, wait_msg_state, wait_own_msg, wait_text, web_send
+from helpers import (
+    EVENT_TIMEOUT,
+    PNG,
+    addr_of,
+    import_backup,
+    mailbox_size,
+    message_action,
+    open_chat,
+    open_chat_info,
+    open_profile,
+    own_addr,
+    own_state,
+    set_nickname,
+    set_passphrase,
+    solid_png,
+    wait_event,
+    wait_msg_state,
+    wait_own_msg,
+    wait_text,
+    web_send,
+)
 
 
 @pytest.fixture
@@ -286,7 +306,7 @@ def test_chat_deletion_syncs_between_devices(imported):
 
 
 def test_clearing_a_chat_syncs_between_devices(imported):
-    page, phone = imported.page, imported.phone
+    page = imported.page
     open_chat(page, "Bob")
     expect(page.locator(".msg", has_text="reply from bob")).to_be_visible()
     profile = open_profile(page)

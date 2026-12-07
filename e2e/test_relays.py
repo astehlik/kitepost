@@ -4,7 +4,25 @@ import time
 from deltachat_rpc_client import DeltaChat, EventType
 from playwright.sync_api import expect
 
-from helpers import EVENT_TIMEOUT, RELAY, URL, addr_of, close_view, import_backup, new_chat, open_profile, mailbox_size, open_chat, relay_exec, reload_and_unlock, set_passphrase, transport, wait_event, wait_text, web_send
+from helpers import (
+    EVENT_TIMEOUT,
+    RELAY,
+    URL,
+    addr_of,
+    close_view,
+    import_backup,
+    mailbox_size,
+    new_chat,
+    open_chat,
+    open_profile,
+    relay_exec,
+    reload_and_unlock,
+    set_passphrase,
+    transport,
+    wait_event,
+    wait_text,
+    web_send,
+)
 
 
 def add_relay(acc):

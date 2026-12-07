@@ -1,11 +1,10 @@
 """German translation: detection from the browser language, switching and the shared cookie."""
 
 import pytest
+from deltachat_rpc_client import EventType
 from playwright.sync_api import expect
 
 from helpers import INVITE, RELAY, TIMEOUT, URL, wait_event
-from deltachat_rpc_client import EventType
-
 from test_invite import create_invite
 
 
