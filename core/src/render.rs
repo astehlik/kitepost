@@ -114,7 +114,11 @@ fn rfc2822(ts: i64) -> String {
 
 fn new_address_with_name(name: &str, address: String) -> Address<'static> {
     Address::new_address(
-        if name.is_empty() { None } else { Some(name.to_string()) },
+        if name.is_empty() {
+            None
+        } else {
+            Some(name.to_string())
+        },
         address,
     )
 }
@@ -144,8 +148,7 @@ fn header_value(spec: &HeaderSpec) -> HeaderType<'static> {
         HeaderKind::Raw => Raw::new(spec.value.clone()).into(),
         HeaderKind::Text => Text::new(spec.value.clone()).into(),
         HeaderKind::MessageId => {
-            MessageId::<'static>::new_list(spec.value.split_whitespace().map(str::to_string))
-                .into()
+            MessageId::<'static>::new_list(spec.value.split_whitespace().map(str::to_string)).into()
         }
         HeaderKind::Address => Address::new_list(
             spec.value
@@ -190,7 +193,10 @@ fn keyupdate_body() -> MimePart<'static> {
     MimePart::new(
         "multipart/report; report-type=disposition-notification",
         vec![
-            MimePart::new("text/plain", "This message updates the sender's encryption key and relay list."),
+            MimePart::new(
+                "text/plain",
+                "This message updates the sender's encryption key and relay list.",
+            ),
             MimePart::new(
                 "message/disposition-notification",
                 "Disposition: automatic-action/MDN-sent-automatically; processed\r\n",
@@ -202,7 +208,10 @@ fn keyupdate_body() -> MimePart<'static> {
 fn body_text(req: &OutgoingMessage) -> String {
     match &req.quote {
         Some(quote) => {
-            let lines: String = quote.split('\n').map(|line| format!("> {line}\n")).collect();
+            let lines: String = quote
+                .split('\n')
+                .map(|line| format!("> {line}\n"))
+                .collect();
             format!("{lines}\n{}", req.text)
         }
         // Like core: an empty first line keeps the receiver from taking the text for a quote.
@@ -240,7 +249,10 @@ pub fn render(req: OutgoingMessage) -> Result<RenderedEmail> {
             public_key: public_from_base64(&g.key)?,
             prefer_encrypt_mutual: false,
         };
-        headers.push(("Autocrypt-Gossip".into(), Raw::new(header.to_string()).into()));
+        headers.push((
+            "Autocrypt-Gossip".into(),
+            Raw::new(header.to_string()).into(),
+        ));
     }
 
     let mut main_part = match (req.mdn_for.split_first(), &req.sync_json) {
@@ -250,7 +262,8 @@ pub fn render(req: OutgoingMessage) -> Result<RenderedEmail> {
             "multipart/report; report-type=multi-device-sync",
             vec![
                 MimePart::new("text/plain", body_text(&req)),
-                MimePart::new("application/json", json.clone()).attachment("multi-device-sync.json"),
+                MimePart::new("application/json", json.clone())
+                    .attachment("multi-device-sync.json"),
             ],
         ),
         (None, None) => MimePart::new("text/plain", body_text(&req)),
@@ -319,7 +332,6 @@ fn render_queued_mail(
     secret_key: &SignedSecretKey,
     now: i64,
 ) -> Result<RenderedEmail> {
-
     let mut inner: Vec<u8> = Vec::new();
     let mut outer: Vec<u8> = Vec::new();
     let is_encrypted = !matches!(encryption, Encryption::None);

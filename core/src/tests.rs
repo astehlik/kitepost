@@ -2,7 +2,9 @@ use std::collections::HashMap;
 
 use crate::keys::{create_keypair, public_fingerprint, secret_key_to_public_key, to_base64};
 use crate::parse::{ParseContext, SymmetricSecretSpec, parse};
-use crate::render::{Encryption, Gossip, HeaderKind, HeaderSpec, NamedAddr, OutgoingMessage, render};
+use crate::render::{
+    Encryption, Gossip, HeaderKind, HeaderSpec, NamedAddr, OutgoingMessage, render,
+};
 
 struct Account {
     addr: String,
@@ -80,11 +82,19 @@ fn asymmetric_roundtrip() {
     let bob = account("bob@example.net");
     let mut msg = message(
         &alice,
-        Encryption::Asymmetric { keys: vec![bob.public.clone()] },
+        Encryption::Asymmetric {
+            keys: vec![bob.public.clone()],
+        },
         true,
     );
-    msg.to = vec![NamedAddr { name: "Bob".into(), addr: bob.addr.clone() }];
-    msg.gossip = vec![Gossip { addr: bob.addr.clone(), key: bob.public.clone() }];
+    msg.to = vec![NamedAddr {
+        name: "Bob".into(),
+        addr: bob.addr.clone(),
+    }];
+    msg.gossip = vec![Gossip {
+        addr: bob.addr.clone(),
+        key: bob.public.clone(),
+    }];
     let rendered = render(msg).unwrap();
     assert!(!rendered.raw.contains("Hello"));
     assert!(rendered.raw.contains("Subject: [...]"));
@@ -96,8 +106,14 @@ fn asymmetric_roundtrip() {
     assert_eq!(parsed.text, "Hello\nworld");
     assert_eq!(parsed.from.addr, alice.addr);
     assert_eq!(parsed.from.name, "Alice Ä");
-    assert_eq!(parsed.headers.get("chat-version").map(String::as_str), Some("1.0"));
-    assert_eq!(parsed.headers.get("subject").map(String::as_str), Some("Message from Alice"));
+    assert_eq!(
+        parsed.headers.get("chat-version").map(String::as_str),
+        Some("1.0")
+    );
+    assert_eq!(
+        parsed.headers.get("subject").map(String::as_str),
+        Some("Message from Alice")
+    );
     assert_eq!(parsed.autocrypt.unwrap().fingerprint, alice.fp);
     assert_eq!(parsed.gossip[0].fingerprint, bob.fp);
     assert_eq!(parsed.recipients[0].addr, bob.addr);
@@ -110,36 +126,86 @@ fn symmetric_securejoin_roundtrip() {
     let secret = format!("securejoin/{}/AUTHTOKEN", alice.fp);
 
     // Bob -> Alice: unsigned vc-request-pubkey.
-    let mut req = message(&bob, Encryption::Symmetric { secret: secret.clone() }, false);
+    let mut req = message(
+        &bob,
+        Encryption::Symmetric {
+            secret: secret.clone(),
+        },
+        false,
+    );
     req.attach_pubkey = false;
     req.compress = false;
     req.headers = vec![
-        HeaderSpec { name: "Secure-Join".into(), value: "vc-request-pubkey".into(), kind: HeaderKind::Raw },
-        HeaderSpec { name: "Secure-Join-Auth".into(), value: "AUTHTOKEN".into(), kind: HeaderKind::Text },
+        HeaderSpec {
+            name: "Secure-Join".into(),
+            value: "vc-request-pubkey".into(),
+            kind: HeaderKind::Raw,
+        },
+        HeaderSpec {
+            name: "Secure-Join-Auth".into(),
+            value: "AUTHTOKEN".into(),
+            kind: HeaderKind::Text,
+        },
     ];
     let raw = render(req).unwrap().raw;
     let parsed = parse(
         raw.as_bytes(),
-        ctx(&alice, vec![SymmetricSecretSpec { id: "auth".into(), secret: secret.clone(), expected_signer: None }]),
+        ctx(
+            &alice,
+            vec![SymmetricSecretSpec {
+                id: "auth".into(),
+                secret: secret.clone(),
+                expected_signer: None,
+            }],
+        ),
     )
     .unwrap();
     assert_eq!(parsed.symmetric_secret_id.as_deref(), Some("auth"));
-    assert_eq!(parsed.headers.get("secure-join").map(String::as_str), Some("vc-request-pubkey"));
-    assert_eq!(parsed.headers.get("secure-join-auth").map(String::as_str), Some("AUTHTOKEN"));
+    assert_eq!(
+        parsed.headers.get("secure-join").map(String::as_str),
+        Some("vc-request-pubkey")
+    );
+    assert_eq!(
+        parsed.headers.get("secure-join-auth").map(String::as_str),
+        Some("AUTHTOKEN")
+    );
 
     // Alice -> Bob: signed vc-pubkey carrying her key.
-    let mut resp = message(&alice, Encryption::Symmetric { secret: secret.clone() }, true);
+    let mut resp = message(
+        &alice,
+        Encryption::Symmetric {
+            secret: secret.clone(),
+        },
+        true,
+    );
     resp.compress = false;
-    resp.headers = vec![HeaderSpec { name: "Secure-Join".into(), value: "vc-pubkey".into(), kind: HeaderKind::Raw }];
+    resp.headers = vec![HeaderSpec {
+        name: "Secure-Join".into(),
+        value: "vc-pubkey".into(),
+        kind: HeaderKind::Raw,
+    }];
     let raw = render(resp).unwrap().raw;
-    let spec = || SymmetricSecretSpec { id: "bob".into(), secret: secret.clone(), expected_signer: Some(alice.fp.clone()) };
+    let spec = || SymmetricSecretSpec {
+        id: "bob".into(),
+        secret: secret.clone(),
+        expected_signer: Some(alice.fp.clone()),
+    };
     let parsed = parse(raw.as_bytes(), ctx(&bob, vec![spec()])).unwrap();
     assert_eq!(parsed.signature.as_deref(), Some(alice.fp.as_str()));
-    assert_eq!(parsed.headers.get("secure-join").map(String::as_str), Some("vc-pubkey"));
+    assert_eq!(
+        parsed.headers.get("secure-join").map(String::as_str),
+        Some("vc-pubkey")
+    );
 
     // A third party knowing the secret must not be able to impersonate Alice.
     let eve = account("eve@example.com");
-    let mut forged = message(&eve, Encryption::Symmetric { secret: secret.clone() }, true);
+    let mut forged = message(
+        &eve,
+        Encryption::Symmetric {
+            secret: secret.clone(),
+        },
+        true,
+    );
     forged.from_addr = alice.addr.clone();
     let raw = render(forged).unwrap().raw;
     assert!(parse(raw.as_bytes(), ctx(&bob, vec![spec()])).is_err());
@@ -150,7 +216,11 @@ fn unencrypted_cannot_carry_protected_securejoin_headers() {
     let alice = account("alice@example.org");
     let bob = account("bob@example.net");
     let mut msg = message(&alice, Encryption::None, false);
-    msg.headers.push(HeaderSpec { name: "Secure-Join".into(), value: "vc-contact-confirm".into(), kind: HeaderKind::Raw });
+    msg.headers.push(HeaderSpec {
+        name: "Secure-Join".into(),
+        value: "vc-contact-confirm".into(),
+        kind: HeaderKind::Raw,
+    });
     let raw = render(msg).unwrap().raw;
     let parsed = parse(raw.as_bytes(), ctx(&bob, vec![])).unwrap();
     assert!(!parsed.encrypted);
@@ -165,7 +235,13 @@ fn underscore_hostnames_are_valid_server_names() {
 #[test]
 fn backup_secret_key_yields_same_fingerprint() {
     let a = account("alice@example.org");
-    let json = crate::import_keypair(&a.secret, &a.addr, "alice@example.org,alice@other.example", 1_700_000_100).unwrap();
+    let json = crate::import_keypair(
+        &a.secret,
+        &a.addr,
+        "alice@example.org,alice@other.example",
+        1_700_000_100,
+    )
+    .unwrap();
     let v: serde_json::Value = serde_json::from_str(&json).unwrap();
     assert_eq!(v["fingerprint"], a.fp);
     let public = crate::keys::public_from_base64(v["public"].as_str().unwrap()).unwrap();
@@ -201,7 +277,13 @@ fn bob_parses(msg: OutgoingMessage, bob: &Account) -> crate::parse::ParsedMessag
 fn quote_roundtrip() {
     let alice = account("alice@example.org");
     let bob = account("bob@example.net");
-    let mut msg = message(&alice, Encryption::Asymmetric { keys: vec![bob.public.clone()] }, true);
+    let mut msg = message(
+        &alice,
+        Encryption::Asymmetric {
+            keys: vec![bob.public.clone()],
+        },
+        true,
+    );
     msg.quote = Some("first line\n> nested".into());
     let parsed = bob_parses(msg, &bob);
     assert_eq!(parsed.quote.as_deref(), Some("first line\n> nested"));
@@ -212,7 +294,13 @@ fn quote_roundtrip() {
 fn leading_angle_bracket_is_not_a_quote() {
     let alice = account("alice@example.org");
     let bob = account("bob@example.net");
-    let mut msg = message(&alice, Encryption::Asymmetric { keys: vec![bob.public.clone()] }, true);
+    let mut msg = message(
+        &alice,
+        Encryption::Asymmetric {
+            keys: vec![bob.public.clone()],
+        },
+        true,
+    );
     msg.text = "> not a quote".into();
     let parsed = bob_parses(msg, &bob);
     assert_eq!(parsed.quote, None);
@@ -229,7 +317,13 @@ fn quote_as_core_sends_it() {
 #[test]
 fn sync_roundtrip() {
     let alice = account("alice@example.org");
-    let mut msg = message(&alice, Encryption::Asymmetric { keys: vec![alice.public.clone()] }, true);
+    let mut msg = message(
+        &alice,
+        Encryption::Asymmetric {
+            keys: vec![alice.public.clone()],
+        },
+        true,
+    );
     let json = r#"{"items":[{"timestamp":1800000000,"data":{"DeleteMessages":{"msgs":["a@b"]}}}]}"#;
     msg.sync_json = Some(json.into());
     let parsed = bob_parses(msg, &alice);
@@ -241,7 +335,13 @@ fn sync_roundtrip() {
 fn keyupdate_is_unsigned_and_carries_the_key() {
     let alice = account("alice@example.org");
     let bob = account("bob@example.net");
-    let mut msg = message(&alice, Encryption::Asymmetric { keys: vec![bob.public.clone()] }, false);
+    let mut msg = message(
+        &alice,
+        Encryption::Asymmetric {
+            keys: vec![bob.public.clone()],
+        },
+        false,
+    );
     msg.keyupdate = true;
     msg.headers = vec![];
     let parsed = bob_parses(msg, &bob);
@@ -254,17 +354,47 @@ fn keyupdate_is_unsigned_and_carries_the_key() {
 #[test]
 fn merging_keeps_the_newer_relay_list() {
     let secret = create_keypair("alice@example.org").unwrap();
-    let both = secret_key_to_public_key(secret.clone(), 4_000_000_000, "alice@example.org", "alice@example.org,alice@example.net").unwrap();
-    let one = secret_key_to_public_key(secret, 4_000_000_100, "alice@example.org", "alice@example.org").unwrap();
+    let both = secret_key_to_public_key(
+        secret.clone(),
+        4_000_000_000,
+        "alice@example.org",
+        "alice@example.org,alice@example.net",
+    )
+    .unwrap();
+    let one = secret_key_to_public_key(
+        secret,
+        4_000_000_100,
+        "alice@example.org",
+        "alice@example.org",
+    )
+    .unwrap();
     let newer = crate::keys::merge_public_keys(both.clone(), one.clone()).unwrap();
-    assert_eq!(crate::keys::addresses_from_public_key(&newer).unwrap(), ["alice@example.org"]);
+    assert_eq!(
+        crate::keys::addresses_from_public_key(&newer).unwrap(),
+        ["alice@example.org"]
+    );
     let replayed = crate::keys::merge_public_keys(one, both).unwrap();
-    assert_eq!(crate::keys::addresses_from_public_key(&replayed).unwrap(), ["alice@example.org"]);
+    assert_eq!(
+        crate::keys::addresses_from_public_key(&replayed).unwrap(),
+        ["alice@example.org"]
+    );
 }
 
 #[test]
 fn merging_rejects_another_key() {
-    let alice = secret_key_to_public_key(create_keypair("alice@example.org").unwrap(), 1_700_000_000, "alice@example.org", "alice@example.org").unwrap();
-    let bob = secret_key_to_public_key(create_keypair("bob@example.net").unwrap(), 1_700_000_000, "bob@example.net", "bob@example.net").unwrap();
+    let alice = secret_key_to_public_key(
+        create_keypair("alice@example.org").unwrap(),
+        1_700_000_000,
+        "alice@example.org",
+        "alice@example.org",
+    )
+    .unwrap();
+    let bob = secret_key_to_public_key(
+        create_keypair("bob@example.net").unwrap(),
+        1_700_000_000,
+        "bob@example.net",
+        "bob@example.net",
+    )
+    .unwrap();
     assert!(crate::keys::merge_public_keys(alice, bob).is_err());
 }

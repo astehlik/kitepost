@@ -224,7 +224,8 @@ fn collect_content(part: &ParsedMail, out: &mut Content, budget: &mut usize) -> 
             let body = report.get_body_raw()?;
             let (fields, _) = mailparse::parse_headers(&body)?;
             if let Some(mid) = fields.get_first_value("Original-Message-ID") {
-                out.mdn_for.push(mid.trim().trim_matches(['<', '>']).to_string());
+                out.mdn_for
+                    .push(mid.trim().trim_matches(['<', '>']).to_string());
             }
             if let Some(more) = fields.get_first_value("Additional-Message-IDs") {
                 out.mdn_for.extend(
@@ -288,8 +289,14 @@ fn collect_content(part: &ParsedMail, out: &mut Content, budget: &mut usize) -> 
 /// Leading `>` lines are the quote, like core's `remove_top_quote()` for chat messages.
 pub(crate) fn split_top_quote(text: &str) -> (Option<String>, String) {
     let lines: Vec<&str> = text.split('\n').collect();
-    let quoted = lines.iter().take_while(|line| line.starts_with('>')).count();
-    let rest = lines[quoted..].join("\n").trim_start_matches(['\r', '\n']).to_string();
+    let quoted = lines
+        .iter()
+        .take_while(|line| line.starts_with('>'))
+        .count();
+    let rest = lines[quoted..]
+        .join("\n")
+        .trim_start_matches(['\r', '\n'])
+        .to_string();
     if quoted == 0 {
         return (None, rest);
     }
@@ -438,7 +445,10 @@ pub fn parse(raw: &[u8], ctx: ParseContext) -> Result<ParsedMessage> {
         None => (None, vec![]),
     };
 
-    let recipients = headers.get("to").map(|v| single_addrs(v)).unwrap_or_default();
+    let recipients = headers
+        .get("to")
+        .map(|v| single_addrs(v))
+        .unwrap_or_default();
     let past_members = headers
         .get("chat-group-past-members")
         .map(|v| single_addrs(v))

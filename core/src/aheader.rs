@@ -43,7 +43,9 @@ impl Aheader {
                 Some((k.trim().to_string(), v.trim().to_string()))
             })
             .collect();
-        let addr = attributes.remove("addr").context("Autocrypt header has no addr")?;
+        let addr = attributes
+            .remove("addr")
+            .context("Autocrypt header has no addr")?;
         let public_key = attributes
             .remove("keydata")
             .context("keydata attribute is not found")
@@ -51,10 +53,15 @@ impl Aheader {
         public_key
             .verify_bindings()
             .context("Autocrypt key cannot be verified")?;
-        let prefer_encrypt_mutual = attributes.remove("prefer-encrypt").as_deref() == Some("mutual");
+        let prefer_encrypt_mutual =
+            attributes.remove("prefer-encrypt").as_deref() == Some("mutual");
         if attributes.keys().any(|k| !k.starts_with('_')) {
             bail!("Unknown Autocrypt attribute found");
         }
-        Ok(Aheader { addr, public_key, prefer_encrypt_mutual })
+        Ok(Aheader {
+            addr,
+            public_key,
+            prefer_encrypt_mutual,
+        })
     }
 }

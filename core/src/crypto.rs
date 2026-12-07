@@ -27,7 +27,9 @@ fn signature_subpackets(
     signer: &SignedSecretKey,
     recipients: &[SignedPublicKey],
 ) -> Result<SubpacketConfig> {
-    let mut hashed = vec![Subpacket::critical(SubpacketData::SignatureCreationTime(now))?];
+    let mut hashed = vec![Subpacket::critical(SubpacketData::SignatureCreationTime(
+        now,
+    ))?];
     for key in recipients {
         let data = SubpacketData::IntendedRecipientFingerprint(key.fingerprint());
         hashed.push(if signer.version() < KeyVersion::V6 {
@@ -185,7 +187,9 @@ pub fn decrypt(
         }
     };
 
-    let (plain, _) = msg.decrypt_the_ring(ring, true).context("decrypt_the_ring")?;
+    let (plain, _) = msg
+        .decrypt_the_ring(ring, true)
+        .context("decrypt_the_ring")?;
     let mut plain: Message<'static> = plain.decompress()?;
     let data = plain.as_data_vec()?;
     Ok(Decrypted {
@@ -199,7 +203,12 @@ pub fn issuer_fingerprints(msg: &Message) -> Vec<String> {
     match msg {
         Message::Signed { reader, .. } => reader
             .signature(0)
-            .map(|sig| sig.issuer_fingerprint().into_iter().map(fingerprint_hex).collect())
+            .map(|sig| {
+                sig.issuer_fingerprint()
+                    .into_iter()
+                    .map(fingerprint_hex)
+                    .collect()
+            })
             .unwrap_or_default(),
         _ => vec![],
     }

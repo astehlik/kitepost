@@ -78,9 +78,15 @@ impl TarEnd {
 fn entry_size(header: &[u8]) -> usize {
     let field = &header[124..136];
     if field[0] & 0x80 != 0 {
-        return field[1..].iter().fold(0usize, |n, &b| n.saturating_mul(256).saturating_add(b.into()));
+        return field[1..].iter().fold(0usize, |n, &b| {
+            n.saturating_mul(256).saturating_add(b.into())
+        });
     }
-    let s: String = field.iter().take_while(|&&b| b != 0).map(|&b| b as char).collect();
+    let s: String = field
+        .iter()
+        .take_while(|&&b| b != 0)
+        .map(|&b| b as char)
+        .collect();
     usize::from_str_radix(s.trim(), 8).unwrap_or(0)
 }
 
@@ -88,10 +94,16 @@ fn entry_size(header: &[u8]) -> usize {
 /// 'self'; deserializing keeps the URL as it is.
 fn without_trailing_dot(relay_url: &RelayUrl) -> Result<RelayUrl> {
     let mut url = (**relay_url).clone();
-    if let Some(host) = url.host_str().and_then(|h| h.strip_suffix('.')).map(str::to_owned) {
+    if let Some(host) = url
+        .host_str()
+        .and_then(|h| h.strip_suffix('.'))
+        .map(str::to_owned)
+    {
         url.set_host(Some(&host))?;
     }
-    Ok(serde_json::from_value(serde_json::Value::String(url.into()))?)
+    Ok(serde_json::from_value(serde_json::Value::String(
+        url.into(),
+    ))?)
 }
 
 async fn receive(qr: &str, on_data: &Function, confirm: &Function) -> Result<()> {
@@ -109,7 +121,10 @@ async fn receive(qr: &str, on_data: &Function, confirm: &Function) -> Result<()>
         .bind()
         .await?;
     let conn = endpoint
-        .connect(NodeAddr::new(node_addr.node_id).with_relay_url(relay_url), BACKUP_ALPN)
+        .connect(
+            NodeAddr::new(node_addr.node_id).with_relay_url(relay_url),
+            BACKUP_ALPN,
+        )
         .await
         .context("could not connect to the other device")?;
     let (mut send, mut recv) = conn.open_bi().await?;
@@ -142,7 +157,9 @@ async fn receive(qr: &str, on_data: &Function, confirm: &Function) -> Result<()>
     }
 
     let ok = JsFuture::from(Promise::from(
-        confirm.call0(&JsValue::NULL).map_err(|e| anyhow::anyhow!("{e:?}"))?,
+        confirm
+            .call0(&JsValue::NULL)
+            .map_err(|e| anyhow::anyhow!("{e:?}"))?,
     ))
     .await
     .map_err(|e| anyhow::anyhow!("{}", e.as_string().unwrap_or_else(|| format!("{e:?}"))))?;
@@ -180,7 +197,11 @@ async fn sleep(ms: i32) {
 /// Receives the tar stream, passing chunks to `on_data(chunk, received, total)`. Once complete,
 /// awaits `confirm()` and only acknowledges to the other device if it resolves to `true`.
 #[wasm_bindgen]
-pub async fn receive_backup(qr: String, on_data: Function, confirm: Function) -> Result<(), JsError> {
+pub async fn receive_backup(
+    qr: String,
+    on_data: Function,
+    confirm: Function,
+) -> Result<(), JsError> {
     receive(&qr, &on_data, &confirm)
         .await
         .map_err(|e| JsError::new(&format!("{e:#}")))
@@ -191,9 +212,11 @@ fn js_err(e: JsValue) -> anyhow::Error {
 }
 
 async fn call_async(f: &Function, a: &JsValue, b: &JsValue) -> Result<JsValue> {
-    JsFuture::from(Promise::from(f.call2(&JsValue::NULL, a, b).map_err(js_err)?))
-        .await
-        .map_err(js_err)
+    JsFuture::from(Promise::from(
+        f.call2(&JsValue::NULL, a, b).map_err(js_err)?,
+    ))
+    .await
+    .map_err(js_err)
 }
 
 fn auth_token() -> Result<String> {
@@ -263,11 +286,16 @@ async fn provide(
         // In browsers this waits for the home relay, the only way to reach this endpoint.
         let node_addr = endpoint.node_addr().await?;
         let auth_token = auth_token()?;
-        let qr = format!("DCBACKUP{version}:{auth_token}&{}", serde_json::to_string(&node_addr)?);
+        let qr = format!(
+            "DCBACKUP{version}:{auth_token}&{}",
+            serde_json::to_string(&node_addr)?
+        );
         on_qr.call1(&JsValue::NULL, &qr.into()).map_err(js_err)?;
         loop {
             let incoming = endpoint.accept().await.context("iroh endpoint closed")?;
-            let Ok(connecting) = incoming.accept() else { continue };
+            let Ok(connecting) = incoming.accept() else {
+                continue;
+            };
             if serve(connecting, &auth_token, size, read, progress).await? {
                 return Ok(());
             }
@@ -310,7 +338,8 @@ mod tests {
     #[test]
     fn parses_core_qr() {
         let node_id = iroh::SecretKey::from_bytes(&[7; 32]).public();
-        let addr = NodeAddr::new(node_id).with_relay_url("https://chat.example.org".parse().unwrap());
+        let addr =
+            NodeAddr::new(node_id).with_relay_url("https://chat.example.org".parse().unwrap());
         let qr = format!("DCBACKUP5:Ab12&{}", serde_json::to_string(&addr).unwrap());
         let parsed = parse_qr(&qr).unwrap();
         assert_eq!(parsed.auth_token, "Ab12");
@@ -323,7 +352,10 @@ mod tests {
     fn removes_trailing_dot_from_relay_host() {
         let url: RelayUrl = "https://chat.example.org".parse().unwrap();
         assert_eq!(url.host_str(), Some("chat.example.org."));
-        assert_eq!(without_trailing_dot(&url).unwrap().as_str(), "https://chat.example.org/");
+        assert_eq!(
+            without_trailing_dot(&url).unwrap().as_str(),
+            "https://chat.example.org/"
+        );
         let ip: RelayUrl = "http://127.0.0.1:3340".parse().unwrap();
         assert_eq!(without_trailing_dot(&ip).unwrap(), ip);
     }

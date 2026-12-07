@@ -236,9 +236,8 @@ pub fn addresses_from_public_key(public_key: &SignedPublicKey) -> Option<Vec<Str
 
 /// Selects the encryption subkey following draft-autocrypt-openpgp-v2-cert section 4.3.
 pub fn select_pk_for_encryption(now: u32, key: &SignedPublicKey) -> Option<&SignedPublicSubKey> {
-    let expiry = |sig: &pgp::packet::Signature| {
-        sig.key_expiration_time().filter(|d| d.as_secs() != 0)
-    };
+    let expiry =
+        |sig: &pgp::packet::Signature| sig.key_expiration_time().filter(|d| d.as_secs() != 0);
     key.public_subkeys
         .iter()
         .filter(|subkey| subkey.algorithm().can_encrypt())
@@ -280,10 +279,20 @@ pub fn pubkey_supports_seipdv2(key: &SignedPublicKey) -> bool {
 /// the relay list, and the newest User ID; the subkeys stay the old ones. A key may come from
 /// gossip or an old message, so it is not necessarily newer. Ties go to `new`.
 pub fn merge_public_keys(old: SignedPublicKey, new: SignedPublicKey) -> Result<SignedPublicKey> {
-    old.verify_bindings().context("First key cannot be verified")?;
-    new.verify_bindings().context("Second key cannot be verified")?;
-    let SignedPublicKey { primary_key, details: old_details, public_subkeys } = old;
-    let SignedPublicKey { primary_key: new_primary_key, details: new_details, .. } = new;
+    old.verify_bindings()
+        .context("First key cannot be verified")?;
+    new.verify_bindings()
+        .context("Second key cannot be verified")?;
+    let SignedPublicKey {
+        primary_key,
+        details: old_details,
+        public_subkeys,
+    } = old;
+    let SignedPublicKey {
+        primary_key: new_primary_key,
+        details: new_details,
+        ..
+    } = new;
     ensure!(
         primary_key.imprint::<sha2::Sha256>()? == new_primary_key.imprint::<sha2::Sha256>()?,
         "Cannot merge keys with different primary keys"
@@ -303,12 +312,18 @@ pub fn merge_public_keys(old: SignedPublicKey, new: SignedPublicKey) -> Result<S
         .filter_map(|SignedUser { id, signatures }| {
             signatures
                 .into_iter()
-                .filter(|s| s.verify_certification(&primary_key, pgp::types::Tag::UserId, &id).is_ok())
+                .filter(|s| {
+                    s.verify_certification(&primary_key, pgp::types::Tag::UserId, &id)
+                        .is_ok()
+                })
                 .max_by_key(|s| s.created())
                 .map(|s| (id, s))
         })
         .max_by_key(|(_, s)| s.created())
-        .map(|(id, s)| SignedUser { id, signatures: vec![s] })
+        .map(|(id, s)| SignedUser {
+            id,
+            signatures: vec![s],
+        })
         .into_iter()
         .collect();
     Ok(SignedPublicKey {
