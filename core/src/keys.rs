@@ -169,7 +169,7 @@ pub fn secret_key_to_public_key(
         ))?];
         let user_id_packet = pgp::packet::UserId::from_str(
             pgp::types::PacketHeaderVersion::New,
-            &format!("<{addr}>"),
+            format!("<{addr}>"),
         )?;
         let signature = config.sign_certification(
             &signed_secret_key.primary_key,

@@ -154,7 +154,7 @@ fn unencrypted_cannot_carry_protected_securejoin_headers() {
     let raw = render(msg).unwrap().raw;
     let parsed = parse(raw.as_bytes(), ctx(&bob, vec![])).unwrap();
     assert!(!parsed.encrypted);
-    assert!(parsed.headers.get("secure-join").is_none());
+    assert!(!parsed.headers.contains_key("secure-join"));
 }
 
 #[test]

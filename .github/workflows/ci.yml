@@ -43,6 +43,15 @@ jobs:
       - name: Install clang
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang llvm
 
+      - name: Clippy
+        working-directory: core
+        env:
+          CC_wasm32_unknown_unknown: clang
+          AR_wasm32_unknown_unknown: llvm-ar
+        run: |
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo clippy --workspace --target wasm32-unknown-unknown -- -D warnings
+
       - name: Test
         working-directory: core
         run: cargo test --release --workspace
