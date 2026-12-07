@@ -1,5 +1,3 @@
-
-
 // Relative so the client works under any subdirectory, e.g. /app/ -> /bridge.
 export let DEFAULT_RELAY = '';
 export let DEFAULT_BRIDGE = '../bridge';
@@ -20,4 +18,6 @@ export async function loadRuntimeConfig() {
 export const handoffBase = () => (HANDOFF_URL ? new URL(HANDOFF_URL, location.href).href : '');
 
 export let canHandoff = false;
-export const setCanHandoff = (v: boolean) => { canHandoff = v; };
+export const setCanHandoff = (v: boolean) => {
+  canHandoff = v;
+};

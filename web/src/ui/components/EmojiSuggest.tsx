@@ -3,16 +3,41 @@ import { insertAtCursor } from '../lib/dom';
 import { loadEmojis, searchEmojis, type Emoji } from '../lib/emoji';
 import { completionQuery, trailingSmiley } from '../lib/emoji-text';
 
-const MIRRORED = ['box-sizing', 'width', 'padding-left', 'padding-right', 'border-left-width', 'border-right-width', 'border-style',
-  'font-family', 'font-size', 'font-weight', 'font-style', 'font-variant', 'font-feature-settings', 'letter-spacing', 'word-spacing',
-  'line-height', 'text-transform', 'text-indent', 'tab-size'];
+const MIRRORED = [
+  'box-sizing',
+  'width',
+  'padding-left',
+  'padding-right',
+  'border-left-width',
+  'border-right-width',
+  'border-style',
+  'font-family',
+  'font-size',
+  'font-weight',
+  'font-style',
+  'font-variant',
+  'font-feature-settings',
+  'letter-spacing',
+  'word-spacing',
+  'line-height',
+  'text-transform',
+  'text-indent',
+  'tab-size',
+];
 
 /** Left edge of the character at `index`, relative to `input`: a textarea reports no caret coordinates, so a copy is measured. */
 function charLeft(input: HTMLTextAreaElement, index: number): number {
   const style = getComputedStyle(input);
   const mirror = document.createElement('div');
   for (const prop of MIRRORED) mirror.style.setProperty(prop, style.getPropertyValue(prop));
-  Object.assign(mirror.style, { position: 'absolute', top: '0', left: '-9999px', visibility: 'hidden', whiteSpace: 'pre-wrap', overflowWrap: 'break-word' });
+  Object.assign(mirror.style, {
+    position: 'absolute',
+    top: '0',
+    left: '-9999px',
+    visibility: 'hidden',
+    whiteSpace: 'pre-wrap',
+    overflowWrap: 'break-word',
+  });
   const marker = document.createElement('span');
   marker.textContent = input.value[index] ?? '.';
   mirror.append(input.value.slice(0, index), marker);
@@ -34,7 +59,9 @@ export const EmojiSuggest = defineComponent({
     const list = ref<HTMLElement>();
     let start = -1;
 
-    const hide = () => { matches.value = []; };
+    const hide = () => {
+      matches.value = [];
+    };
     const pick = (e: Emoji) => {
       insertAtCursor(props.input(), e.unicode, start);
       hide();
@@ -84,11 +111,23 @@ export const EmojiSuggest = defineComponent({
       input.addEventListener('blur', () => setTimeout(hide, 100));
     });
 
-    return () => <ul class="emoji-suggest" role="listbox" hidden={!matches.value.length} ref={list}>
-      {matches.value.map((e, i) => <li role="option" class={i === active.value ? 'active' : ''} aria-selected={i === active.value}
-        onPointerdown={(ev: PointerEvent) => { ev.preventDefault(); pick(e); }}>
-        <span class="emoji">{e.unicode}</span><span>{e.shortcodes[0] ? `:${e.shortcodes[0]}:` : e.label}</span>
-      </li>)}
-    </ul>;
+    return () => (
+      <ul class="emoji-suggest" role="listbox" hidden={!matches.value.length} ref={list}>
+        {matches.value.map((e, i) => (
+          <li
+            role="option"
+            class={i === active.value ? 'active' : ''}
+            aria-selected={i === active.value}
+            onPointerdown={(ev: PointerEvent) => {
+              ev.preventDefault();
+              pick(e);
+            }}
+          >
+            <span class="emoji">{e.unicode}</span>
+            <span>{e.shortcodes[0] ? `:${e.shortcodes[0]}:` : e.label}</span>
+          </li>
+        ))}
+      </ul>
+    );
   },
 });

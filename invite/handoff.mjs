@@ -21,7 +21,14 @@ const CORS = {
  * Backups are uploaded in chunks of `chunkSize` plaintext bytes, each sealed separately, and kept
  * in `dir` until they are fetched or expire.
  */
-export function handoffs({ mailDomain, mailboxesDir, dir, chunkSize = 8 * MiB, maxSize = 512 * MiB, maxTotal = 2048 * MiB }) {
+export function handoffs({
+  mailDomain,
+  mailboxesDir,
+  dir,
+  chunkSize = 8 * MiB,
+  maxSize = 512 * MiB,
+  maxTotal = 2048 * MiB,
+}) {
   const store = new Map();
   const ready = rm(dir, { recursive: true, force: true }).then(() => mkdir(dir, { recursive: true }));
 
@@ -95,7 +102,16 @@ export function handoffs({ mailDomain, mailboxesDir, dir, chunkSize = 8 * MiB, m
     const id = randomBytes(16).toString('base64url');
     const token = randomBytes(18).toString('base64url');
     await mkdir(join(dir, id));
-    store.set(id, { addr: login.addr, token, size, chunks: chunksFor(size), received: 0, bytes: 0, expires: Date.now() + TTL, fetched: false });
+    store.set(id, {
+      addr: login.addr,
+      token,
+      size,
+      chunks: chunksFor(size),
+      received: 0,
+      bytes: 0,
+      expires: Date.now() + TTL,
+      fetched: false,
+    });
     json(res, 201, { id, token, chunkSize });
   }
 
@@ -151,14 +167,22 @@ export function handoffs({ mailDomain, mailboxesDir, dir, chunkSize = 8 * MiB, m
     const h = peek(id);
     if (!h) return false;
     h.fetched = true;
-    res.writeHead(200, { ...headers, 'Content-Type': 'application/octet-stream', 'Content-Length': h.bytes + 4 * h.chunks });
+    res.writeHead(200, {
+      ...headers,
+      'Content-Type': 'application/octet-stream',
+      'Content-Length': h.bytes + 4 * h.chunks,
+    });
     try {
       for (let n = 0; n < h.chunks; n++) {
         const data = await readFile(join(dir, id, String(n)));
         const length = Buffer.alloc(4);
         length.writeUInt32BE(data.length);
         res.write(length);
-        if (!res.write(data)) await new Promise(resolve => { res.once('drain', resolve); res.once('close', resolve); });
+        if (!res.write(data))
+          await new Promise(resolve => {
+            res.once('drain', resolve);
+            res.once('close', resolve);
+          });
         if (res.destroyed) break;
       }
       await rm(join(dir, id), { recursive: true, force: true });

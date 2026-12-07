@@ -22,7 +22,15 @@ const COMPONENT_GROUP = 2;
 
 // One emoji per Emoji version that older fonts may lack, ZWJ sequences where a version only has those.
 const VERSION_SAMPLES: Record<string, string> = {
-  '12.1': '🧑‍🦰', '13': '🥲', '13.1': '😶‍🌫️', '14': '🫠', '15': '🫨', '15.1': '🙂‍↔️', '16': '🫩', '17': '🫪', '18': '🫫',
+  '12.1': '🧑‍🦰',
+  '13': '🥲',
+  '13.1': '😶‍🌫️',
+  '14': '🫠',
+  '15': '🫨',
+  '15.1': '🙂‍↔️',
+  '16': '🫩',
+  '17': '🫪',
+  '18': '🫫',
 };
 
 const REFERENCES = ['😀', '🦊', '🍕', '🚀'];
@@ -34,7 +42,8 @@ function rendersAsEmoji(ctx: CanvasRenderingContext2D, emoji: string, width: num
   ctx.fillText(emoji, 0, 0);
   const { data } = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
   for (let i = 0; i < data.length; i += 4) {
-    if (data[i + 3] > 128 && Math.max(Math.abs(data[i] - data[i + 1]), Math.abs(data[i + 1] - data[i + 2])) > 40) return true;
+    if (data[i + 3] > 128 && Math.max(Math.abs(data[i] - data[i + 1]), Math.abs(data[i + 1] - data[i + 2])) > 40)
+      return true;
   }
   return false;
 }
@@ -53,7 +62,11 @@ async function unsupportedVersions(): Promise<Set<string> | undefined> {
     const reference = REFERENCES.find(e => rendersAsEmoji(ctx, e, Infinity));
     if (reference) {
       const width = ctx.measureText(reference).width;
-      return new Set(Object.entries(VERSION_SAMPLES).filter(([, e]) => !rendersAsEmoji(ctx, e, width)).map(([v]) => v));
+      return new Set(
+        Object.entries(VERSION_SAMPLES)
+          .filter(([, e]) => !rendersAsEmoji(ctx, e, width))
+          .map(([v]) => v),
+      );
     }
     await new Promise(r => setTimeout(r, 100));
   }
@@ -72,7 +85,9 @@ async function fetchData(lang: Lang) {
     import('emojibase-data/versions/emoji.json'),
     unsupportedVersions(),
   ]);
-  const hidden = new Set([...unsupported ?? []].flatMap(v => (versions.default as Record<string, string[]>)[v] ?? []).map(baseHexcode));
+  const hidden = new Set(
+    [...(unsupported ?? [])].flatMap(v => (versions.default as Record<string, string[]>)[v] ?? []).map(baseHexcode),
+  );
   return {
     compact: compact.default.filter(e => !hidden.has(baseHexcode(e.hexcode))),
     messages: messages.default,
@@ -93,7 +108,10 @@ export function loadEmojis(): Promise<EmojiData> {
           const codes = shortcodes[e.hexcode] ?? [];
           const list = (Array.isArray(codes) ? codes : [codes]).map(c => c.toLowerCase());
           return {
-            unicode: e.unicode, label: e.label, group: e.group!, shortcodes: list,
+            unicode: e.unicode,
+            label: e.label,
+            group: e.group!,
+            shortcodes: list,
             terms: [e.label, ...(e.tags ?? [])].map(s => s.toLowerCase()),
           };
         });
@@ -121,5 +139,8 @@ export function searchEmojis(emojis: Emoji[], query: string, limit = 50): Emoji[
     else if (e.terms.some(term => term.includes(q)) || e.shortcodes.some(c => c.includes(q))) score = 1;
     if (score) scored.push([score, i, e]);
   });
-  return scored.sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, limit).map(s => s[2]);
+  return scored
+    .sort((a, b) => b[0] - a[0] || a[1] - b[1])
+    .slice(0, limit)
+    .map(s => s[2]);
 }

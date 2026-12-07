@@ -27,7 +27,9 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
   const importButton = ref<HTMLButtonElement>();
 
   const importFrom = async (blob: Blob) => {
-    const profile = await readBackup(fileReader(blob), blob.size, importKeypair, publicKeyInfo, text => { status.value = text; });
+    const profile = await readBackup(fileReader(blob), blob.size, importKeypair, publicKeyInfo, text => {
+      status.value = text;
+    });
     status.value = t('import.signingIn', { addr: profile.addr });
     return DcClient.importBackup(store, profile, advanced.url()).catch(e => {
       throw new Error(t('import.loginFailed', { host: profile.host, error: message(e) }));
@@ -38,10 +40,16 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
     let received = false;
     status.value = t(way === 'deltaChat' ? 'import.connecting' : 'transfer.connecting');
     try {
-      await receiveBackup(transfer, (got, total) => {
-        received = true;
-        status.value = t('import.receiving', { percent: total ? Math.min(100, Math.round((got / total) * 100)) : 0 });
-      }, async blob => { client = await importFrom(blob); });
+      await receiveBackup(
+        transfer,
+        (got, total) => {
+          received = true;
+          status.value = t('import.receiving', { percent: total ? Math.min(100, Math.round((got / total) * 100)) : 0 });
+        },
+        async blob => {
+          client = await importFrom(blob);
+        },
+      );
     } catch (e) {
       if (received) throw e;
       console.warn('transfer failed', e);
@@ -68,22 +76,30 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
       busy.value = false;
     }
   };
-  const scan = (ev: MouseEvent) => run(ev.currentTarget as HTMLButtonElement, async () => {
-    const qr = way === 'deltaChat'
-      ? await scanQr(pageOverlays(), t('import.scanTitle'), t('import.scanHint'), text => !!parseTransfer(text))
-      : await scanQr(pageOverlays(), t('transfer.scanTitle'), t('transfer.scanHint'), text => !!parseTransfer(text));
-    return qr ? receiveFrom(parseTransfer(qr)!) : undefined;
-  });
+  const scan = (ev: MouseEvent) =>
+    run(ev.currentTarget as HTMLButtonElement, async () => {
+      const qr =
+        way === 'deltaChat'
+          ? await scanQr(pageOverlays(), t('import.scanTitle'), t('import.scanHint'), text => !!parseTransfer(text))
+          : await scanQr(
+              pageOverlays(),
+              t('transfer.scanTitle'),
+              t('transfer.scanHint'),
+              text => !!parseTransfer(text),
+            );
+      return qr ? receiveFrom(parseTransfer(qr)!) : undefined;
+    });
   const onFile = () => {
     const file = backup.value!.files?.[0];
     backup.value!.value = '';
     if (file) void run(importButton.value!, () => importFrom(file));
   };
-  const take = () => run(takeButton.value!, async () => {
-    const parsed = parseTransfer(code.value);
-    if (!parsed) throw new Error(t('transfer.invalid'));
-    return receiveFrom(parsed);
-  });
+  const take = () =>
+    run(takeButton.value!, async () => {
+      const parsed = parseTransfer(code.value);
+      if (!parsed) throw new Error(t('transfer.invalid'));
+      return receiveFrom(parsed);
+    });
   if (way === 'otherBrowser' && onboarding.transfer) {
     code.value = onboarding.transfer;
     onboarding.transfer = undefined;
@@ -91,53 +107,94 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
   }
 
   return () => {
-    const steps = <ol class="steps"><li>{t(`way.${way}Export`)}</li><li>{t('way.transfer')}</li><li>{t('way.importHere')}</li></ol>;
+    const steps = (
+      <ol class="steps">
+        <li>{t(`way.${way}Export`)}</li>
+        <li>{t('way.transfer')}</li>
+        <li>{t('way.importHere')}</li>
+      </ol>
+    );
     const oneKey = <p class="hint">{t('way.oneKey')}</p>;
-    const statusBox = <div class="import-status">
-      <p class="hint" hidden={status.value === undefined}>{status.value}</p>
-      <p class="error" hidden={!error.value}>{error.value}</p>
-    </div>;
-    const importButtonEl = <button type="button" class={way === 'deltaChat' ? 'primary' : ''} ref={importButton} onClick={() => backup.value!.click()}>{t('import.file')}</button>;
-    const scanButton = <button type="button" onClick={scan}>{t(way === 'deltaChat' ? 'import.scan' : 'transfer.scan')}</button>;
+    const statusBox = (
+      <div class="import-status">
+        <p class="hint" hidden={status.value === undefined}>
+          {status.value}
+        </p>
+        <p class="error" hidden={!error.value}>
+          {error.value}
+        </p>
+      </div>
+    );
+    const importButtonEl = (
+      <button
+        type="button"
+        class={way === 'deltaChat' ? 'primary' : ''}
+        ref={importButton}
+        onClick={() => backup.value!.click()}
+      >
+        {t('import.file')}
+      </button>
+    );
+    const scanButton = (
+      <button type="button" onClick={scan}>
+        {t(way === 'deltaChat' ? 'import.scan' : 'transfer.scan')}
+      </button>
+    );
     const fileInput = <input type="file" accept=".tar,application/x-tar" hidden ref={backup} onChange={onFile} />;
     const cls = busy.value ? 'way busy' : 'way';
     if (way === 'deltaChat') {
-      return <div class={cls}>
-        <p>{t('way.deltaChatText')}</p>
-        {steps}
-        {oneKey}
-        <div class="import">
-          {statusBox}
-          {fileInput}
+      return (
+        <div class={cls}>
+          <p>{t('way.deltaChatText')}</p>
+          {steps}
+          {oneKey}
+          <div class="import">
+            {statusBox}
+            {fileInput}
+          </div>
+          <details class="fallback">
+            <summary>{t('import.scanMore')}</summary>
+            <p class="hint">{t('import.scanNote')}</p>
+            <div class="row">{scanButton}</div>
+          </details>
+          {advanced.render()}
+          <StepActions back={back}>{importButtonEl}</StepActions>
         </div>
-        <details class="fallback">
-          <summary>{t('import.scanMore')}</summary>
-          <p class="hint">{t('import.scanNote')}</p>
+      );
+    }
+    return (
+      <div class={cls}>
+        <p>{t('way.otherBrowserText')}</p>
+        <div class="import">
+          <Field label={t('transfer.pasteLabel')}>
+            <input
+              type="text"
+              spellcheck="false"
+              autocomplete="off"
+              placeholder="https://…/#transfer=…"
+              {...bind(code)}
+              onKeydown={(ev: KeyboardEvent) => {
+                if (ev.key === 'Enter') void take();
+              }}
+            />
+          </Field>
+          {statusBox}
           <div class="row">{scanButton}</div>
+        </div>
+        {oneKey}
+        <details class="fallback">
+          <summary>{t('transfer.orFile')}</summary>
+          {steps}
+          <div class="row">{importButtonEl}</div>
+          {fileInput}
         </details>
         {advanced.render()}
-        <StepActions back={back}>{importButtonEl}</StepActions>
-      </div>;
-    }
-    return <div class={cls}>
-      <p>{t('way.otherBrowserText')}</p>
-      <div class="import">
-        <Field label={t('transfer.pasteLabel')}><input type="text" spellcheck="false" autocomplete="off" placeholder="https://…/#transfer=…" {...bind(code)}
-          onKeydown={(ev: KeyboardEvent) => { if (ev.key === 'Enter') void take(); }} /></Field>
-        {statusBox}
-        <div class="row">{scanButton}</div>
+        <StepActions back={back}>
+          <button type="button" class="primary" ref={takeButton} onClick={() => void take()}>
+            {t('transfer.take')}
+          </button>
+        </StepActions>
       </div>
-      {oneKey}
-      <details class="fallback">
-        <summary>{t('transfer.orFile')}</summary>
-        {steps}
-        <div class="row">{importButtonEl}</div>
-        {fileInput}
-      </details>
-      {advanced.render()}
-      <StepActions back={back}>
-        <button type="button" class="primary" ref={takeButton} onClick={() => void take()}>{t('transfer.take')}</button>
-      </StepActions>
-    </div>;
+    );
   };
 }

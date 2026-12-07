@@ -32,29 +32,66 @@ export const SearchList = defineComponent({
     const list = ref<HTMLElement>();
     onMounted(() => props.withList?.(list.value!));
     const item = (r: ListRow) => {
-      const content = [r.badge, <div class="item"><strong>{r.name}</strong>{r.sub ? <small>{r.sub}</small> : null}</div>];
+      const content = [
+        r.badge,
+        <div class="item">
+          <strong>{r.name}</strong>
+          {r.sub ? <small>{r.sub}</small> : null}
+        </div>,
+      ];
       const check = r.onCheck;
-      return <li key={r.key} {...r.attrs}>
-        {check
-          ? <label><input type="checkbox" checked={r.checked} onChange={(ev: Event) => check((ev.target as HTMLInputElement).checked)} />{content}</label>
-          : r.onClick ? <button type="button" onClick={r.onClick}>{content}</button> : <div>{content}</div>}
-        {r.extra ?? null}
-      </li>;
+      return (
+        <li key={r.key} {...r.attrs}>
+          {check ? (
+            <label>
+              <input
+                type="checkbox"
+                checked={r.checked}
+                onChange={(ev: Event) => check((ev.target as HTMLInputElement).checked)}
+              />
+              {content}
+            </label>
+          ) : r.onClick ? (
+            <button type="button" onClick={r.onClick}>
+              {content}
+            </button>
+          ) : (
+            <div>{content}</div>
+          )}
+          {r.extra ?? null}
+        </li>
+      );
     };
     return () => {
       const q = query.value.trim().toLowerCase();
       const rows = props.rows.filter(r => !q || r.name.toLowerCase().includes(q) || !!r.sub?.toLowerCase().includes(q));
-      return <>
-        {props.hideSearch ? null : <div class="search">
-          <input type="search" placeholder={props.label} aria-label={props.label} value={query.value} autofocus={props.autofocus}
-            onInput={(ev: Event) => { query.value = (ev.target as HTMLInputElement).value; }} />
-        </div>}
-        <ul class={`chatlist contacts ${props.listClass ?? ''}`.trim()} ref={list}>
-          {(q ? [] : props.lead ?? []).map(item)}
-          {rows.map(item)}
-          {rows.length ? null : <li key="empty" class="empty">{q ? t('contacts.noMatch') : props.empty}</li>}
-        </ul>
-      </>;
+      return (
+        <>
+          {props.hideSearch ? null : (
+            <div class="search">
+              <input
+                type="search"
+                placeholder={props.label}
+                aria-label={props.label}
+                value={query.value}
+                autofocus={props.autofocus}
+                onInput={(ev: Event) => {
+                  query.value = (ev.target as HTMLInputElement).value;
+                }}
+              />
+            </div>
+          )}
+          <ul class={`chatlist contacts ${props.listClass ?? ''}`.trim()} ref={list}>
+            {(q ? [] : (props.lead ?? [])).map(item)}
+            {rows.map(item)}
+            {rows.length ? null : (
+              <li key="empty" class="empty">
+                {q ? t('contacts.noMatch') : props.empty}
+              </li>
+            )}
+          </ul>
+        </>
+      );
     };
   },
 });

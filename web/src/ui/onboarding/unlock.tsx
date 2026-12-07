@@ -17,27 +17,56 @@ export function renderUnlock() {
   const form = formJob();
   const forgot = () => {
     const blocked = ref(false);
-    dialog(pageOverlays(), t('unlock.deleteTitle'), () => [
-      <p>{t('unlock.deleteText')}</p>,
-      blocked.value ? <p class="error">{t('unlock.deleteBlocked')}</p> : null,
-    ], [
-      { label: t('cancel') },
-      { label: t('delete'), primary: true, onClick: async () => { await Store.destroy(() => { blocked.value = true; }); location.reload(); } },
-    ]);
+    dialog(
+      pageOverlays(),
+      t('unlock.deleteTitle'),
+      () => [<p>{t('unlock.deleteText')}</p>, blocked.value ? <p class="error">{t('unlock.deleteBlocked')}</p> : null],
+      [
+        { label: t('cancel') },
+        {
+          label: t('delete'),
+          primary: true,
+          onClick: async () => {
+            await Store.destroy(() => {
+              blocked.value = true;
+            });
+            location.reload();
+          },
+        },
+      ],
+    );
   };
-  screen({ title: () => t('unlock.title') }, () => <form class={form.busy.value ? 'busy' : ''} onSubmit={form.submit(async () => {
-    const store = await Store.unlock(pass.value);
-    if (remember.value) await store.remember();
-    await openStore(store);
-  })}>
-    {passwordManagerUsername()}
-    <Field label={t('passphrase.label')}><input type="password" id="current-password" name="current-password" autocomplete="current-password"
-      required autofocus {...bind(pass)} /></Field>
-    {rememberField(remember)}
-    {form.errorLine()}
-    <button class="primary" type="submit">{t('unlock.button')}</button>
-    <button type="button" class="link danger" onClick={forgot}>{t('unlock.forgot')}</button>
-  </form>);
+  screen({ title: () => t('unlock.title') }, () => (
+    <form
+      class={form.busy.value ? 'busy' : ''}
+      onSubmit={form.submit(async () => {
+        const store = await Store.unlock(pass.value);
+        if (remember.value) await store.remember();
+        await openStore(store);
+      })}
+    >
+      {passwordManagerUsername()}
+      <Field label={t('passphrase.label')}>
+        <input
+          type="password"
+          id="current-password"
+          name="current-password"
+          autocomplete="current-password"
+          required
+          autofocus
+          {...bind(pass)}
+        />
+      </Field>
+      {rememberField(remember)}
+      {form.errorLine()}
+      <button class="primary" type="submit">
+        {t('unlock.button')}
+      </button>
+      <button type="button" class="link danger" onClick={forgot}>
+        {t('unlock.forgot')}
+      </button>
+    </form>
+  ));
 }
 
 export function renderPassphraseSetup() {
@@ -45,22 +74,47 @@ export function renderPassphraseSetup() {
   const pass2 = ref('');
   const remember = ref(false);
   const form = formJob();
-  screen({ title: () => t('welcome.title') }, () => <form class={form.busy.value ? 'busy' : ''} onSubmit={form.submit(async () => {
-    if (pass.value !== pass2.value) throw new Error(t('passphrase.mismatch'));
-    const store = await Store.create(pass.value);
-    if (remember.value) await store.remember();
-    await initCore();
-    renderAccountSetup(store);
-  })}>
-    <p>{t('welcome.text')}</p>
-    {onboarding.transfer ? <p class="notice">{t('transfer.welcome')}</p> : null}
-    {passwordManagerUsername()}
-    <Field label={t('passphrase.label')} hint={t('passphrase.hint')}><input type="password" id="new-password" name="new-password" autocomplete="new-password"
-      minlength="10" required autofocus {...bind(pass)} /></Field>
-    <Field label={t('passphrase.repeat')}><input type="password" id="confirm-password" name="confirm-password" autocomplete="new-password"
-      required {...bind(pass2)} /></Field>
-    {rememberField(remember)}
-    {form.errorLine()}
-    <button class="primary" type="submit">{t('continue')}</button>
-  </form>);
+  screen({ title: () => t('welcome.title') }, () => (
+    <form
+      class={form.busy.value ? 'busy' : ''}
+      onSubmit={form.submit(async () => {
+        if (pass.value !== pass2.value) throw new Error(t('passphrase.mismatch'));
+        const store = await Store.create(pass.value);
+        if (remember.value) await store.remember();
+        await initCore();
+        renderAccountSetup(store);
+      })}
+    >
+      <p>{t('welcome.text')}</p>
+      {onboarding.transfer ? <p class="notice">{t('transfer.welcome')}</p> : null}
+      {passwordManagerUsername()}
+      <Field label={t('passphrase.label')} hint={t('passphrase.hint')}>
+        <input
+          type="password"
+          id="new-password"
+          name="new-password"
+          autocomplete="new-password"
+          minlength="10"
+          required
+          autofocus
+          {...bind(pass)}
+        />
+      </Field>
+      <Field label={t('passphrase.repeat')}>
+        <input
+          type="password"
+          id="confirm-password"
+          name="confirm-password"
+          autocomplete="new-password"
+          required
+          {...bind(pass2)}
+        />
+      </Field>
+      {rememberField(remember)}
+      {form.errorLine()}
+      <button class="primary" type="submit">
+        {t('continue')}
+      </button>
+    </form>
+  ));
 }

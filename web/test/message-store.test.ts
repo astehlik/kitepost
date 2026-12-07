@@ -7,15 +7,32 @@ import type { Store } from '../src/store.ts';
 function fakeStore() {
   const records = new Map<string, unknown>();
   const store = {
-    put: async (id: string, value: unknown) => { records.set(id, structuredClone(value)); },
-    delete: async (id: string) => { records.delete(id); },
-    list: async (prefix: string) => [...records].filter(([id]) => id.startsWith(prefix)).map(([id, value]) => ({ id, value: structuredClone(value) })),
+    put: async (id: string, value: unknown) => {
+      records.set(id, structuredClone(value));
+    },
+    delete: async (id: string) => {
+      records.delete(id);
+    },
+    list: async (prefix: string) =>
+      [...records]
+        .filter(([id]) => id.startsWith(prefix))
+        .map(([id, value]) => ({ id, value: structuredClone(value) })),
   };
   return { records, store: store as unknown as Store };
 }
 
 const msg = (chatId: string, i: number, text = `m${i}`) =>
-  ({ id: `${i}@x`, chatId, from: 'self', text, timestamp: i, addedAt: i, state: 'sent', attachments: [], reactions: {} }) as Message;
+  ({
+    id: `${i}@x`,
+    chatId,
+    from: 'self',
+    text,
+    timestamp: i,
+    addedAt: i,
+    state: 'sent',
+    attachments: [],
+    reactions: {},
+  }) as Message;
 
 const texts = async (store: Store) => (await MessageStore.load(store)).list.map(m => m.text).sort();
 

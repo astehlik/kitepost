@@ -1,4 +1,3 @@
-
 const NOTIFY_LATER = 'kitepost-notify-later';
 
 export function notificationState(): NotificationPermission | 'unsupported' {

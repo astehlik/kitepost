@@ -1,7 +1,12 @@
 /** Core sends at most 60 KB; more is not an avatar. */
 const MAX_AVATAR_BYTES = 256 * 1024;
 
-const EXTENSIONS: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp' };
+const EXTENSIONS: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/gif': 'gif',
+  'image/webp': 'webp',
+};
 
 /** The image type by the file's own signature, so that a sender cannot smuggle in e.g. SVG. */
 export function imageMime(bytes: Uint8Array): string | undefined {

@@ -112,7 +112,8 @@ function dclogin(addr, password) {
 
 // ------------------------------------------------------------------ HTML
 
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const esc = s =>
+  String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 /**
  * `switchLanguage` adds the language select at the top right, for pages that can safely be reloaded.
@@ -120,8 +121,14 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
  */
 function page(lang, title, body, { script, switchLanguage = false, root = '', wide = false } = {}) {
   const select = switchLanguage
-    ? `<form class="lang-switch" method="get"><select name="lang" aria-label="${translator(lang)('language')}">${Object.entries(LANGUAGES)
-      .map(([code, m]) => `<option value="${code}" lang="${code}"${code === lang ? ' selected' : ''}>${m.langName}</option>`).join('')}</select></form>`
+    ? `<form class="lang-switch" method="get"><select name="lang" aria-label="${translator(lang)('language')}">${Object.entries(
+        LANGUAGES,
+      )
+        .map(
+          ([code, m]) =>
+            `<option value="${code}" lang="${code}"${code === lang ? ' selected' : ''}>${m.langName}</option>`,
+        )
+        .join('')}</select></form>`
     : '';
   const scripts = [...(switchLanguage ? ['lang.js'] : []), ...(script ? [script] : [])];
   return `<!doctype html>
@@ -133,7 +140,8 @@ function page(lang, title, body, { script, switchLanguage = false, root = '', wi
 }
 
 const SECURITY_HEADERS = {
-  'Content-Security-Policy': "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy':
+    "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'Cache-Control': 'no-store',
@@ -147,8 +155,13 @@ function send(res, status, body, type = 'text/html; charset=utf-8', headers = {}
 
 function invalidPage(lang) {
   const T = translator(lang);
-  return page(lang, T('invalidTitle'), `<h1>${T('invalidHeading')}</h1>
-<p>${T('invalidText')}</p>`, { switchLanguage: true });
+  return page(
+    lang,
+    T('invalidTitle'),
+    `<h1>${T('invalidHeading')}</h1>
+<p>${T('invalidText')}</p>`,
+    { switchLanguage: true },
+  );
 }
 
 /** iPadOS identifies as a Mac and gets the computer layout, which also has the buttons for the phone. */
@@ -157,12 +170,17 @@ const isMobile = req => /Android|iPhone|iPad|iPod|Mobile/i.test(req.headers['use
 function invitePage(lang, inv, mobile) {
   const T = translator(lang);
   const site = SITE_NAME || 'Delta Chat';
-  return page(lang, T('inviteTitle', { site }), `<h1>${T('inviteHeading', { site: esc(site) })}</h1>
+  return page(
+    lang,
+    T('inviteTitle', { site }),
+    `<h1>${T('inviteHeading', { site: esc(site) })}</h1>
 <p>${T('inviteText')}</p>
 ${inv.note ? `<p class="note">${esc(inv.note)}</p>` : ''}
 ${mobile ? `<p class="small">${T('inviteInstallHint', { link: `href="${DOWNLOAD_URL}" rel="noopener noreferrer"` })}</p>` : ''}
 <p class="small">${T(inv.usesLeft > 1 ? 'inviteNothingYet' : 'inviteOnce')}</p>
-<form method="post" class="actions"><button class="primary" type="submit">${T('inviteButton')}</button></form>`, { script: 'submit.js', switchLanguage: true });
+<form method="post" class="actions"><button class="primary" type="submit">${T('inviteButton')}</button></form>`,
+    { script: 'submit.js', switchLanguage: true },
+  );
 }
 
 function publicUrl(req, path) {
@@ -177,11 +195,13 @@ const appUrlFrom = root => (/^[a-z][a-z0-9+.-]*:/i.test(APP_URL) ? APP_URL : roo
 /** Creates the account's setup link; the login code and the QR codes that contain secrets are sealed in it. */
 async function createSetupLink(account, req) {
   const login = dclogin(account.addr, account.password);
-  return setup.create(account.addr, async path => JSON.stringify({
-    login,
-    loginQr: await qrCode(login),
-    linkQr: await qrCode(publicUrl(req, path)),
-  }));
+  return setup.create(account.addr, async path =>
+    JSON.stringify({
+      login,
+      loginQr: await qrCode(login),
+      linkQr: await qrCode(publicUrl(req, path)),
+    }),
+  );
 }
 
 /** The page after redeeming an invite; it can be opened again until a device has logged in. */
@@ -195,11 +215,21 @@ const ICONS = {
 async function setupPage(lang, link, req) {
   const T = translator(lang);
   if (!link.sealed) {
-    return page(lang, T('setupUsedHeading'), `<h1>${T('setupUsedHeading')}</h1>
-<p>${T('setupUsedText', { addr: esc(link.addr) })}</p>`, { root: '../' });
+    return page(
+      lang,
+      T('setupUsedHeading'),
+      `<h1>${T('setupUsedHeading')}</h1>
+<p>${T('setupUsedText', { addr: esc(link.addr) })}</p>`,
+      { root: '../' },
+    );
   }
   const mobile = isMobile(req);
-  const step = (name, title, body, forward = '') => `<section class="step${name === 'save' ? ' save' : ''}" data-step="${name}" hidden>
+  const step = (
+    name,
+    title,
+    body,
+    forward = '',
+  ) => `<section class="step${name === 'save' ? ' save' : ''}" data-step="${name}" hidden>
     <h2 tabindex="-1">${title}</h2>
     ${body}
     <div class="step-actions"><button type="button" data-back>${T('back')}</button><span class="step-forward">${forward}</span></div>
@@ -212,7 +242,8 @@ async function setupPage(lang, link, req) {
   const options = [
     option('web', ICONS.browser, T('readyWebHeading'), T('readyWebCard')),
     // The invite message installs Delta Chat first, so on a phone the way leads straight to the app.
-    mobile ? option('app', ICONS.phone, T('readyThisPhoneHeading'), T('readyThisPhoneCard'))
+    mobile
+      ? option('app', ICONS.phone, T('readyThisPhoneHeading'), T('readyThisPhoneCard'))
       : option('install', ICONS.phone, T('readyPhoneOnlyHeading'), T('readyPhoneCard')),
   ];
   if (mobile) options.reverse();
@@ -221,28 +252,55 @@ async function setupPage(lang, link, req) {
     <div class="ways">${options.join('')}${option('save', ICONS.bookmark, T('saveHeading'), T('saveCard'))}</div>
   </section>`;
   const installLink = `href="${DOWNLOAD_URL}" rel="noopener noreferrer"`;
-  const install = mobile ? '' : step('install', numbered(1, T('readyInstallHeading')), `<p>${T('readyInstallText')}</p>
+  const install = mobile
+    ? ''
+    : step(
+        'install',
+        numbered(1, T('readyInstallHeading')),
+        `<p>${T('readyInstallText')}</p>
     <img class="qr" src="${await qrCode(DOWNLOAD_URL)}" alt="${T('readyInstallQrAlt')}" width="320" height="320">
     <p><a class="button" href="${DOWNLOAD_URL}" rel="noopener noreferrer">${T('readyInstallButton')}</a></p>
-    <p class="small">${T('readyInstalledHint')}</p>`, `<button type="button" class="primary" data-go="app">${T('installed')}</button>`);
-  const app = step('app', mobile ? T('readyThisAppHeading') : numbered(2, T('readyAppHeading')), `<p>${T(mobile ? 'readyThisAppText' : 'readyAppText')}</p>
-    ${mobile ? `<p class="small">${T('readyThisInstallHint', { link: installLink })}</p>`
-    : `<img class="qr" data-login-qr alt="${T('readyQrAlt')}" width="320" height="320">`}
+    <p class="small">${T('readyInstalledHint')}</p>`,
+        `<button type="button" class="primary" data-go="app">${T('installed')}</button>`,
+      );
+  const app = step(
+    'app',
+    mobile ? T('readyThisAppHeading') : numbered(2, T('readyAppHeading')),
+    `<p>${T(mobile ? 'readyThisAppText' : 'readyAppText')}</p>
+    ${
+      mobile
+        ? `<p class="small">${T('readyThisInstallHint', { link: installLink })}</p>`
+        : `<img class="qr" data-login-qr alt="${T('readyQrAlt')}" width="320" height="320">`
+    }
     <p class="warn">${T('readyAppOnce')}</p>
-    <p class="small">${T('readyPhoneOnlyLater')}</p>`, `<a class="button primary" data-app>${T('readyAppButton')}</a>`);
-  const web = step('web', T('readyWebHeading'), `<p>${T('readyWebText')}</p>`, `<a class="button primary" data-web>${T('readyWebButton')}</a>`);
+    <p class="small">${T('readyPhoneOnlyLater')}</p>`,
+    `<a class="button primary" data-app>${T('readyAppButton')}</a>`,
+  );
+  const web = step(
+    'web',
+    T('readyWebHeading'),
+    `<p>${T('readyWebText')}</p>`,
+    `<a class="button primary" data-web>${T('readyWebButton')}</a>`,
+  );
   // A phone can neither scan its own screen nor print easily, so it shares or copies the link.
-  const save = step('save', T('saveHeading'), mobile
-    ? `<p>${T('saveText')} ${T('saveTextMobile')}</p>
+  const save = step(
+    'save',
+    T('saveHeading'),
+    mobile
+      ? `<p>${T('saveText')} ${T('saveTextMobile')}</p>
     <p><input type="text" readonly aria-label="${T('saveLinkLabel')}"></p>
     <p class="buttons"><button type="button" class="primary" data-share hidden>${T('saveShare')}</button>
       <button type="button" data-copy data-copied="${T('saveCopied')}">${T('saveCopy')}</button></p>`
-    : `<p>${T('saveText')}</p>
+      : `<p>${T('saveText')}</p>
     <img class="qr" data-link-qr alt="${T('saveQrAlt')}" width="320" height="320">
     <p><input type="text" readonly aria-label="${T('saveLinkLabel')}"></p>
     <p class="buttons"><button type="button" data-copy data-copied="${T('saveCopied')}">${T('saveCopy')}</button>
-      <button type="button" data-print>${T('savePrint')}</button></p>`);
-  return page(lang, T('readyTitle'), `<h1>${T('readyTitle')}</h1>
+      <button type="button" data-print>${T('savePrint')}</button></p>`,
+  );
+  return page(
+    lang,
+    T('readyTitle'),
+    `<h1>${T('readyTitle')}</h1>
 <p>${T('readyAddress', { addr: esc(link.addr) })}</p>
 <div id="setup" data-sealed="${esc(link.sealed)}" data-app-url="${esc(appUrlFrom('../'))}" data-failed="${esc(T('setupFailed'))}">
   <p class="status">${T('setupLoading')}</p>
@@ -250,13 +308,20 @@ async function setupPage(lang, link, req) {
     <p class="warn">${T('readyWarn')}</p>
     ${choose}${web}${install}${app}${save}
   </div>
-</div>`, { script: 'setup.js', root: '../' });
+</div>`,
+    { script: 'setup.js', root: '../' },
+  );
 }
 
 function setupGonePage(lang) {
   const T = translator(lang);
-  return page(lang, T('setupGoneHeading'), `<h1>${T('setupGoneHeading')}</h1>
-<p>${T('setupGoneText')}</p>`, { root: '../' });
+  return page(
+    lang,
+    T('setupGoneHeading'),
+    `<h1>${T('setupGoneHeading')}</h1>
+<p>${T('setupGoneText')}</p>`,
+    { root: '../' },
+  );
 }
 
 const plain = html => html.replace(/<[^>]+>/g, '');
@@ -266,7 +331,10 @@ function handoffPage(lang, id) {
   const { addr } = handoff.peek(id);
   const filename = `delta-chat-backup-${new Date().toISOString().slice(0, 10)}-${addr.split('@')[0]}.tar`;
   // Relative to h/<id>, so the page also works behind a path prefix.
-  return page(lang, T('handoffTitle'), `<h1>${T('handoffTitle')}</h1>
+  return page(
+    lang,
+    T('handoffTitle'),
+    `<h1>${T('handoffTitle')}</h1>
 <p>${T('handoffText', { addr: esc(addr) })}</p>
 <ol class="steps">
   <li><h2>${T('handoffSaveHeading')}</h2>
@@ -279,13 +347,20 @@ function handoffPage(lang, id) {
   <li><h2>${T('handoffRestoreHeading')}</h2>
     <p>${T('handoffRestoreText')}</p></li>
 </ol>
-<p class="warn">${T('handoffWarn')}</p>`, { script: 'handoff.js', root: '../' });
+<p class="warn">${T('handoffWarn')}</p>`,
+    { script: 'handoff.js', root: '../' },
+  );
 }
 
 function handoffGonePage(lang) {
   const T = translator(lang);
-  return page(lang, T('handoffTitle'), `<h1>${T('handoffGoneHeading')}</h1>
-<p>${T('handoffGone')}</p>`, { root: '../' });
+  return page(
+    lang,
+    T('handoffTitle'),
+    `<h1>${T('handoffGoneHeading')}</h1>
+<p>${T('handoffGone')}</p>`,
+    { root: '../' },
+  );
 }
 
 // ------------------------------------------------------------------ admin API
@@ -396,7 +471,11 @@ const STATIC = {
 };
 
 /** Content hashes of the static files; a changed file gets a new URL, so its long cache time does no harm. */
-const VERSIONS = Object.fromEntries(await Promise.all(Object.entries(STATIC).map(async ([name, [, file]]) => [name, sha256(await readFile(file)).slice(0, 12)])));
+const VERSIONS = Object.fromEntries(
+  await Promise.all(
+    Object.entries(STATIC).map(async ([name, [, file]]) => [name, sha256(await readFile(file)).slice(0, 12)]),
+  ),
+);
 const versioned = name => `${name}?v=${VERSIONS[name]}`;
 
 // Redeeming is serialised so two clicks on one link cannot both create an account.
@@ -409,7 +488,11 @@ const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
     const path = url.pathname.replace(/^\/+/, '');
     ({ lang, setCookie } = requestLanguage(req, url));
-    const html = (status, body) => send(res, status, body, undefined, { Vary: 'Accept-Language, Cookie, User-Agent', ...(setCookie ? { 'Set-Cookie': setCookie } : {}) });
+    const html = (status, body) =>
+      send(res, status, body, undefined, {
+        Vary: 'Accept-Language, Cookie, User-Agent',
+        ...(setCookie ? { 'Set-Cookie': setCookie } : {}),
+      });
     if (path === 'healthz') return send(res, 200, 'ok', 'text/plain');
     if (STATIC[path]) {
       const [type, file] = STATIC[path];
@@ -419,16 +502,39 @@ const server = createServer(async (req, res) => {
     if (path === 'admin') {
       const T = translator(lang);
       if (!ADMIN_TOKEN) return html(404, page(lang, T('notFound'), `<h1>${T('notFound')}</h1>`));
-      const messages = Object.fromEntries(Object.entries(LANGUAGES).map(([code, m]) => {
-        const L = translator(code);
-        return [code, { name: m.langName, one: L('inviteClosingOne'), many: L('inviteClosingMany'), text: L('inviteMessage', { intro: SITE_NAME ? L('inviteIntroSite', { site: SITE_NAME }) : L('inviteIntro'), install: DOWNLOAD_URL, create: L('inviteButton'), open: L('readyAppButton') }) }];
-      }));
-      return html(200, page(lang, T('adminTitle'), `<div id="admin" data-messages="${esc(JSON.stringify(messages))}"></div>`, { script: 'admin.js', switchLanguage: true, wide: true }));
+      const messages = Object.fromEntries(
+        Object.entries(LANGUAGES).map(([code, m]) => {
+          const L = translator(code);
+          return [
+            code,
+            {
+              name: m.langName,
+              one: L('inviteClosingOne'),
+              many: L('inviteClosingMany'),
+              text: L('inviteMessage', {
+                intro: SITE_NAME ? L('inviteIntroSite', { site: SITE_NAME }) : L('inviteIntro'),
+                install: DOWNLOAD_URL,
+                create: L('inviteButton'),
+                open: L('readyAppButton'),
+              }),
+            },
+          ];
+        }),
+      );
+      return html(
+        200,
+        page(lang, T('adminTitle'), `<div id="admin" data-messages="${esc(JSON.stringify(messages))}"></div>`, {
+          script: 'admin.js',
+          switchLanguage: true,
+          wide: true,
+        }),
+      );
     }
     if (path.startsWith('api/')) return admin(req, res, path);
     if (await handoff.api(req, res, path)) return;
     const h = /^h\/([A-Za-z0-9_-]{22})(\/data)?$/.exec(path);
-    if (h && !h[2] && req.method === 'GET') return handoff.peek(h[1]) ? html(200, handoffPage(lang, h[1])) : html(410, handoffGonePage(lang));
+    if (h && !h[2] && req.method === 'GET')
+      return handoff.peek(h[1]) ? html(200, handoffPage(lang, h[1])) : html(410, handoffGonePage(lang));
     // The data can be fetched only once, so link previews and prefetching must not reach it with a GET.
     if (h && h[2]) {
       if (req.method !== 'POST') return send(res, 405, '', 'text/plain', { Allow: 'POST' });
@@ -444,7 +550,11 @@ const server = createServer(async (req, res) => {
     if (!/^[A-Za-z0-9_-]{24}$/.test(path)) return html(404, invalidPage(lang));
     const hash = sha256(path);
     const inv = invites.find(i => i.hash === hash);
-    if (req.method === 'GET') return html(inv && isActive(inv) ? 200 : 410, inv && isActive(inv) ? invitePage(lang, inv, isMobile(req)) : invalidPage(lang));
+    if (req.method === 'GET')
+      return html(
+        inv && isActive(inv) ? 200 : 410,
+        inv && isActive(inv) ? invitePage(lang, inv, isMobile(req)) : invalidPage(lang),
+      );
     if (req.method !== 'POST') return send(res, 405, '');
 
     let account;
@@ -460,7 +570,10 @@ const server = createServer(async (req, res) => {
     if (!account) return html(410, invalidPage(lang));
     console.log(`invite ${inv.id} redeemed: ${account.addr}`);
     // Post/Redirect/Get: the result survives a reload and leaving the page, e.g. to install the app.
-    return send(res, 303, '', 'text/plain', { Location: await createSetupLink(account, req), ...(setCookie ? { 'Set-Cookie': setCookie } : {}) });
+    return send(res, 303, '', 'text/plain', {
+      Location: await createSetupLink(account, req),
+      ...(setCookie ? { 'Set-Cookie': setCookie } : {}),
+    });
   } catch (e) {
     console.error(e);
     const T = translator(lang);
@@ -471,7 +584,11 @@ const server = createServer(async (req, res) => {
 await load();
 await setup.load();
 await mkdir(MAILBOXES_DIR, { recursive: true });
-server.listen(PORT, HOST, () => console.log(`invite service for ${MAIL_DOMAIN} on http://${HOST}:${PORT}${ADMIN_TOKEN ? '' : ' (admin disabled: no ADMIN_TOKEN)'}`));
+server.listen(PORT, HOST, () =>
+  console.log(
+    `invite service for ${MAIL_DOMAIN} on http://${HOST}:${PORT}${ADMIN_TOKEN ? '' : ' (admin disabled: no ADMIN_TOKEN)'}`,
+  ),
+);
 
 // As PID 1 in a container, Node ignores SIGTERM without a handler and is killed after the stop timeout.
 for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => server.close(() => process.exit(0)));

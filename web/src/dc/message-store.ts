@@ -22,7 +22,10 @@ export class MessageStore {
     this.store = store;
   }
 
-  static async load(store: Store, progress?: (share: number) => void): Promise<{ messages: MessageStore; list: Message[] }> {
+  static async load(
+    store: Store,
+    progress?: (share: number) => void,
+  ): Promise<{ messages: MessageStore; list: Message[] }> {
     const ms = new MessageStore(store);
     const list: Message[] = [];
     for (const { id, value } of await store.list<Message[]>(PREFIX, progress)) {
@@ -63,7 +66,10 @@ export class MessageStore {
     const id = this.blockOf.get(key);
     if (!id) return Promise.resolve();
     this.blockOf.delete(key);
-    this.blocks.set(id, this.blocks.get(id)!.filter(m => m.id !== msgId));
+    this.blocks.set(
+      id,
+      this.blocks.get(id)!.filter(m => m.id !== msgId),
+    );
     return this.save(id);
   }
 
@@ -108,12 +114,14 @@ export class MessageStore {
         this.pending = undefined;
         const ids = [...this.dirty];
         this.dirty.clear();
-        return Promise.all(ids.map(id => {
-          const block = this.blocks.get(id) ?? [];
-          if (block.length) return this.store.put(id, block);
-          this.blocks.delete(id);
-          return this.store.delete(id);
-        })).then(() => undefined);
+        return Promise.all(
+          ids.map(id => {
+            const block = this.blocks.get(id) ?? [];
+            if (block.length) return this.store.put(id, block);
+            this.blocks.delete(id);
+            return this.store.delete(id);
+          }),
+        ).then(() => undefined);
       });
       this.chain = run.catch(() => undefined);
       this.pending = run;

@@ -31,31 +31,54 @@ export function lightbox(ov: Overlays, opener: HTMLElement) {
       else video.value?.load();
     });
   }
-  const dlg = showModal(ov, {
-    class: 'lightbox', label: t('image.title'),
-    onClose: () => { video.value?.pause(); if (shown.value) URL.revokeObjectURL(shown.value.url); opener.focus(); },
-    onShown: el => {
-      el.addEventListener('click', ev => { if (ev.target === el) dlg.close(); });
-      el.addEventListener('keydown', ev => {
-        if (ev.target === video.value) return;
-        if (ev.key === 'ArrowLeft') step(-1);
-        else if (ev.key === 'ArrowRight') step(1);
-      });
-      el.querySelector<HTMLElement>('.close')?.focus();
+  const dlg = showModal(
+    ov,
+    {
+      class: 'lightbox',
+      label: t('image.title'),
+      onClose: () => {
+        video.value?.pause();
+        if (shown.value) URL.revokeObjectURL(shown.value.url);
+        opener.focus();
+      },
+      onShown: el => {
+        el.addEventListener('click', ev => {
+          if (ev.target === el) dlg.close();
+        });
+        el.addEventListener('keydown', ev => {
+          if (ev.target === video.value) return;
+          if (ev.key === 'ArrowLeft') step(-1);
+          else if (ev.key === 'ArrowRight') step(1);
+        });
+        el.querySelector<HTMLElement>('.close')?.focus();
+      },
     },
-  }, () => {
-    const f = shown.value;
-    return [
-      <div class="bar">
-        <span class="name">{f?.name}</span>
-        <a class="icon-button" href={f?.url} download={f?.name} title={t('image.download')} aria-label={t('image.download')}><Icon d={ICONS.download} /></a>
-        <IconButton class="icon-button close" d={ICONS.close} label={t('close')} onClick={() => dlg.close()} />
-      </div>,
-      items.length > 1 ? <IconButton class="icon-button prev" d={ICONS.back} label={t('image.previous')} onClick={() => step(-1)} /> : null,
-      <img alt={f?.name ?? ''} src={f && !f.video ? f.url : undefined} hidden={!f || f.video} />,
-      <video ref={video} controls playsinline src={f?.video ? f.url : undefined} hidden={!f?.video} />,
-      items.length > 1 ? <IconButton class="icon-button next" d={ICONS.forward} label={t('image.next')} onClick={() => step(1)} /> : null,
-    ];
-  });
+    () => {
+      const f = shown.value;
+      return [
+        <div class="bar">
+          <span class="name">{f?.name}</span>
+          <a
+            class="icon-button"
+            href={f?.url}
+            download={f?.name}
+            title={t('image.download')}
+            aria-label={t('image.download')}
+          >
+            <Icon d={ICONS.download} />
+          </a>
+          <IconButton class="icon-button close" d={ICONS.close} label={t('close')} onClick={() => dlg.close()} />
+        </div>,
+        items.length > 1 ? (
+          <IconButton class="icon-button prev" d={ICONS.back} label={t('image.previous')} onClick={() => step(-1)} />
+        ) : null,
+        <img alt={f?.name ?? ''} src={f && !f.video ? f.url : undefined} hidden={!f || f.video} />,
+        <video ref={video} controls playsinline src={f?.video ? f.url : undefined} hidden={!f?.video} />,
+        items.length > 1 ? (
+          <IconButton class="icon-button next" d={ICONS.forward} label={t('image.next')} onClick={() => step(1)} />
+        ) : null,
+      ];
+    },
+  );
   void show(index);
 }

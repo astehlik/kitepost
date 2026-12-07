@@ -26,7 +26,11 @@ test('only builds links to https or the local machine', () => {
   assert.throws(() => transferLink('web.example.org', code));
   assert.ok(transferLink('http://127.0.0.1:8080', code).startsWith('http://127.0.0.1:8080/#transfer='));
   assert.ok(transferLink('https://web.example.org/app', code).startsWith('https://web.example.org/app/#transfer='));
-  assert.ok(transferLink('https://web.example.org/app/index.html', code).startsWith('https://web.example.org/app/index.html#transfer='));
+  assert.ok(
+    transferLink('https://web.example.org/app/index.html', code).startsWith(
+      'https://web.example.org/app/index.html#transfer=',
+    ),
+  );
 });
 
 test('names the iroh relay and the instance', () => {

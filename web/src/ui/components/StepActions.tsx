@@ -10,11 +10,25 @@ export const StepActions = defineComponent({
     skip: Object as PropType<{ label: string; onClick: (ev: MouseEvent) => void }>,
   },
   setup(props, { slots }) {
-    return () => <div class="step-actions">
-      {props.close ? <button type="button" onClick={props.close}>{t('close')}</button> : null}
-      {props.skip ? <button type="button" onClick={props.skip.onClick}>{props.skip.label}</button> : null}
-      {props.back ? <button type="button" class="step-back" onClick={props.back}>{t('setup.back')}</button> : null}
-      <span class="step-forward">{slots.default?.()}</span>
-    </div>;
+    return () => (
+      <div class="step-actions">
+        {props.close ? (
+          <button type="button" onClick={props.close}>
+            {t('close')}
+          </button>
+        ) : null}
+        {props.skip ? (
+          <button type="button" onClick={props.skip.onClick}>
+            {props.skip.label}
+          </button>
+        ) : null}
+        {props.back ? (
+          <button type="button" class="step-back" onClick={props.back}>
+            {t('setup.back')}
+          </button>
+        ) : null}
+        <span class="step-forward">{slots.default?.()}</span>
+      </div>
+    );
   },
 });

@@ -16,7 +16,10 @@ export interface FillOptions {
   images: number;
 }
 
-const WORDS = 'the of and to in is you that it he was for on are as with his they at be this have from or one had by word but not what all were we when your can said there use an each which she do how their if will up other about out many then them these so some her would make like him into time has look two more write go see number no way could people my than first been call who oil its now find long down day did get come made may part 😀 👍 🎉'.split(' ');
+const WORDS =
+  'the of and to in is you that it he was for on are as with his they at be this have from or one had by word but not what all were we when your can said there use an each which she do how their if will up other about out many then them these so some her would make like him into time has look two more write go see number no way could people my than first been call who oil its now find long down day did get come made may part 😀 👍 🎉'.split(
+    ' ',
+  );
 
 /** A deterministic generator, so that every run measures the same profile. */
 function random(seed: number) {
@@ -61,37 +64,71 @@ async function fill(o: FillOptions) {
   const contacts: Contact[] = Array.from({ length: o.chats }, (_, i) => {
     const addr = `bench${i}@bench.invalid`;
     const keys = generateKeypair(addr, [addr]);
-    return { fingerprint: keys.fingerprint, addr, name: `Bench contact ${i + 1}`, publicKey: keys.public, relays: [], verified: true, blocked: false };
+    return {
+      fingerprint: keys.fingerprint,
+      addr,
+      name: `Bench contact ${i + 1}`,
+      publicKey: keys.public,
+      relays: [],
+      verified: true,
+      blocked: false,
+    };
   });
   const now = Date.now();
   const chats: Chat[] = contacts.map((c, i) => ({
-    id: `bench-chat-${i}`, type: 'single', name: c.name, contact: c.fingerprint, members: [c.fingerprint],
-    isRequest: false, left: false, lastActivity: now - i * 60_000, createdAt: now - 365 * 86_400_000, unread: 0,
+    id: `bench-chat-${i}`,
+    type: 'single',
+    name: c.name,
+    contact: c.fingerprint,
+    members: [c.fingerprint],
+    isRequest: false,
+    left: false,
+    lastActivity: now - i * 60_000,
+    createdAt: now - 365 * 86_400_000,
+    unread: 0,
   }));
 
-  const sizes = [[1600, 1200], [1200, 1600], [1920, 1080]];
+  const sizes = [
+    [1600, 1200],
+    [1200, 1600],
+    [1920, 1080],
+  ];
   const longest = Math.round(o.messages * o.longest);
   const messages: Message[] = [];
   let images = 0;
   for (let i = 0; i < o.messages; i++) {
     const chat = i < longest ? 0 : 1 + Math.floor(rnd() * (o.chats - 1));
     const from = rnd() < 0.5 ? 'self' : contacts[chat].fingerprint;
-    const text = Array.from({ length: 3 + Math.floor(rnd() ** 3 * 60) }, () => WORDS[Math.floor(rnd() * WORDS.length)]).join(' ');
+    const text = Array.from(
+      { length: 3 + Math.floor(rnd() ** 3 * 60) },
+      () => WORDS[Math.floor(rnd() * WORDS.length)],
+    ).join(' ');
     const attachments: Attachment[] = [];
     // Spread over the whole profile, so that the opened chat holds its share of them.
     if (images < o.images && rnd() < o.images / o.messages) {
       // A new photo every time: export stores identical files only once.
       const n = images++ % sizes.length;
-      attachments.push(await storeAttachment(store, {
-        filename: `IMG_${1000 + images}.jpg`, mime: 'image/jpeg', data_b64: toBase64(await photo(rnd, sizes[n][0], sizes[n][1])),
-        width: sizes[n][0], height: sizes[n][1],
-      }));
+      attachments.push(
+        await storeAttachment(store, {
+          filename: `IMG_${1000 + images}.jpg`,
+          mime: 'image/jpeg',
+          data_b64: toBase64(await photo(rnd, sizes[n][0], sizes[n][1])),
+          width: sizes[n][0],
+          height: sizes[n][1],
+        }),
+      );
     }
     const age = (o.messages - i) * 60_000;
     messages.push({
-      id: `bench-${i}@bench.invalid`, chatId: chats[chat].id, from, text: attachments.length && rnd() < 0.7 ? '' : text,
-      timestamp: chats[chat].lastActivity - age, addedAt: chats[chat].lastActivity - age,
-      state: from === 'self' ? 'read' : 'received', attachments, reactions: {},
+      id: `bench-${i}@bench.invalid`,
+      chatId: chats[chat].id,
+      from,
+      text: attachments.length && rnd() < 0.7 ? '' : text,
+      timestamp: chats[chat].lastActivity - age,
+      addedAt: chats[chat].lastActivity - age,
+      state: from === 'self' ? 'read' : 'received',
+      attachments,
+      reactions: {},
     });
   }
   await inBatches(contacts, c => store.put(`contact/${c.fingerprint}`, c));
@@ -102,8 +139,13 @@ async function fill(o: FillOptions) {
   const newest = (chat: Chat) => messages.findLast(m => m.chatId === chat.id)!.id;
   const other = chats[chats.length - 1];
   return {
-    seconds: Math.round(performance.now() - started) / 1000, images, longest,
-    firstChat: chats[0].name, firstNewest: newest(chats[0]), otherChat: other.name, otherNewest: newest(other),
+    seconds: Math.round(performance.now() - started) / 1000,
+    images,
+    longest,
+    firstChat: chats[0].name,
+    firstNewest: newest(chats[0]),
+    otherChat: other.name,
+    otherNewest: newest(other),
   };
 }
 

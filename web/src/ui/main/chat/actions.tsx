@@ -30,35 +30,67 @@ export function chatActions(main: Main, pane: PaneControls) {
 
   function deleteDialog(chat: Chat, msgs: Message[]) {
     const remove = (forAll: boolean) => async () => {
-      await client.deleteMessages(chat.id, msgs.map(m => m.id), forAll);
+      await client.deleteMessages(
+        chat.id,
+        msgs.map(m => m.id),
+        forAll,
+      );
       pane.clearSelection();
     };
     const self = chat.type === 'self';
     const forAll = canDeleteForAll(chat, msgs);
     const title = msgs.length > 1 ? t('chat.deleteMessagesTitle', { n: msgs.length }) : t('chat.deleteMessageTitle');
-    textDialog(ov, title, t(self ? 'chat.deleteMessageTextSelf' : forAll ? 'chat.deleteMessageTextOwn' : 'chat.deleteMessageText'), [
-      { label: t('cancel') },
-      { label: t(self ? 'chat.delete' : 'chat.deleteForMe'), primary: !forAll, onClick: remove(false) },
-      ...forAll ? [{ label: t('chat.deleteForAll'), primary: true, onClick: remove(true) }] : [],
-    ]);
+    textDialog(
+      ov,
+      title,
+      t(self ? 'chat.deleteMessageTextSelf' : forAll ? 'chat.deleteMessageTextOwn' : 'chat.deleteMessageText'),
+      [
+        { label: t('cancel') },
+        { label: t(self ? 'chat.delete' : 'chat.deleteForMe'), primary: !forAll, onClick: remove(false) },
+        ...(forAll ? [{ label: t('chat.deleteForAll'), primary: true, onClick: remove(true) }] : []),
+      ],
+    );
   }
 
   /** Like core's MsgId::get_info(), as far as Kitepost keeps the data. */
   function infoDialog(m: Message) {
-    const rows: [string, VNodeChild][] = [[t('info.sent'), `${formatDateTime(m.timestamp)} · ${authorName(client, m.from)}`]];
+    const rows: [string, VNodeChild][] = [
+      [t('info.sent'), `${formatDateTime(m.timestamp)} · ${authorName(client, m.from)}`],
+    ];
     if (m.from !== 'self' && m.addedAt) rows.push([t('info.received'), formatDateTime(m.addedAt)]);
     const readBy = Object.entries(m.readBy ?? {});
-    if (readBy.length) rows.push([t('info.readBy'), <ul>{readBy.map(([fp, ts]) => <li>{`${client.contactName(fp)} · ${formatDateTime(ts)}`}</li>)}</ul>]);
+    if (readBy.length)
+      rows.push([
+        t('info.readBy'),
+        <ul>
+          {readBy.map(([fp, ts]) => (
+            <li>{`${client.contactName(fp)} · ${formatDateTime(ts)}`}</li>
+          ))}
+        </ul>,
+      ]);
     rows.push([t('info.state'), t(`state.${m.state}`) + (m.edited ? ` · ${t('chat.edited')}` : '')]);
     rows.push([t('info.encryption'), t('info.e2ee')]);
     const reactions = Object.entries(m.reactions);
-    if (reactions.length) rows.push([t('info.reactions'), <ul>{reactions.map(([from, r]) => <li>{`${r} ${authorName(client, from)}`}</li>)}</ul>]);
+    if (reactions.length)
+      rows.push([
+        t('info.reactions'),
+        <ul>
+          {reactions.map(([from, r]) => (
+            <li>{`${r} ${authorName(client, from)}`}</li>
+          ))}
+        </ul>,
+      ]);
     for (const a of m.attachments) {
       rows.push([t('info.attachment'), `${a.filename} · ${a.mime} · ${Math.ceil(a.size / 1024)} KB`]);
     }
     if (m.error) rows.push([t('info.error'), m.error]);
     if (m.id.includes('@')) rows.push([t('info.messageId'), <span class="message-id">{m.id}</span>]);
-    dialog(ov, t('chat.messageInfo'), () => <dl class="info-list">{rows.map(([k, v]) => [<dt>{k}</dt>, <dd>{v}</dd>])}</dl>, [{ label: t('close') }]);
+    dialog(
+      ov,
+      t('chat.messageInfo'),
+      () => <dl class="info-list">{rows.map(([k, v]) => [<dt>{k}</dt>, <dd>{v}</dd>])}</dl>,
+      [{ label: t('close') }],
+    );
   }
 
   function showOriginal(m: Message) {
@@ -75,25 +107,62 @@ export function chatActions(main: Main, pane: PaneControls) {
   function actions(chat: Chat, msgs: Message[]): MsgAction[] {
     const one = msgs.length === 1 ? msgs[0] : undefined;
     const canReact = one && !one.info && !chat.left && !chat.isRequest && one.id.includes('@');
-    const done = <T,>(f: () => T) => () => { pane.clearSelection(); return f(); };
+    const done =
+      <T,>(f: () => T) =>
+      () => {
+        pane.clearSelection();
+        return f();
+      };
     const text = copyText(msgs);
     const list: (MsgAction | false | undefined)[] = [
-      canReact && { label: t('chat.react'), icon: ICONS.react, run: anchor => openReactions(ov, anchor, e => {
-        pane.clearSelection();
-        // One reaction per person: choosing the own one again removes it.
-        const send = () => client.sendReaction(chat.id, one.id, e === one.reactions.self ? '' : e);
-        void (anchor instanceof HTMLButtonElement ? whileBusy(anchor, send) : send()).catch(e => errorDialog(ov, e));
-      }) },
+      canReact && {
+        label: t('chat.react'),
+        icon: ICONS.react,
+        run: anchor =>
+          openReactions(ov, anchor, e => {
+            pane.clearSelection();
+            // One reaction per person: choosing the own one again removes it.
+            const send = () => client.sendReaction(chat.id, one.id, e === one.reactions.self ? '' : e);
+            void (anchor instanceof HTMLButtonElement ? whileBusy(anchor, send) : send()).catch(e =>
+              errorDialog(ov, e),
+            );
+          }),
+      },
       canReact && { label: t('chat.reply'), icon: ICONS.reply, run: done(() => pane.reply(one)) },
       one && canEdit(chat, one) && { label: t('chat.edit'), icon: ICONS.edit, run: done(() => pane.edit(one)) },
-      canResend(chat, msgs) && { label: t('chat.resend'), icon: ICONS.resend, run: done(() => client.resend(chat.id, [...msgs].sort(byChatOrder).map(m => m.id)).catch(e => errorDialog(ov, e))) },
-      one && { label: t('chat.messageInfo'), icon: ICONS.info, run: done(() => infoDialog(one)) },
-      one && originChat(client, one) && { label: t('chat.showOriginal'), icon: ICONS.forward, run: done(() => showOriginal(one)) },
-      one && pinnable(one) && !chat.left && !chat.isRequest && {
-        label: t(one.pinned ? 'chat.unpin' : 'chat.pin'), icon: ICONS.pin, run: done(() => client.setPinned(chat.id, one.id, !one.pinned).catch(e => errorDialog(ov, e))),
+      canResend(chat, msgs) && {
+        label: t('chat.resend'),
+        icon: ICONS.resend,
+        run: done(() =>
+          client
+            .resend(
+              chat.id,
+              [...msgs].sort(byChatOrder).map(m => m.id),
+            )
+            .catch(e => errorDialog(ov, e)),
+        ),
       },
+      one && { label: t('chat.messageInfo'), icon: ICONS.info, run: done(() => infoDialog(one)) },
+      one &&
+        originChat(client, one) && {
+          label: t('chat.showOriginal'),
+          icon: ICONS.forward,
+          run: done(() => showOriginal(one)),
+        },
+      one &&
+        pinnable(one) &&
+        !chat.left &&
+        !chat.isRequest && {
+          label: t(one.pinned ? 'chat.unpin' : 'chat.pin'),
+          icon: ICONS.pin,
+          run: done(() => client.setPinned(chat.id, one.id, !one.pinned).catch(e => errorDialog(ov, e))),
+        },
       one && savable(one) && saveAction(one),
-      !!text && { label: t('chat.copy'), icon: ICONS.copy, run: done(() => navigator.clipboard.writeText(text).catch(e => errorDialog(ov, e))) },
+      !!text && {
+        label: t('chat.copy'),
+        icon: ICONS.copy,
+        run: done(() => navigator.clipboard.writeText(text).catch(e => errorDialog(ov, e))),
+      },
       { label: t('chat.deleteMessage'), icon: ICONS.trash, run: () => deleteDialog(chat, msgs) },
     ];
     return list.filter((a): a is MsgAction => !!a);
@@ -124,10 +193,15 @@ export function chatActions(main: Main, pane: PaneControls) {
   }
 
   function openMenu(chat: Chat, m: Message, anchor: HTMLElement, at?: DOMRect, byKeyboard = false) {
-    showMenu(ov, anchor, [
-      ...actions(chat, [m]).map((a): MenuItem => [a.label, a.icon, () => a.run(anchor)]),
-      [t('chat.select'), ICONS.select, () => pane.toggleSelected(m.id)],
-    ], { at, focus: byKeyboard });
+    showMenu(
+      ov,
+      anchor,
+      [
+        ...actions(chat, [m]).map((a): MenuItem => [a.label, a.icon, () => a.run(anchor)]),
+        [t('chat.select'), ICONS.select, () => pane.toggleSelected(m.id)],
+      ],
+      { at, focus: byKeyboard },
+    );
   }
 
   function openCard(card: VcardContact) {
@@ -135,7 +209,9 @@ export function chatActions(main: Main, pane: PaneControls) {
     textDialog(ov, name, t('contacts.chatWith', { name }), [
       { label: t('cancel') },
       {
-        label: t('ok'), primary: true, onClick: async () => {
+        label: t('ok'),
+        primary: true,
+        onClick: async () => {
           const fp = await client.importVcardContact(card);
           if (!fp) return;
           if (client.contacts.get(fp)?.blocked) main.showContact(fp);
@@ -148,13 +224,20 @@ export function chatActions(main: Main, pane: PaneControls) {
   /** A known contact's address offers a chat, others open the mail program. */
   function openAddress(addr: string, ev: Event) {
     const lower = addr.toLowerCase();
-    const c = [...client.contacts.values()].find(c => c.publicKey && c.addr === lower && c.fingerprint !== client.config.fingerprint);
+    const c = [...client.contacts.values()].find(
+      c => c.publicKey && c.addr === lower && c.fingerprint !== client.config.fingerprint,
+    );
     if (!c) return;
     ev.preventDefault();
     const name = client.contactName(c.fingerprint);
     textDialog(ov, name, t('contacts.chatWith', { name }), [
       { label: t('cancel') },
-      { label: t('ok'), primary: true, onClick: async () => c.blocked ? main.showContact(c.fingerprint) : main.open(await client.chatWith(c.fingerprint)) },
+      {
+        label: t('ok'),
+        primary: true,
+        onClick: async () =>
+          c.blocked ? main.showContact(c.fingerprint) : main.open(await client.chatWith(c.fingerprint)),
+      },
     ]);
   }
 

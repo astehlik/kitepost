@@ -8,7 +8,10 @@ export interface Handoff {
 
 /** The service refused a backup of `size` bytes, it accepts at most `max`. */
 export class HandoffTooLarge extends Error {
-  constructor(readonly size: number, readonly max: number) {
+  constructor(
+    readonly size: number,
+    readonly max: number,
+  ) {
     super('handoff too large');
   }
 }
@@ -16,7 +19,10 @@ export class HandoffTooLarge extends Error {
 const TTL = 15 * 60_000;
 
 function base64Url(bytes: Uint8Array): string {
-  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
 }
 
 /** Whether the handoff service at `base` serves the relay of `addr`. */
@@ -43,7 +49,11 @@ function chunkParams(index: number, last: boolean): AesGcmParams {
  * Uploads the backup in separately encrypted chunks; the key only goes into the returned URL's
  * fragment. `progress` gets the uploaded share from 0 to 1.
  */
-export async function createHandoff(base: string, client: DcClient, progress: (share: number) => void = () => {}): Promise<Handoff> {
+export async function createHandoff(
+  base: string,
+  client: DcClient,
+  progress: (share: number) => void = () => {},
+): Promise<Handoff> {
   const { blob } = await client.exportBackup();
   const rawKey = crypto.getRandomValues(new Uint8Array(32));
   const key = await crypto.subtle.importKey('raw', rawKey, 'AES-GCM', false, ['encrypt']);

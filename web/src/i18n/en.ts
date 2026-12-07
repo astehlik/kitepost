@@ -22,13 +22,15 @@ export const en = {
   'unlock.deleteBlocked': 'This profile is still open in another tab. Close it there, then the profile is deleted.',
   'unlock.wrong': 'Wrong passphrase',
   'remember.label': 'Stay unlocked in this browser',
-  'remember.hint': 'This browser then opens your chats without the passphrase. Anyone who can use this browser profile can read them, so only use this on your own device.',
+  'remember.hint':
+    'This browser then opens your chats without the passphrase. Anyone who can use this browser profile can read them, so only use this on your own device.',
   'update.available': 'A new version of Kitepost is available.',
   'update.hint': 'Without “Stay unlocked in this browser” you will need your passphrase again.',
   'update.reload': 'Reload',
 
   'welcome.title': 'Welcome to Kitepost',
-  'welcome.text': 'Your chats are stored encrypted in this browser, so that nobody else who uses it can read them. Choose a passphrase for this: a password that only this browser knows. You need it to open your chats. It never leaves this device and cannot be reset.',
+  'welcome.text':
+    'Your chats are stored encrypted in this browser, so that nobody else who uses it can read them. Choose a passphrase for this: a password that only this browser knows. You need it to open your chats. It never leaves this device and cannot be reset.',
   'passphrase.label': 'Passphrase',
   'passphrase.hint': 'At least 10 characters.',
   'passphrase.repeat': 'Repeat passphrase',
@@ -43,13 +45,16 @@ export const en = {
   'setup.relayAutoPlaceholder': 'chosen automatically',
   'setup.relayList': 'List of chatmail relays',
   'setup.relayAuto': 'The server for your address is picked automatically. To choose one yourself, open “Advanced”.',
-  'setup.newText': 'Enter the name your contacts should see. Your address is created for you; you do not need a password.',
+  'setup.newText':
+    'Enter the name your contacts should see. Your address is created for you; you do not need a password.',
   'setup.searchingRelay': 'Looking for a chatmail relay…',
   'setup.creatingOn': 'Creating your address on {host}…',
-  'setup.noRelay': 'No chatmail relay could be reached. Check your connection, or choose a relay yourself under “Advanced”.',
+  'setup.noRelay':
+    'No chatmail relay could be reached. Check your connection, or choose a relay yourself under “Advanced”.',
   'setup.back': 'Back',
   'setup.login': 'Log in',
-  'setup.existingHint': 'Only for an address that no device uses yet. If you use it in Delta Chat already, choose “I already use Delta Chat”.',
+  'setup.existingHint':
+    'Only for an address that no device uses yet. If you use it in Delta Chat already, choose “I already use Delta Chat”.',
   'setup.email': 'E-mail address',
   'setup.password': 'Password',
   'setup.advanced': 'Advanced',
@@ -60,69 +65,90 @@ export const en = {
   'import.file': 'Import backup…',
   'import.scan': 'Scan QR from phone',
   'import.scanMore': 'Only for modified Delta Chat apps: transfer with a QR code',
-  'import.scanNote': 'This only works with unofficial, modified Delta Chat apps that add second devices through the chatmail relay. The official apps from the app stores cannot do this yet; use the backup file with them.',
+  'import.scanNote':
+    'This only works with unofficial, modified Delta Chat apps that add second devices through the chatmail relay. The official apps from the app stores cannot do this yet; use the backup file with them.',
   'import.scanTitle': 'Add as second device',
   'import.scanHint': 'On your phone, open Delta Chat → Settings → Add second device and scan the QR code shown there.',
   'import.connecting': 'Connecting to your phone…',
   'import.receiving': 'Receiving… {percent} %',
   'way.legend': 'How do you want to start?',
   'backup.title': 'Back up your profile',
-  'key.warning': 'Another device uses this address with its own key. It cannot read what you write here, and the devices are not in sync.',
-  'key.replacePhone': 'Replace the profile there: delete it in Delta Chat and take it over from this browser with “Set up phone”.',
-  'key.replaceBackup': 'Replace the profile there: delete it in Delta Chat and restore it from a backup of this browser.',
+  'key.warning':
+    'Another device uses this address with its own key. It cannot read what you write here, and the devices are not in sync.',
+  'key.replacePhone':
+    'Replace the profile there: delete it in Delta Chat and take it over from this browser with “Set up phone”.',
+  'key.replaceBackup':
+    'Replace the profile there: delete it in Delta Chat and restore it from a backup of this browser.',
   'key.hide': 'Hide',
-  'backup.text': 'Your profile exists only in this browser so far. If the browser data is deleted, your chats are gone. Export a backup now, or set up your phone later under “Settings → Set up phone”.',
+  'backup.text':
+    'Your profile exists only in this browser so far. If the browser data is deleted, your chats are gone. Export a backup now, or set up your phone later under “Settings → Set up phone”.',
   'backup.later': 'Later',
   'backup.attention': 'no backup yet',
-  'backup.unsecured': 'This profile exists only in this browser so far. Export a backup or set up your phone, so that your chats are not lost if the browser data is deleted.',
+  'backup.unsecured':
+    'This profile exists only in this browser so far. Export a backup or set up your phone, so that your chats are not lost if the browser data is deleted.',
   'way.new': 'Create a new profile',
   'way.newShort': 'Get a new address of your own. It is created for you; you only enter a name.',
-  'way.deltaChatShort': 'Use your profile from Delta Chat on your phone or computer here too, with all chats and contacts.',
+  'way.deltaChatShort':
+    'Use your profile from Delta Chat on your phone or computer here too, with all chats and contacts.',
   'way.otherBrowserShort': 'Move your profile over from the other browser; afterwards both browsers use it.',
   'way.login': 'Log in with address and password',
   'way.loginShort': 'For an address that no device uses yet, for example from your own e-mail provider.',
   'way.deltaChat': 'I already use Delta Chat',
   'way.otherBrowser': 'My profile is in another browser',
-  'way.deltaChatText': 'Use the same profile as in Delta Chat. Chats, contacts and keys come along, and new messages arrive on both devices.',
-  'way.deltaChatExport': 'In Delta Chat on Android, iOS or the computer, choose “Settings → Chats and media → Export backup”.',
-  'way.otherBrowserText': 'In the other browser, choose “Settings → Transfer to another device”. Open the link shown there in this browser, or paste it here.',
+  'way.deltaChatText':
+    'Use the same profile as in Delta Chat. Chats, contacts and keys come along, and new messages arrive on both devices.',
+  'way.deltaChatExport':
+    'In Delta Chat on Android, iOS or the computer, choose “Settings → Chats and media → Export backup”.',
+  'way.otherBrowserText':
+    'In the other browser, choose “Settings → Transfer to another device”. Open the link shown there in this browser, or paste it here.',
   'way.otherBrowserExport': 'In the other browser, choose “Settings → Export backup”.',
-  'way.transfer': 'Bring the backup file to this device, for example over a cable or cloud storage, unless it is already here.',
+  'way.transfer':
+    'Bring the backup file to this device, for example over a cable or cloud storage, unless it is already here.',
   'way.importHere': 'Choose “Import backup” below.',
-  'way.oneKey': 'Do not log in here with the address and password: then one device could not read the messages of the other.',
+  'way.oneKey':
+    'Do not log in here with the address and password: then one device could not read the messages of the other.',
   'devices.phoneText': "Move this profile to Delta Chat on your phone, or connect your phone's own profile.",
   'devices.transferText': 'Use this profile in another browser or on another server, with a link or QR code.',
   'devices.exportText': 'Saves your profile as a file, to keep it safe or to restore it in Delta Chat.',
   'transfer.button': 'Transfer to another device',
   'transfer.title': 'Transfer profile to another device',
-  'transfer.text': 'Open this link in the other browser or scan the code there. Keep this window open until the transfer is complete. Anyone with the link gets your whole profile, so only send it to yourself.',
+  'transfer.text':
+    'Open this link in the other browser or scan the code there. Keep this window open until the transfer is complete. Anyone with the link gets your whole profile, so only send it to yourself.',
   'transfer.link': 'Transfer link',
   'transfer.copyLink': 'Copy link',
   'transfer.copyCode': 'Copy code only',
   'transfer.instance': 'Web address',
   'transfer.instanceHint': 'The web address the link opens. Change it to take the profile to another server.',
-  'transfer.foreign': 'You are transferring your profile to another server. Only use one whose operator you trust: its code receives your profile and your key.',
+  'transfer.foreign':
+    'You are transferring your profile to another server. Only use one whose operator you trust: its code receives your profile and your key.',
   'transfer.badBase': 'Enter the web address of Delta Chat in the browser, starting with https://.',
   'transfer.waiting': 'Waiting for the other device…',
   'transfer.done': '✓ The other device has your profile.',
   'transfer.failed': 'The transfer did not work.',
-  'transfer.unsupported': 'Your chatmail relay does not offer transfers. Export a backup instead and import it on the other device.',
+  'transfer.unsupported':
+    'Your chatmail relay does not offer transfers. Export a backup instead and import it on the other device.',
   'transfer.pasteLabel': 'Link or code from the other browser',
   'transfer.take': 'Take over profile',
   'transfer.scan': 'Scan QR code',
   'transfer.scanTitle': 'Scan the transfer code',
-  'transfer.scanHint': 'In the other browser, choose “Settings → Transfer to another device” and scan the QR code shown there.',
+  'transfer.scanHint':
+    'In the other browser, choose “Settings → Transfer to another device” and scan the QR code shown there.',
   'transfer.invalid': 'This is not a transfer link.',
   'transfer.connecting': 'Connecting to the other device…',
-  'transfer.unreachable': 'The other device could not be reached through {host}. Is it still showing the code? If it is, this server may not be allowed to connect to {host}.',
-  'transfer.hasProfile': 'This browser already has a profile, so the transfer link was not used. To replace the profile, delete it here first.',
+  'transfer.unreachable':
+    'The other device could not be reached through {host}. Is it still showing the code? If it is, this server may not be allowed to connect to {host}.',
+  'transfer.hasProfile':
+    'This browser already has a profile, so the transfer link was not used. To replace the profile, delete it here first.',
   'transfer.welcome': 'Choose a passphrase first. Then your profile is taken over from the other device.',
   'transfer.orFile': 'No link? Use a backup file',
-  'import.loginFailed': 'Signing in to {host} failed: {error}. This server may not be allowed to connect to that relay.',
+  'import.loginFailed':
+    'Signing in to {host} failed: {error}. This server may not be allowed to connect to that relay.',
   'import.signingIn': 'Signing in as {addr}…',
 
-  'connect.text': 'Open Delta Chat on your phone, tap the QR code button and scan this code. The profiles on your phone and in this browser become verified contacts and can write to each other right away.',
-  'connect.textHere': 'Tap the button: Delta Chat opens the invite. The profiles in Delta Chat and in this browser become verified contacts and can write to each other right away.',
+  'connect.text':
+    'Open Delta Chat on your phone, tap the QR code button and scan this code. The profiles on your phone and in this browser become verified contacts and can write to each other right away.',
+  'connect.textHere':
+    'Tap the button: Delta Chat opens the invite. The profiles in Delta Chat and in this browser become verified contacts and can write to each other right away.',
   'connect.open': 'Open in Delta Chat',
   'invite.link': 'Invite link',
 
@@ -146,11 +172,13 @@ export const en = {
   'phone.connectOnlyText': 'Both profiles stay separate and can message each other.',
   'phone.replace': "Use the phone's profile instead",
   'phone.replaceText': "This profile is deleted, and your phone's profile is taken over from a backup.",
-  'phone.replaceDetail': 'This deletes the profile {addr} with its chats and keys from this browser. Then set up this browser with a backup of your phone: in Delta Chat, choose “Settings → Chats and media → Export backup”.',
+  'phone.replaceDetail':
+    'This deletes the profile {addr} with its chats and keys from this browser. Then set up this browser with a backup of your phone: in Delta Chat, choose “Settings → Chats and media → Export backup”.',
   'phone.replaceButton': 'Delete profile',
   'phone.stepOf': 'Step {n} of {total}: {title}',
   'phone.installTitle': 'Install Delta Chat',
-  'phone.installText': "Scan this code with your phone's camera and install Delta Chat from your app store. All versions are on get.delta.chat.",
+  'phone.installText':
+    "Scan this code with your phone's camera and install Delta Chat from your app store. All versions are on get.delta.chat.",
   'phone.installed': 'Installed',
   'phone.transferTitle': 'Save the profile on your phone',
   'phone.text': "Scan this code with your phone's camera and tap “Save profile file” on the page that opens.",
@@ -161,19 +189,23 @@ export const en = {
   'phone.restoreTitle': 'Restore it in Delta Chat',
   'phone.restoreOpen': 'Open Delta Chat on your phone.',
   'phone.restoreAdd': 'Tap your profile picture in the chat list and add a new profile.',
-  'phone.restore': 'Tap “I already have a profile” → “Restore from backup” and choose the saved file, usually in “Downloads”.',
+  'phone.restore':
+    'Tap “I already have a profile” → “Restore from backup” and choose the saved file, usually in “Downloads”.',
   'phone.restoreWarn': 'Anyone with the file can read your messages. Delete it once Delta Chat has restored it.',
   'phone.preparing': 'Preparing the code…',
   'phone.uploading': 'Preparing the code… {percent} %',
-  'phone.tooLarge': 'Your profile is too large for the code ({size} MB, at most {max} MB). Export a backup instead and restore it in Delta Chat: "I already have a profile" → "Restore from backup".',
+  'phone.tooLarge':
+    'Your profile is too large for the code ({size} MB, at most {max} MB). Export a backup instead and restore it in Delta Chat: "I already have a profile" → "Restore from backup".',
   'phone.waiting': 'The code works once and for 15 minutes. Whoever scans it gets your profile, so show it to no one.',
   'phone.expired': 'The code has expired.',
   'phone.failed': 'The code could not be created.',
   'phone.newCode': 'New code',
   'phone.secondDevice': 'Show the code for “Add as second device”',
   'phone.secondDeviceMore': 'Only for modified Delta Chat apps: add as second device',
-  'phone.secondDeviceScan': 'In Delta Chat on your phone, tap “I already have a profile” → “Add as second device” and scan this code.',
-  'phone.secondDeviceNote': 'This only works with unofficial, modified Delta Chat apps that add second devices through the chatmail relay. The official apps from the app stores cannot do this yet; use the code above with them.',
+  'phone.secondDeviceScan':
+    'In Delta Chat on your phone, tap “I already have a profile” → “Add as second device” and scan this code.',
+  'phone.secondDeviceNote':
+    'This only works with unofficial, modified Delta Chat apps that add second devices through the chatmail relay. The official apps from the app stores cannot do this yet; use the code above with them.',
   'phone.sending': 'Sending… {percent} %',
   'phone.transferred': '✓ Your phone has the profile.',
   'phone.transferFailed': 'The transfer did not work. Use the code for the camera instead.',
@@ -206,7 +238,8 @@ export const en = {
   'chat.lastSeen': 'Last seen {when}',
   'timer.title': 'Disappearing messages',
   'timer.off': 'Off',
-  'timer.text': 'New messages in this chat disappear for everyone after this time once they have been read, here and on the server.',
+  'timer.text':
+    'New messages in this chat disappear for everyone after this time once they have been read, here and on the server.',
   'timer.current': 'Disappearing messages: {duration}',
   'mark.ephemeral': 'Disappears',
   'list.empty': 'No chats yet. Share your invite link or add a contact.',
@@ -220,8 +253,10 @@ export const en = {
   'chat.deleteChat': 'Delete chat',
   'chat.deleteHere': 'Deletes the chat and all its messages in this browser.',
   'chat.deleteEverywhere': 'Deletes the chat and all its messages here and on your other devices.',
-  'chat.deleteKeepContact': '{name} keeps the messages and you stay connected: the chat reappears with the next message.',
-  'chat.deleteKeepGroup': 'You stay a member and the others keep the messages: the chat reappears with the next message in the group.',
+  'chat.deleteKeepContact':
+    '{name} keeps the messages and you stay connected: the chat reappears with the next message.',
+  'chat.deleteKeepGroup':
+    'You stay a member and the others keep the messages: the chat reappears with the next message in the group.',
   'chat.deleteUndo': 'This cannot be undone.',
   'chat.search': 'Search chats',
   'chat.clear': 'Clear chat',
@@ -252,7 +287,8 @@ export const en = {
   'notify.enable': 'Turn on notifications',
   'notify.later': 'Later',
   'notify.granted': 'Allowed in this browser.',
-  'notify.denied': 'Blocked in this browser. Allow notifications in the site settings, usually behind the icon left of the address.',
+  'notify.denied':
+    'Blocked in this browser. Allow notifications in the site settings, usually behind the icon left of the address.',
   'profile.dateFormat': 'Date format',
   'date.auto': 'Automatic',
   'date.en-US': 'English (US)',
@@ -268,7 +304,8 @@ export const en = {
   'chat.deleteMessage': 'Delete message',
   'chat.deleteMessageTitle': 'Delete message?',
   'chat.deleteMessageText': '“Delete for me” removes it here and on your other devices.',
-  'chat.deleteMessageTextOwn': '“Delete for me” removes it here and on your other devices. “Delete for everyone” also asks the other members’ apps to remove it.',
+  'chat.deleteMessageTextOwn':
+    '“Delete for me” removes it here and on your other devices. “Delete for everyone” also asks the other members’ apps to remove it.',
   'chat.deleteForMe': 'Delete for me',
   'chat.deleteForAll': 'Delete for everyone',
   'chat.delete': 'Delete',
@@ -290,7 +327,8 @@ export const en = {
   'chat.showOriginal': 'Show in chat',
   'saved.about': 'About saved messages',
   'saved.notes': 'Saved messages is your chat with yourself. Whatever you write here is a note only you can read.',
-  'saved.copies': 'With "Save" in a message\'s menu, you keep a copy of it here. The copy stays when the original is deleted. While the original exists, the copy shows its chat and takes you there.',
+  'saved.copies':
+    'With "Save" in a message\'s menu, you keep a copy of it here. The copy stays when the original is deleted. While the original exists, the copy shows its chat and takes you there.',
   'saved.sync': 'Notes and saved copies appear on all your devices.',
   'mark.showSaved': 'Show in saved messages',
   'chat.select': 'Select',
@@ -332,7 +370,8 @@ export const en = {
 
   'invite.myTitle': 'My invite',
   'invite.groupTitle': 'Group invite',
-  'invite.myText': 'Share this link or let the other person scan the QR code with Delta Chat. Whoever uses it gets a verified, end-to-end encrypted connection to you.',
+  'invite.myText':
+    'Share this link or let the other person scan the QR code with Delta Chat. Whoever uses it gets a verified, end-to-end encrypted connection to you.',
   'invite.groupText': 'Anyone with this link can join the group. Share it only through a channel you trust.',
   'invite.copy': 'Copy link',
   'invite.copied': 'Copied ✓',
@@ -356,7 +395,8 @@ export const en = {
   'group.removeText': '{name} no longer gets new messages of this group. All members see that you removed {name}.',
   'group.leave': 'Leave group',
   'group.leaveTitle': 'Leave group?',
-  'group.leaveText': 'You no longer get its messages and cannot write in it any more. The chat and its messages stay here until you delete it, and the other members see that you left.',
+  'group.leaveText':
+    'You no longer get its messages and cannot write in it any more. The chat and its messages stay here until you delete it, and the other members see that you left.',
 
   'contact.sendMessage': 'Send message',
   'contact.relay': 'Relay address',
@@ -369,9 +409,11 @@ export const en = {
   'contact.noSharedChats': 'None',
   'contact.block': 'Block contact',
   'contact.unblock': 'Unblock contact',
-  'contact.blockAsk': 'Block this contact?\n\nDirect messages or groups created by blocked contacts will not show up.\n\nOther groups with blocked contacts will still show their messages.',
+  'contact.blockAsk':
+    'Block this contact?\n\nDirect messages or groups created by blocked contacts will not show up.\n\nOther groups with blocked contacts will still show their messages.',
   'contact.unblockAsk': 'Unblock this contact?',
-  'contact.blockText': 'Direct messages and new groups from this contact no longer show up. Other groups still show their messages.',
+  'contact.blockText':
+    'Direct messages and new groups from this contact no longer show up. Other groups still show their messages.',
   'contact.blockedText': 'You blocked this contact. Unblocking brings the chat back.',
   'contact.blockedTitle': 'Blocked contacts',
   'contact.blockedEmpty': 'Blocked contacts will appear here.',
@@ -382,7 +424,8 @@ export const en = {
   'profile.avatarInvalid': 'This file is not a picture that the browser can read.',
   'contact.viewProfile': 'View profile',
   'contact.delete': 'Delete contact',
-  'contact.deleteAsk': 'Delete this contact? If you still share a chat, the contact stays there and only disappears from the contact list. This only affects this browser.',
+  'contact.deleteAsk':
+    'Delete this contact? If you still share a chat, the contact stays there and only disappears from the contact list. This only affects this browser.',
   'contact.deleteText': 'Removes the contact from your contact list in this browser. Chats with the contact stay.',
   'contact.nicknameHint': 'Only you see this name, on all your devices. Leave it empty to use “{name}” again.',
   'link.title': 'Open link?',
@@ -397,7 +440,8 @@ export const en = {
   'image.next': 'Next image',
   'chat.removeFile': 'Remove file',
   'chat.pasteIncompleteTitle': 'Not all files pasted',
-  'chat.pasteIncompleteText': 'The browser passed on only {n} of {count} copied files. Drag the files into the chat or choose them with 📎 instead.',
+  'chat.pasteIncompleteText':
+    'The browser passed on only {n} of {count} copied files. Drag the files into the chat or choose them with 📎 instead.',
   'e2e.title': 'End-to-end encryption',
   'e2e.invite': '✔ Connected through an invite link, which checked both keys.',
   'e2e.compare': 'Messages are end-to-end encrypted with this key. To check it, compare the fingerprints in person.',
@@ -420,27 +464,35 @@ export const en = {
   'theme.dark': 'Dark',
   'settings.chats': 'Chats and notifications',
   'settings.relays': 'Relays',
-  'relays.hint': 'Your contacts write to all of these addresses. Messages arrive through all of them and are sent through the first one that works.',
+  'relays.hint':
+    'Your contacts write to all of these addresses. Messages arrive through all of them and are sent through the first one that works.',
   'relays.add': 'Add relay',
-  'relays.addText': 'A second relay keeps you reachable when one is down. Your contacts and your other devices learn about it automatically.',
+  'relays.addText':
+    'A second relay keeps you reachable when one is down. Your contacts and your other devices learn about it automatically.',
   'relays.existing': 'Use an existing address',
   'relays.edit': 'Edit relay',
   'relays.editTitle': 'Edit relay "{addr}"',
-  'relays.editText': 'Enter the password if it was changed on the relay. It is checked and used to log in from now on; the password on the relay stays as it is.',
-  'relays.editFirst': 'This is the first relay of your profile. Its password is not sent to your other devices; change it there too.',
+  'relays.editText':
+    'Enter the password if it was changed on the relay. It is checked and used to log in from now on; the password on the relay stays as it is.',
+  'relays.editFirst':
+    'This is the first relay of your profile. Its password is not sent to your other devices; change it there too.',
   'relays.invalid': 'Enter an e-mail address.',
   'relays.known': 'This address is already one of your relays.',
   'relays.limit': 'You can have at most {n} relays.',
-  'relays.unreachable': '{host} cannot be reached. The relay may be down, or this server only connects to certain relays.',
+  'relays.unreachable':
+    '{host} cannot be reached. The relay may be down, or this server only connects to certain relays.',
   'relays.loginFailed': 'The relay rejected the address or the password.',
   'relays.remove': 'Remove relay',
   'relays.removeAsk': 'Remove relay "{addr}"?',
-  'relays.removeText': 'Messages then no longer arrive through this address, on your other devices either, and your contacts are told to write only to the remaining relays.',
+  'relays.removeText':
+    'Messages then no longer arrive through this address, on your other devices either, and your contacts are told to write only to the remaining relays.',
   'settings.devices': 'Backup and devices',
   'settings.browser': 'This browser',
   'export.title': 'Export backup',
-  'export.text': 'Saves this profile as a file for Delta Chat. On the phone, choose "I already have a profile" → "Restore from backup" and select the file. Afterwards both devices use the profile and receive all messages.',
-  'export.warning': 'Anyone with this file can use your profile and read your messages. It is not encrypted: delete it after importing and never send it to anyone.',
+  'export.text':
+    'Saves this profile as a file for Delta Chat. On the phone, choose "I already have a profile" → "Restore from backup" and select the file. Afterwards both devices use the profile and receive all messages.',
+  'export.warning':
+    'Anyone with this file can use your profile and read your messages. It is not encrypted: delete it after importing and never send it to anyone.',
   'export.download': 'Download',
 
   'scanner.starting': 'Starting camera…',

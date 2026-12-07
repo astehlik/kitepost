@@ -1,4 +1,3 @@
-
 const THEME = 'kitepost-theme';
 
 export const THEMES = ['auto', 'light', 'dark'] as const;

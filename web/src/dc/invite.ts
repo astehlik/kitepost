@@ -47,7 +47,10 @@ export function parseInvite(link: string): Invite {
   }
   const addrs: string[] = [];
   if (params.has('a')) addrs.push(normalizeAddr(params.get('a')!));
-  for (const r of (params.get('r') ?? '').split(',').filter(Boolean).slice(0, MAX_RELAYS - addrs.length)) {
+  for (const r of (params.get('r') ?? '')
+    .split(',')
+    .filter(Boolean)
+    .slice(0, MAX_RELAYS - addrs.length)) {
     addrs.push(normalizeAddr(r));
   }
   const valid = (v: string | undefined) => (v !== undefined && VALID_ID.test(v) ? v : undefined);
@@ -90,13 +93,25 @@ function shorten(name: string, length: number): string {
   return chars.length > length ? `${chars.slice(0, length - 1).join('')}_` : name;
 }
 
-export function buildContactInvite(fingerprint: string, addr: string, name: string, invitenumber: string, auth: string): string {
+export function buildContactInvite(
+  fingerprint: string,
+  addr: string,
+  name: string,
+  invitenumber: string,
+  auth: string,
+): string {
   const n = encodeComponent(shorten(name, 25)).replace(/%20/g, '+');
   return `https://i.delta.chat/#${fingerprint}&v=3&i=${invitenumber}&s=${auth}&a=${encodeComponent(addr)}&n=${n}`;
 }
 
 export function buildGroupInvite(
-  fingerprint: string, addr: string, name: string, invitenumber: string, auth: string, grpid: string, groupName: string,
+  fingerprint: string,
+  addr: string,
+  name: string,
+  invitenumber: string,
+  auth: string,
+  grpid: string,
+  groupName: string,
 ): string {
   const n = encodeComponent(shorten(name, 16)).replace(/%20/g, '+');
   const g = encodeComponent(shorten(groupName, 25)).replace(/%20/g, '+');

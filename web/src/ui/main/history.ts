@@ -19,15 +19,19 @@ export function syncHistory(main: Main) {
     pushed = true;
   };
 
-  const stop = watch(isOpen, open => {
-    if (open && !pushed) {
-      push();
-    } else if (!open && pushed) {
-      pushed = false;
-      ownBack = true;
-      history.back();
-    }
-  }, { immediate: true });
+  const stop = watch(
+    isOpen,
+    open => {
+      if (open && !pushed) {
+        push();
+      } else if (!open && pushed) {
+        pushed = false;
+        ownBack = true;
+        history.back();
+      }
+    },
+    { immediate: true },
+  );
 
   const onPop = () => {
     if (ownBack) {

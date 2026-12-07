@@ -11,8 +11,15 @@ const Popover = defineComponent({
   },
   setup(props) {
     const box = ref<HTMLElement>();
-    const outside = (ev: Event) => { if (!box.value?.contains(ev.target as Node) && ev.target !== props.anchor) props.close(); };
-    const escape = (ev: KeyboardEvent) => { if (ev.key === 'Escape') { ev.stopPropagation(); props.close(); } };
+    const outside = (ev: Event) => {
+      if (!box.value?.contains(ev.target as Node) && ev.target !== props.anchor) props.close();
+    };
+    const escape = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') {
+        ev.stopPropagation();
+        props.close();
+      }
+    };
     onMounted(() => {
       const el = box.value!;
       const rect = props.at ?? props.anchor.getBoundingClientRect();
@@ -30,12 +37,23 @@ const Popover = defineComponent({
       document.removeEventListener('pointerdown', outside, true);
       document.removeEventListener('keydown', escape, true);
     });
-    return () => <div ref={box} class="popover">{props.content()}</div>;
+    return () => (
+      <div ref={box} class="popover">
+        {props.content()}
+      </div>
+    );
   },
 });
 
 /** Opens `render` above `anchor` (or `at`) until Escape, an outside click, `close()` or its owner goes. */
-export function popover(ov: Overlays, anchor: HTMLElement, render: () => VNodeChild, o: { at?: DOMRect; focus?: string } = {}): () => void {
-  const close = ov.show(() => <Popover anchor={anchor} at={o.at} focus={o.focus} content={render} close={() => close()} />);
+export function popover(
+  ov: Overlays,
+  anchor: HTMLElement,
+  render: () => VNodeChild,
+  o: { at?: DOMRect; focus?: string } = {},
+): () => void {
+  const close = ov.show(() => (
+    <Popover anchor={anchor} at={o.at} focus={o.focus} content={render} close={() => close()} />
+  ));
   return close;
 }

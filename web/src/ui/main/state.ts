@@ -39,7 +39,9 @@ export function createMain(client: DcClient) {
       nav.view = undefined;
       nav.jump = jump;
     },
-    closeChat: () => { nav.chat = undefined; },
+    closeChat: () => {
+      nav.chat = undefined;
+    },
     closeView: () => show(undefined),
     openSettings: () => show('settings'),
     newChat: () => show('newChat'),

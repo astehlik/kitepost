@@ -9,7 +9,7 @@ import { StepActions } from '../components/StepActions';
 
 /** After setup: asks how the phone fits in, or lets the user skip it. */
 export function renderPhoneSetup(client: DcClient, canHandoff: boolean) {
-  const next = () => client.config.secured ? startMain(client) : renderBackupReminder(client);
+  const next = () => (client.config.secured ? startMain(client) : renderBackupReminder(client));
   screen({ title: () => t('phone.title'), focus: '.way-option' }, () => [
     <PhoneWizard client={client} canHandoff={canHandoff} finish={next} connected={() => startMain(client)} />,
   ]);
@@ -20,7 +20,13 @@ function renderBackupReminder(client: DcClient) {
   screen({ title: () => t('backup.title') }, () => [
     <p>{t('backup.text')}</p>,
     <StepActions skip={{ label: t('backup.later'), onClick: () => startMain(client) }}>
-      <button type="button" class="primary" onClick={() => exportDialog(pageOverlays(), client, () => startMain(client))}>{t('profile.export')}</button>
+      <button
+        type="button"
+        class="primary"
+        onClick={() => exportDialog(pageOverlays(), client, () => startMain(client))}
+      >
+        {t('profile.export')}
+      </button>
     </StepActions>,
   ]);
 }

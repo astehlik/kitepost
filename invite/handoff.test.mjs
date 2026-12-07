@@ -20,7 +20,14 @@ before(async () => {
   dir = join(root, 'handoff');
   await mkdir(join(root, 'mail', ADDR), { recursive: true });
   await writeFile(join(root, 'mail', ADDR, 'password'), hashPassword(PASSWORD));
-  const handoff = handoffs({ mailDomain: 'example.org', mailboxesDir: join(root, 'mail'), dir, chunkSize: 10, maxSize: 100, maxTotal: 150 });
+  const handoff = handoffs({
+    mailDomain: 'example.org',
+    mailboxesDir: join(root, 'mail'),
+    dir,
+    chunkSize: 10,
+    maxSize: 100,
+    maxTotal: 150,
+  });
   server = createServer(async (req, res) => {
     const path = req.url.slice(1);
     if (await handoff.api(req, res, path)) return;
@@ -36,8 +43,14 @@ after(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-const create = (size, auth = AUTH) => fetch(`${base}handoff`, { method: 'POST', headers: { Authorization: auth }, body: JSON.stringify({ size }) });
-const put = (id, token, n, bytes) => fetch(`${base}handoff/${id}/${n}`, { method: 'PUT', headers: { Authorization: `Bearer ${token}` }, body: new Uint8Array(bytes) });
+const create = (size, auth = AUTH) =>
+  fetch(`${base}handoff`, { method: 'POST', headers: { Authorization: auth }, body: JSON.stringify({ size }) });
+const put = (id, token, n, bytes) =>
+  fetch(`${base}handoff/${id}/${n}`, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${token}` },
+    body: new Uint8Array(bytes),
+  });
 
 function frames(data) {
   const out = [];
@@ -65,7 +78,10 @@ test('stores the chunks and releases them once', async () => {
 
   const download = await fetch(`${base}h/${id}/data`, { method: 'POST' });
   assert.equal(download.status, 200);
-  assert.deepEqual(frames(Buffer.from(await download.arrayBuffer())).map(f => f.length), [26, 26, 21]);
+  assert.deepEqual(
+    frames(Buffer.from(await download.arrayBuffer())).map(f => f.length),
+    [26, 26, 21],
+  );
   assert.deepEqual(await (await fetch(`${base}handoff/${id}`)).json(), { fetched: true });
   assert.equal((await fetch(`${base}h/${id}/data`, { method: 'POST' })).status, 410);
   assert.deepEqual(await readdir(dir), []);

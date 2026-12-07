@@ -1,12 +1,41 @@
 const SMILEYS: Record<string, string> = {
-  ':)': '🙂', ':-)': '🙂', ':(': '🙁', ':-(': '🙁', ';)': '😉', ';-)': '😉',
-  ':D': '😃', ':-D': '😃', 'xD': '😆', 'XD': '😆', ':P': '😛', ':-P': '😛', ':p': '😛', ':-p': '😛',
-  ';P': '😜', ';p': '😜', ':O': '😮', ':-O': '😮', ':o': '😮', ':-o': '😮', ":'(": '😢',
-  ':*': '😘', ':-*': '😘', ':|': '😐', ':-|': '😐', ':/': '😕', ':-/': '😕', '<3': '❤️', '</3': '💔',
+  ':)': '🙂',
+  ':-)': '🙂',
+  ':(': '🙁',
+  ':-(': '🙁',
+  ';)': '😉',
+  ';-)': '😉',
+  ':D': '😃',
+  ':-D': '😃',
+  xD: '😆',
+  XD: '😆',
+  ':P': '😛',
+  ':-P': '😛',
+  ':p': '😛',
+  ':-p': '😛',
+  ';P': '😜',
+  ';p': '😜',
+  ':O': '😮',
+  ':-O': '😮',
+  ':o': '😮',
+  ':-o': '😮',
+  ":'(": '😢',
+  ':*': '😘',
+  ':-*': '😘',
+  ':|': '😐',
+  ':-|': '😐',
+  ':/': '😕',
+  ':-/': '😕',
+  '<3': '❤️',
+  '</3': '💔',
 };
 
-const SMILEY = new RegExp(`(?:^|\\s)(${Object.keys(SMILEYS).sort((a, b) => b.length - a.length)
-  .map(s => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join('|')})$`);
+const SMILEY = new RegExp(
+  `(?:^|\\s)(${Object.keys(SMILEYS)
+    .sort((a, b) => b.length - a.length)
+    .map(s => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'))
+    .join('|')})$`,
+);
 
 /** The smiley that `text` ends with, as a word of its own, and where it starts. */
 export function trailingSmiley(text: string): { from: number; emoji: string } | undefined {

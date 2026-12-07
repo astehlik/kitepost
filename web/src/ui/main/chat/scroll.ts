@@ -30,7 +30,9 @@ export function chatScroll(list: HTMLElement, anchor: Element | undefined, onSta
     else if (follow) {
       const at = follow.getBoundingClientRect();
       const box = list.getBoundingClientRect();
-      list.scrollTop += centered ? at.top + at.height / 2 - box.top - list.clientHeight / 2 : at.top - box.top - ANCHOR_MARGIN;
+      list.scrollTop += centered
+        ? at.top + at.height / 2 - box.top - list.clientHeight / 2
+        : at.top - box.top - ANCHOR_MARGIN;
     }
     expected = list.scrollTop;
     size = measure();

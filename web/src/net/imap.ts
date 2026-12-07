@@ -83,7 +83,8 @@ export class ImapClient {
     if (!this.capabilities.has('METADATA') && !this.capabilities.has('METADATA-SERVER')) return undefined;
     for (const r of await this.command(`GETMETADATA "" ${entry}`)) {
       const m = /^\* METADATA "" \(\S+ (?:"((?:[^"\\]|\\.)*)"|\{LITERAL(\d+)\})\)/i.exec(r.line);
-      if (m) return m[1] !== undefined ? m[1].replace(/\\(.)/g, '$1') : new TextDecoder().decode(r.literals[Number(m[2])]);
+      if (m)
+        return m[1] !== undefined ? m[1].replace(/\\(.)/g, '$1') : new TextDecoder().decode(r.literals[Number(m[2])]);
     }
     return undefined;
   }
@@ -114,7 +115,10 @@ export class ImapClient {
       const m = /^\* SEARCH(.*)$/i.exec(r.line);
       if (m) uids.push(...m[1].trim().split(/\s+/).filter(Boolean).map(Number));
     }
-    await this.fetchUids(uids.filter(u => u > afterUid), onMessage);
+    await this.fetchUids(
+      uids.filter(u => u > afterUid),
+      onMessage,
+    );
   }
 
   /** UIDs of messages smaller than `maxBytes`. */
@@ -149,7 +153,7 @@ export class ImapClient {
     if (uids.length) await this.command(`UID STORE ${uids.join(',')} +FLAGS.SILENT (\\Seen)`);
   }
 
-    async deleteUids(uids: number[]) {
+  async deleteUids(uids: number[]) {
     if (!uids.length) return;
     await this.command(`UID STORE ${uids.join(',')} +FLAGS.SILENT (\\Deleted)`);
     await this.command(this.capabilities.has('UIDPLUS') ? `UID EXPUNGE ${uids.join(',')}` : 'EXPUNGE');

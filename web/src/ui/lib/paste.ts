@@ -1,8 +1,18 @@
-const IMAGE_EXT: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp' };
+const IMAGE_EXT: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/gif': 'gif',
+  'image/webp': 'webp',
+};
 
 /** Names of copied files from `text/uri-list` or a text of file paths; undefined if the text is something else. */
 function copiedNames(text: string, uriList: string): string[] | undefined {
-  const lines = [uriList, text].find(s => s.trim())?.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#')) ?? [];
+  const lines =
+    [uriList, text]
+      .find(s => s.trim())
+      ?.split(/\r?\n/)
+      .map(l => l.trim())
+      .filter(l => l && !l.startsWith('#')) ?? [];
   const names: string[] = [];
   for (const line of lines) {
     let path = line;

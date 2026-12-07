@@ -13,7 +13,10 @@ export class TlsSocket {
   private error: Error | undefined;
   private closed = false;
 
-  private constructor(private ws: WebSocket, private tls: TlsClient) {}
+  private constructor(
+    private ws: WebSocket,
+    private tls: TlsClient,
+  ) {}
 
   static connect(bridgeUrl: string, host: string, port: number, timeoutMs = 30_000): Promise<TlsSocket> {
     const url = new URL(bridgeUrl, location.href);
@@ -68,13 +71,17 @@ export class TlsSocket {
     if (this.closed || this.ws.readyState !== WebSocket.OPEN) return;
     const out = this.tls.take_outgoing();
     // The bridge closes the connection on WebSocket messages above 1 MiB (maxPayload).
-    for (let i = 0; i < out.length; i += FRAME_SIZE) this.ws.send(out.subarray(i, i + FRAME_SIZE) as Uint8Array<ArrayBuffer>);
+    for (let i = 0; i < out.length; i += FRAME_SIZE)
+      this.ws.send(out.subarray(i, i + FRAME_SIZE) as Uint8Array<ArrayBuffer>);
   }
 
   private append(data: Uint8Array) {
     const len = this.end - this.start;
     if (this.end + data.length > this.buf.length) {
-      const grown = len + data.length > this.buf.length ? new Uint8Array(Math.max(this.buf.length * 2, len + data.length)) : this.buf;
+      const grown =
+        len + data.length > this.buf.length
+          ? new Uint8Array(Math.max(this.buf.length * 2, len + data.length))
+          : this.buf;
       grown.set(this.buf.subarray(this.start, this.end), 0);
       this.buf = grown;
       this.start = 0;

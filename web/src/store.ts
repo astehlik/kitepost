@@ -37,7 +37,9 @@ function openDb(): Promise<IDBDatabase> {
 }
 
 async function deriveKey(passphrase: string, salt: Uint8Array): Promise<CryptoKey> {
-  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, [
+    'deriveKey',
+  ]);
   return crypto.subtle.deriveKey(
     { name: 'PBKDF2', hash: 'SHA-256', salt: salt as BufferSource, iterations: PBKDF2_ITERATIONS },
     base,
@@ -50,22 +52,32 @@ async function deriveKey(passphrase: string, salt: Uint8Array): Promise<CryptoKe
 async function seal(key: CryptoKey, value: unknown, aad: string): Promise<Sealed> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const data = new TextEncoder().encode(JSON.stringify(value));
-  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(aad) }, key, data);
+  const ct = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(aad) },
+    key,
+    data,
+  );
   return { iv, ct };
 }
 
 async function sealBytes(key: CryptoKey, data: Uint8Array, aad: string): Promise<Sealed> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(aad) }, key, data as BufferSource);
+  const ct = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(aad) },
+    key,
+    data as BufferSource,
+  );
   return { iv, ct };
 }
 
 async function unsealBytes(key: CryptoKey, sealed: Sealed, aad: string): Promise<Uint8Array> {
-  return new Uint8Array(await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv: sealed.iv as BufferSource, additionalData: new TextEncoder().encode(aad) },
-    key,
-    sealed.ct,
-  ));
+  return new Uint8Array(
+    await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: sealed.iv as BufferSource, additionalData: new TextEncoder().encode(aad) },
+      key,
+      sealed.ct,
+    ),
+  );
 }
 
 async function unseal<T>(key: CryptoKey, sealed: Sealed, aad: string): Promise<T> {
@@ -80,7 +92,10 @@ async function unseal<T>(key: CryptoKey, sealed: Sealed, aad: string): Promise<T
 export class Store {
   private writes = new Set<Promise<void>>();
 
-  private constructor(private db: IDBDatabase, private key: CryptoKey) {}
+  private constructor(
+    private db: IDBDatabase,
+    private key: CryptoKey,
+  ) {}
 
   static async exists(): Promise<boolean> {
     const db = await openDb();
@@ -190,7 +205,12 @@ export class Store {
 
   /** Deletes all records whose id starts with `prefix`. */
   async deleteAll(prefix: string) {
-    await req(this.db.transaction('records', 'readwrite').objectStore('records').delete(IDBKeyRange.bound(prefix, `${prefix}￿`)));
+    await req(
+      this.db
+        .transaction('records', 'readwrite')
+        .objectStore('records')
+        .delete(IDBKeyRange.bound(prefix, `${prefix}￿`)),
+    );
   }
 
   /** Returns all records whose id starts with `prefix`; `progress` gets the share decrypted so far, at most every 1000 records. */

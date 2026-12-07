@@ -22,7 +22,12 @@ async function decoder(): Promise<(canvas: HTMLCanvasElement) => Promise<string 
 }
 
 /** Scans a QR code with the camera; the text field accepts a pasted code instead. */
-export function scanQr(ov: Overlays, title: string, hint: string, accept: (text: string) => boolean): Promise<string | undefined> {
+export function scanQr(
+  ov: Overlays,
+  title: string,
+  hint: string,
+  accept: (text: string) => boolean,
+): Promise<string | undefined> {
   return new Promise(resolve => {
     const video = ref<HTMLVideoElement>();
     const canvas = ref<HTMLCanvasElement>();
@@ -42,16 +47,30 @@ export function scanQr(ov: Overlays, title: string, hint: string, accept: (text:
       if (accept(text)) finish(text.trim());
       else status.value = t('scanner.wrong');
     };
-    dlg = showModal(ov, { class: 'dialog scanner', onClose: () => finish(undefined), onShown: () => void start() }, () => [
-      <h2>{title}</h2>,
-      <p>{hint}</p>,
-      <div class="viewfinder"><video ref={video} muted playsinline /></div>,
-      <canvas ref={canvas} hidden />,
-      <p class="hint">{status.value}</p>,
-      <input type="text" placeholder={t('scanner.paste')} spellcheck="false" aria-label={t('scanner.pasteLabel')} autofocus
-        onInput={(ev: Event) => check((ev.target as HTMLInputElement).value)} />,
-      <div class="actions"><button onClick={() => finish(undefined)}>{t('cancel')}</button></div>,
-    ]);
+    dlg = showModal(
+      ov,
+      { class: 'dialog scanner', onClose: () => finish(undefined), onShown: () => void start() },
+      () => [
+        <h2>{title}</h2>,
+        <p>{hint}</p>,
+        <div class="viewfinder">
+          <video ref={video} muted playsinline />
+        </div>,
+        <canvas ref={canvas} hidden />,
+        <p class="hint">{status.value}</p>,
+        <input
+          type="text"
+          placeholder={t('scanner.paste')}
+          spellcheck="false"
+          aria-label={t('scanner.pasteLabel')}
+          autofocus
+          onInput={(ev: Event) => check((ev.target as HTMLInputElement).value)}
+        />,
+        <div class="actions">
+          <button onClick={() => finish(undefined)}>{t('cancel')}</button>
+        </div>,
+      ],
+    );
 
     const start = async () => {
       try {

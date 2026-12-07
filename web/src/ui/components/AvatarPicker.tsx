@@ -14,22 +14,49 @@ export const AvatarPicker = defineComponent({
     const ov = useOverlays();
     const picture = ref<HTMLInputElement>();
     const changed = ref(0);
-    const redraw = () => { changed.value++; };
+    const redraw = () => {
+      changed.value++;
+    };
     function onChange() {
       const file = picture.value!.files?.[0];
       picture.value!.value = '';
-      if (file) void avatarFromFile(file).then(props.set).then(redraw).catch(e => errorDialog(ov, e));
+      if (file)
+        void avatarFromFile(file)
+          .then(props.set)
+          .then(redraw)
+          .catch(e => errorDialog(ov, e));
     }
     return () => {
       void changed.value;
-      return <div class="avatar-row">
-        {props.preview()}
-        <div class="row">
-          <button type="button" onClick={() => picture.value!.click()}>{t('profile.avatarChoose')}</button>
-          {props.current() ? <button type="button" onClick={busyClick(ov, async () => { await props.set(undefined); redraw(); })}>{t('profile.avatarRemove')}</button> : null}
+      return (
+        <div class="avatar-row">
+          {props.preview()}
+          <div class="row">
+            <button type="button" onClick={() => picture.value!.click()}>
+              {t('profile.avatarChoose')}
+            </button>
+            {props.current() ? (
+              <button
+                type="button"
+                onClick={busyClick(ov, async () => {
+                  await props.set(undefined);
+                  redraw();
+                })}
+              >
+                {t('profile.avatarRemove')}
+              </button>
+            ) : null}
+          </div>
+          <input
+            type="file"
+            accept="image/*"
+            hidden
+            aria-label={t('profile.avatarChoose')}
+            ref={picture}
+            onChange={onChange}
+          />
         </div>
-        <input type="file" accept="image/*" hidden aria-label={t('profile.avatarChoose')} ref={picture} onChange={onChange} />
-      </div>;
+      );
     };
   },
 });

@@ -34,15 +34,21 @@ function showBar() {
   bar.setAttribute('role', 'status');
   createApp({
     render: () => [
-      <span><strong>{t('update.available')}</strong> <small>{t('update.hint')}</small></span>,
-      <button class="primary" onClick={() => location.reload()}>{t('update.reload')}</button>,
+      <span>
+        <strong>{t('update.available')}</strong> <small>{t('update.hint')}</small>
+      </span>,
+      <button class="primary" onClick={() => location.reload()}>
+        {t('update.reload')}
+      </button>,
     ],
   }).mount(bar);
   document.body.prepend(bar);
 }
 
 export function watchForUpdates() {
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) void checkForUpdate(); });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) void checkForUpdate();
+  });
   // Files of the old version are gone after a deploy, so lazy loading fails until a reload.
   window.addEventListener('vite:preloadError', () => void checkForUpdate());
   setInterval(() => void checkForUpdate(), CHECK_INTERVAL);

@@ -24,7 +24,12 @@ export async function startMain(client: DcClient) {
   void handoffAvailable(handoffBase(), client.config.addr).then(setCanHandoff);
 }
 
-const Placeholder = () => <div class="placeholder"><p>{t('pane.select')}</p><p>{t('pane.e2e')}</p></div>;
+const Placeholder = () => (
+  <div class="placeholder">
+    <p>{t('pane.select')}</p>
+    <p>{t('pane.e2e')}</p>
+  </div>
+);
 
 /** Listens to the client and the page for as long as the main view is shown. */
 function listen(main: Main) {
@@ -32,23 +37,42 @@ function listen(main: Main) {
   const listeners = new AbortController();
   const { signal } = listeners;
   let connected = false;
-  client.addEventListener('change', ev => {
-    const what = (ev as CustomEvent<string>).detail;
-    if (what === 'status') {
-      if (client.status === 'connected' && !connected) void checkForUpdate();
-      connected = client.status === 'connected';
-    }
-    main.changed(what);
-  }, { signal });
-  client.addEventListener('incoming', ev => {
-    const d = (ev as CustomEvent<Incoming>).detail;
-    const chat = client.chats.get(d.chatId);
-    if (document.hidden && chat && !chat.isRequest && 'Notification' in window && Notification.permission === 'granted') notify(main, chat, d);
-  }, { signal });
+  client.addEventListener(
+    'change',
+    ev => {
+      const what = (ev as CustomEvent<string>).detail;
+      if (what === 'status') {
+        if (client.status === 'connected' && !connected) void checkForUpdate();
+        connected = client.status === 'connected';
+      }
+      main.changed(what);
+    },
+    { signal },
+  );
+  client.addEventListener(
+    'incoming',
+    ev => {
+      const d = (ev as CustomEvent<Incoming>).detail;
+      const chat = client.chats.get(d.chatId);
+      if (
+        document.hidden &&
+        chat &&
+        !chat.isRequest &&
+        'Notification' in window &&
+        Notification.permission === 'granted'
+      )
+        notify(main, chat, d);
+    },
+    { signal },
+  );
   window.addEventListener('notify-permission', () => main.changed('notify'), { signal });
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) client.poke();
-  }, { signal });
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (!document.hidden) client.poke();
+    },
+    { signal },
+  );
   const tick = setInterval(() => main.changed('tick'), 60_000);
   signal.addEventListener('abort', () => clearInterval(tick));
   return () => listeners.abort();
@@ -81,24 +105,51 @@ const MainView = defineComponent({
     const dropping = ref(false);
     const droppable = (ev: DragEvent) => {
       const chat = nav.chat ? client.chats.get(nav.chat) : undefined;
-      return !!chat && !!ev.dataTransfer?.types.includes('Files') && main.chatPane.value?.chatId === chat.id && !chat.isRequest && !chat.left;
+      return (
+        !!chat &&
+        !!ev.dataTransfer?.types.includes('Files') &&
+        main.chatPane.value?.chatId === chat.id &&
+        !chat.isRequest &&
+        !chat.left
+      );
     };
 
     function pane() {
       const { view } = nav;
       if (view === 'newChat') {
-        return <NewChatView key="newChat" open={main.open} profile={(fp: string) => main.showContact(fp, 'newChat')} close={main.closeCurrent} />;
+        return (
+          <NewChatView
+            key="newChat"
+            open={main.open}
+            profile={(fp: string) => main.showContact(fp, 'newChat')}
+            close={main.closeCurrent}
+          />
+        );
       }
       if (view === 'settings') {
         return <SettingsView key="settings" close={main.closeCurrent} />;
       }
       if (typeof view === 'object' && 'group' in view) {
         const chatId = view.group;
-        return <GroupView key={`group:${chatId}`} chatId={chatId} profile={(fp: string) => main.showContact(fp, view)}
-          close={main.closeCurrent} deleted={main.closeView} />;
+        return (
+          <GroupView
+            key={`group:${chatId}`}
+            chatId={chatId}
+            profile={(fp: string) => main.showContact(fp, view)}
+            close={main.closeCurrent}
+            deleted={main.closeView}
+          />
+        );
       }
       if (typeof view === 'object') {
-        return <ContactView key={`contact:${view.contact}:${JSON.stringify(view.from)}`} fp={view.contact} open={main.open} close={main.closeCurrent} />;
+        return (
+          <ContactView
+            key={`contact:${view.contact}:${JSON.stringify(view.from)}`}
+            fp={view.contact}
+            open={main.open}
+            close={main.closeCurrent}
+          />
+        );
       }
       const chat = nav.chat ? client.chats.get(nav.chat) : undefined;
       return chat ? <ChatPane key={chat.id} chatId={chat.id} /> : <Placeholder />;
@@ -107,28 +158,34 @@ const MainView = defineComponent({
     return () => {
       main.version('chats');
       // Below provideMain(), so that dialogs and menus of the main view can use useMain().
-      return <OverlayHost>
-        <div class={['layout', { 'chat-open': !!nav.chat || !!nav.view }]}>
-          <aside class="sidebar"><Sidebar /></aside>
-          <section class={['pane', { dropping: dropping.value }]}
-            onDragover={(ev: DragEvent) => {
-              if (!droppable(ev)) return;
-              ev.preventDefault();
-              dropping.value = true;
-            }}
-            onDragleave={(ev: DragEvent) => {
-              if (!(ev.currentTarget as Element).contains(ev.relatedTarget as Node | null)) dropping.value = false;
-            }}
-            onDrop={(ev: DragEvent) => {
-              dropping.value = false;
-              if (!droppable(ev)) return;
-              ev.preventDefault();
-              main.chatPane.value?.attach([...ev.dataTransfer?.files ?? []]);
-            }}>
-            {pane()}
-          </section>
-        </div>
-      </OverlayHost>;
+      return (
+        <OverlayHost>
+          <div class={['layout', { 'chat-open': !!nav.chat || !!nav.view }]}>
+            <aside class="sidebar">
+              <Sidebar />
+            </aside>
+            <section
+              class={['pane', { dropping: dropping.value }]}
+              onDragover={(ev: DragEvent) => {
+                if (!droppable(ev)) return;
+                ev.preventDefault();
+                dropping.value = true;
+              }}
+              onDragleave={(ev: DragEvent) => {
+                if (!(ev.currentTarget as Element).contains(ev.relatedTarget as Node | null)) dropping.value = false;
+              }}
+              onDrop={(ev: DragEvent) => {
+                dropping.value = false;
+                if (!droppable(ev)) return;
+                ev.preventDefault();
+                main.chatPane.value?.attach([...(ev.dataTransfer?.files ?? [])]);
+              }}
+            >
+              {pane()}
+            </section>
+          </div>
+        </OverlayHost>
+      );
     };
   },
 });

@@ -20,17 +20,21 @@ export const de: Record<keyof typeof en, string> = {
   'loading.hint': 'Große Profile brauchen einige Sekunden.',
   'unlock.forgot': 'Passphrase vergessen? Profil löschen',
   'unlock.deleteTitle': 'Profil löschen?',
-  'unlock.deleteText': 'Alle Nachrichten und Schlüssel in diesem Browser werden gelöscht. Das lässt sich nicht rückgängig machen.',
-  'unlock.deleteBlocked': 'Das Profil ist noch in einem anderen Tab geöffnet. Schließe es dort, dann wird das Profil gelöscht.',
+  'unlock.deleteText':
+    'Alle Nachrichten und Schlüssel in diesem Browser werden gelöscht. Das lässt sich nicht rückgängig machen.',
+  'unlock.deleteBlocked':
+    'Das Profil ist noch in einem anderen Tab geöffnet. Schließe es dort, dann wird das Profil gelöscht.',
   'unlock.wrong': 'Falsche Passphrase',
   'remember.label': 'In diesem Browser entsperrt bleiben',
-  'remember.hint': 'Dieser Browser öffnet deine Chats dann ohne Passphrase. Wer dieses Browserprofil benutzen kann, kann sie lesen. Nutze das nur auf deinem eigenen Gerät.',
+  'remember.hint':
+    'Dieser Browser öffnet deine Chats dann ohne Passphrase. Wer dieses Browserprofil benutzen kann, kann sie lesen. Nutze das nur auf deinem eigenen Gerät.',
   'update.available': 'Eine neue Version von Kitepost ist verfügbar.',
   'update.hint': 'Ohne „In diesem Browser entsperrt bleiben“ brauchst du danach wieder deine Passphrase.',
   'update.reload': 'Neu laden',
 
   'welcome.title': 'Willkommen bei Kitepost',
-  'welcome.text': 'Deine Chats werden verschlüsselt in diesem Browser gespeichert, damit niemand sonst sie lesen kann, der ihn benutzt. Wähle dafür eine Passphrase: ein Passwort, das nur dieser Browser kennt. Du brauchst sie, um deine Chats zu öffnen. Sie verlässt dieses Gerät nie und lässt sich nicht zurücksetzen.',
+  'welcome.text':
+    'Deine Chats werden verschlüsselt in diesem Browser gespeichert, damit niemand sonst sie lesen kann, der ihn benutzt. Wähle dafür eine Passphrase: ein Passwort, das nur dieser Browser kennt. Du brauchst sie, um deine Chats zu öffnen. Sie verlässt dieses Gerät nie und lässt sich nicht zurücksetzen.',
   'passphrase.label': 'Passphrase',
   'passphrase.hint': 'Mindestens 10 Zeichen.',
   'passphrase.repeat': 'Passphrase wiederholen',
@@ -44,14 +48,18 @@ export const de: Record<keyof typeof en, string> = {
   'setup.relayHintAuto': 'Leer lassen, um eines automatisch wählen zu lassen.',
   'setup.relayAutoPlaceholder': 'automatisch gewählt',
   'setup.relayList': 'Liste der Chatmail-Relays',
-  'setup.relayAuto': 'Der Server für deine Adresse wird automatisch gewählt. Um selbst einen zu wählen, öffne „Erweitert“.',
-  'setup.newText': 'Gib den Namen ein, den deine Kontakte sehen sollen. Deine Adresse wird für dich angelegt, ein Passwort brauchst du nicht.',
+  'setup.relayAuto':
+    'Der Server für deine Adresse wird automatisch gewählt. Um selbst einen zu wählen, öffne „Erweitert“.',
+  'setup.newText':
+    'Gib den Namen ein, den deine Kontakte sehen sollen. Deine Adresse wird für dich angelegt, ein Passwort brauchst du nicht.',
   'setup.searchingRelay': 'Suche ein Chatmail-Relay…',
   'setup.creatingOn': 'Lege deine Adresse auf {host} an…',
-  'setup.noRelay': 'Kein Chatmail-Relay war erreichbar. Prüfe deine Verbindung oder wähle unter „Erweitert“ selbst ein Relay.',
+  'setup.noRelay':
+    'Kein Chatmail-Relay war erreichbar. Prüfe deine Verbindung oder wähle unter „Erweitert“ selbst ein Relay.',
   'setup.back': 'Zurück',
   'setup.login': 'Anmelden',
-  'setup.existingHint': 'Nur für eine Adresse, die noch kein Gerät nutzt. Nutzt du sie schon in Delta Chat, wähle „Ich nutze Delta Chat schon“.',
+  'setup.existingHint':
+    'Nur für eine Adresse, die noch kein Gerät nutzt. Nutzt du sie schon in Delta Chat, wähle „Ich nutze Delta Chat schon“.',
   'setup.email': 'E-Mail-Adresse',
   'setup.password': 'Passwort',
   'setup.advanced': 'Erweitert',
@@ -62,69 +70,94 @@ export const de: Record<keyof typeof en, string> = {
   'import.file': 'Backup importieren…',
   'import.scan': 'QR-Code vom Handy scannen',
   'import.scanMore': 'Nur für angepasste Delta-Chat-Apps: mit QR-Code übertragen',
-  'import.scanNote': 'Das klappt nur mit inoffiziellen, angepassten Delta-Chat-Apps, die Zweitgeräte über das Chatmail-Relay hinzufügen. Die offiziellen Apps aus den App Stores können das noch nicht; nimm mit ihnen die Backup-Datei.',
+  'import.scanNote':
+    'Das klappt nur mit inoffiziellen, angepassten Delta-Chat-Apps, die Zweitgeräte über das Chatmail-Relay hinzufügen. Die offiziellen Apps aus den App Stores können das noch nicht; nimm mit ihnen die Backup-Datei.',
   'import.scanTitle': 'Als Zweitgerät hinzufügen',
-  'import.scanHint': 'Öffne auf deinem Handy Delta Chat → Einstellungen → Zweitgerät hinzufügen und scanne den angezeigten QR-Code.',
+  'import.scanHint':
+    'Öffne auf deinem Handy Delta Chat → Einstellungen → Zweitgerät hinzufügen und scanne den angezeigten QR-Code.',
   'import.connecting': 'Verbinde mit deinem Handy…',
   'import.receiving': 'Empfange… {percent} %',
   'way.legend': 'Wie möchtest du beginnen?',
   'backup.title': 'Profil sichern',
-  'key.warning': 'Ein anderes Gerät nutzt diese Adresse mit einem eigenen Schlüssel. Es kann nicht lesen, was du hier schreibst, und die Geräte sind nicht synchron.',
-  'key.replacePhone': 'Ersetze dort das Profil: Lösche es in Delta Chat und übernimm es mit „Handy einrichten“ aus diesem Browser.',
-  'key.replaceBackup': 'Ersetze dort das Profil: Lösche es in Delta Chat und stelle es aus einem Backup dieses Browsers wieder her.',
+  'key.warning':
+    'Ein anderes Gerät nutzt diese Adresse mit einem eigenen Schlüssel. Es kann nicht lesen, was du hier schreibst, und die Geräte sind nicht synchron.',
+  'key.replacePhone':
+    'Ersetze dort das Profil: Lösche es in Delta Chat und übernimm es mit „Handy einrichten“ aus diesem Browser.',
+  'key.replaceBackup':
+    'Ersetze dort das Profil: Lösche es in Delta Chat und stelle es aus einem Backup dieses Browsers wieder her.',
   'key.hide': 'Ausblenden',
-  'backup.text': 'Dein Profil gibt es bisher nur in diesem Browser. Werden die Browserdaten gelöscht, sind deine Chats weg. Exportiere jetzt ein Backup oder richte später unter „Einstellungen → Handy einrichten“ dein Handy ein.',
+  'backup.text':
+    'Dein Profil gibt es bisher nur in diesem Browser. Werden die Browserdaten gelöscht, sind deine Chats weg. Exportiere jetzt ein Backup oder richte später unter „Einstellungen → Handy einrichten“ dein Handy ein.',
   'backup.later': 'Später',
   'backup.attention': 'noch kein Backup',
-  'backup.unsecured': 'Dieses Profil gibt es bisher nur in diesem Browser. Exportiere ein Backup oder richte dein Handy ein, damit deine Chats nicht verloren gehen, wenn die Browserdaten gelöscht werden.',
+  'backup.unsecured':
+    'Dieses Profil gibt es bisher nur in diesem Browser. Exportiere ein Backup oder richte dein Handy ein, damit deine Chats nicht verloren gehen, wenn die Browserdaten gelöscht werden.',
   'way.new': 'Neues Profil erstellen',
   'way.newShort': 'Du bekommst eine neue, eigene Adresse. Sie wird für dich angelegt, du gibst nur einen Namen ein.',
-  'way.deltaChatShort': 'Nutze dein Profil aus Delta Chat auf dem Handy oder Computer auch hier, mit allen Chats und Kontakten.',
+  'way.deltaChatShort':
+    'Nutze dein Profil aus Delta Chat auf dem Handy oder Computer auch hier, mit allen Chats und Kontakten.',
   'way.otherBrowserShort': 'Übernimm dein Profil aus dem anderen Browser; danach nutzen es beide Browser.',
   'way.login': 'Mit Adresse und Passwort anmelden',
   'way.loginShort': 'Für eine Adresse, die noch kein Gerät nutzt, etwa von deinem eigenen E-Mail-Anbieter.',
   'way.deltaChat': 'Ich nutze Delta Chat schon',
   'way.otherBrowser': 'Mein Profil ist in einem anderen Browser',
-  'way.deltaChatText': 'Verwende dasselbe Profil wie in Delta Chat. Chats, Kontakte und Schlüssel werden übernommen, und neue Nachrichten kommen auf beiden Geräten an.',
-  'way.deltaChatExport': 'Wähle in Delta Chat auf Android, iOS oder dem Computer „Einstellungen → Chats und Medien → Backup exportieren“.',
-  'way.otherBrowserText': 'Wähle im anderen Browser „Einstellungen → Auf anderes Gerät übertragen“. Öffne den dort angezeigten Link in diesem Browser oder füge ihn hier ein.',
+  'way.deltaChatText':
+    'Verwende dasselbe Profil wie in Delta Chat. Chats, Kontakte und Schlüssel werden übernommen, und neue Nachrichten kommen auf beiden Geräten an.',
+  'way.deltaChatExport':
+    'Wähle in Delta Chat auf Android, iOS oder dem Computer „Einstellungen → Chats und Medien → Backup exportieren“.',
+  'way.otherBrowserText':
+    'Wähle im anderen Browser „Einstellungen → Auf anderes Gerät übertragen“. Öffne den dort angezeigten Link in diesem Browser oder füge ihn hier ein.',
   'way.otherBrowserExport': 'Wähle im anderen Browser „Einstellungen → Backup exportieren“.',
-  'way.transfer': 'Bring die Backup-Datei auf dieses Gerät, etwa per Kabel oder Cloud-Speicher, falls sie nicht schon hier ist.',
+  'way.transfer':
+    'Bring die Backup-Datei auf dieses Gerät, etwa per Kabel oder Cloud-Speicher, falls sie nicht schon hier ist.',
   'way.importHere': 'Wähle unten „Backup importieren“.',
-  'way.oneKey': 'Melde dich hier nicht mit Adresse und Passwort an: Sonst könnte ein Gerät die Nachrichten des anderen nicht lesen.',
-  'devices.phoneText': 'Übertrage dieses Profil in Delta Chat auf dem Handy oder verbinde das eigene Profil deines Handys.',
-  'devices.transferText': 'Nutze dieses Profil in einem anderen Browser oder auf einem anderen Server, per Link oder QR-Code.',
+  'way.oneKey':
+    'Melde dich hier nicht mit Adresse und Passwort an: Sonst könnte ein Gerät die Nachrichten des anderen nicht lesen.',
+  'devices.phoneText':
+    'Übertrage dieses Profil in Delta Chat auf dem Handy oder verbinde das eigene Profil deines Handys.',
+  'devices.transferText':
+    'Nutze dieses Profil in einem anderen Browser oder auf einem anderen Server, per Link oder QR-Code.',
   'devices.exportText': 'Speichert dein Profil als Datei, zur Sicherung oder zum Wiederherstellen in Delta Chat.',
   'transfer.button': 'Auf anderes Gerät übertragen',
   'transfer.title': 'Profil auf ein anderes Gerät übertragen',
-  'transfer.text': 'Öffne diesen Link im anderen Browser oder scanne dort den Code. Lass dieses Fenster offen, bis die Übertragung fertig ist. Wer den Link hat, bekommt dein ganzes Profil, schick ihn also nur an dich selbst.',
+  'transfer.text':
+    'Öffne diesen Link im anderen Browser oder scanne dort den Code. Lass dieses Fenster offen, bis die Übertragung fertig ist. Wer den Link hat, bekommt dein ganzes Profil, schick ihn also nur an dich selbst.',
   'transfer.link': 'Übertragungslink',
   'transfer.copyLink': 'Link kopieren',
   'transfer.copyCode': 'Nur Code kopieren',
   'transfer.instance': 'Web-Adresse',
-  'transfer.instanceHint': 'Die Web-Adresse, die der Link öffnet. Ändere sie, um das Profil zu einem anderen Server mitzunehmen.',
-  'transfer.foreign': 'Du überträgst dein Profil an einen anderen Server. Nutze nur einen, dessen Betreiber du vertraust: Sein Code erhält dein Profil samt Schlüssel.',
+  'transfer.instanceHint':
+    'Die Web-Adresse, die der Link öffnet. Ändere sie, um das Profil zu einem anderen Server mitzunehmen.',
+  'transfer.foreign':
+    'Du überträgst dein Profil an einen anderen Server. Nutze nur einen, dessen Betreiber du vertraust: Sein Code erhält dein Profil samt Schlüssel.',
   'transfer.badBase': 'Gib die Web-Adresse von Delta Chat im Browser ein, beginnend mit https://.',
   'transfer.waiting': 'Warte auf das andere Gerät…',
   'transfer.done': '✓ Das andere Gerät hat dein Profil.',
   'transfer.failed': 'Die Übertragung hat nicht geklappt.',
-  'transfer.unsupported': 'Dein Chatmail-Relay bietet keine Übertragung an. Exportiere stattdessen ein Backup und importiere es auf dem anderen Gerät.',
+  'transfer.unsupported':
+    'Dein Chatmail-Relay bietet keine Übertragung an. Exportiere stattdessen ein Backup und importiere es auf dem anderen Gerät.',
   'transfer.pasteLabel': 'Link oder Code aus dem anderen Browser',
   'transfer.take': 'Profil übernehmen',
   'transfer.scan': 'QR-Code scannen',
   'transfer.scanTitle': 'Übertragungscode scannen',
-  'transfer.scanHint': 'Wähle im anderen Browser „Einstellungen → Auf anderes Gerät übertragen“ und scanne den angezeigten QR-Code.',
+  'transfer.scanHint':
+    'Wähle im anderen Browser „Einstellungen → Auf anderes Gerät übertragen“ und scanne den angezeigten QR-Code.',
   'transfer.invalid': 'Das ist kein Übertragungslink.',
   'transfer.connecting': 'Verbinde mit dem anderen Gerät…',
-  'transfer.unreachable': 'Das andere Gerät war über {host} nicht erreichbar. Zeigt es den Code noch? Falls ja, darf sich dieser Server vielleicht nicht mit {host} verbinden.',
-  'transfer.hasProfile': 'Dieser Browser hat schon ein Profil, deshalb wurde der Übertragungslink nicht verwendet. Um das Profil zu ersetzen, lösche es hier zuerst.',
+  'transfer.unreachable':
+    'Das andere Gerät war über {host} nicht erreichbar. Zeigt es den Code noch? Falls ja, darf sich dieser Server vielleicht nicht mit {host} verbinden.',
+  'transfer.hasProfile':
+    'Dieser Browser hat schon ein Profil, deshalb wurde der Übertragungslink nicht verwendet. Um das Profil zu ersetzen, lösche es hier zuerst.',
   'transfer.welcome': 'Wähle zuerst eine Passphrase. Danach wird dein Profil vom anderen Gerät übernommen.',
   'transfer.orFile': 'Kein Link? Backup-Datei verwenden',
-  'import.loginFailed': 'Die Anmeldung bei {host} ist fehlgeschlagen: {error}. Dieser Server darf sich vielleicht nicht mit diesem Relay verbinden.',
+  'import.loginFailed':
+    'Die Anmeldung bei {host} ist fehlgeschlagen: {error}. Dieser Server darf sich vielleicht nicht mit diesem Relay verbinden.',
   'import.signingIn': 'Anmelden als {addr}…',
 
-  'connect.text': 'Öffne Delta Chat auf deinem Handy, tippe auf den QR-Code-Knopf und scanne diesen Code. Die Profile auf deinem Handy und in diesem Browser werden verifizierte Kontakte und können sofort miteinander schreiben.',
-  'connect.textHere': 'Tippe auf den Knopf: Delta Chat öffnet die Einladung. Die Profile in Delta Chat und in diesem Browser werden verifizierte Kontakte und können sofort miteinander schreiben.',
+  'connect.text':
+    'Öffne Delta Chat auf deinem Handy, tippe auf den QR-Code-Knopf und scanne diesen Code. Die Profile auf deinem Handy und in diesem Browser werden verifizierte Kontakte und können sofort miteinander schreiben.',
+  'connect.textHere':
+    'Tippe auf den Knopf: Delta Chat öffnet die Einladung. Die Profile in Delta Chat und in diesem Browser werden verifizierte Kontakte und können sofort miteinander schreiben.',
   'connect.open': 'In Delta Chat öffnen',
   'invite.link': 'Einladungslink',
 
@@ -140,22 +173,27 @@ export const de: Record<keyof typeof en, string> = {
   'phone.askExisting': 'Ja, ich chatte dort schon',
   'phone.askExistingText': 'Delta Chat auf deinem Handy hat schon eine eigene Adresse.',
   'phone.askSkip': 'Ich möchte es nicht auf dem Handy nutzen',
-  'phone.askSkipText': 'Nur hier im Browser schreiben. Dein Handy kannst du später unter „Einstellungen → Handy einrichten“ einrichten.',
+  'phone.askSkipText':
+    'Nur hier im Browser schreiben. Dein Handy kannst du später unter „Einstellungen → Handy einrichten“ einrichten.',
   'phone.existingAsk': 'Was soll dein Handy mit diesem Profil machen?',
   'phone.addProfile': 'Dieses Profil hinzufügen',
-  'phone.addProfileText': 'Delta Chat kann mehrere Profile verwalten. Handy und Browser haben dann die Chats dieses Profils gemeinsam.',
+  'phone.addProfileText':
+    'Delta Chat kann mehrere Profile verwalten. Handy und Browser haben dann die Chats dieses Profils gemeinsam.',
   'phone.connectOnly': 'Nur als Kontakte verbinden',
   'phone.connectOnlyText': 'Beide Profile bleiben getrennt und können sich schreiben.',
   'phone.replace': 'Stattdessen das Handyprofil nutzen',
   'phone.replaceText': 'Dieses Profil wird gelöscht und das Profil deines Handys aus einem Backup übernommen.',
-  'phone.replaceDetail': 'Damit wird das Profil {addr} mit seinen Chats und Schlüsseln aus diesem Browser gelöscht. Danach richtest du diesen Browser mit einem Backup deines Handys ein: Wähle in Delta Chat „Einstellungen → Chats und Medien → Backup exportieren“.',
+  'phone.replaceDetail':
+    'Damit wird das Profil {addr} mit seinen Chats und Schlüsseln aus diesem Browser gelöscht. Danach richtest du diesen Browser mit einem Backup deines Handys ein: Wähle in Delta Chat „Einstellungen → Chats und Medien → Backup exportieren“.',
   'phone.replaceButton': 'Profil löschen',
   'phone.stepOf': 'Schritt {n} von {total}: {title}',
   'phone.installTitle': 'Delta Chat installieren',
-  'phone.installText': 'Scanne diesen Code mit der Kamera deines Handys und installiere Delta Chat aus deinem App Store. Alle Versionen findest du auf get.delta.chat.',
+  'phone.installText':
+    'Scanne diesen Code mit der Kamera deines Handys und installiere Delta Chat aus deinem App Store. Alle Versionen findest du auf get.delta.chat.',
   'phone.installed': 'Installiert',
   'phone.transferTitle': 'Profil aufs Handy übertragen',
-  'phone.text': 'Scanne diesen Code mit der Kamera deines Handys und tippe auf der Seite, die sich öffnet, auf „Profildatei speichern“.',
+  'phone.text':
+    'Scanne diesen Code mit der Kamera deines Handys und tippe auf der Seite, die sich öffnet, auf „Profildatei speichern“.',
   'phone.exportText': 'Exportiere ein Backup und bring die Datei aufs Handy, etwa per Kabel oder Cloud-Speicher.',
   'phone.finished': 'Fertig',
   'phone.saved': 'Gespeichert',
@@ -163,19 +201,25 @@ export const de: Record<keyof typeof en, string> = {
   'phone.restoreTitle': 'In Delta Chat wiederherstellen',
   'phone.restoreOpen': 'Öffne Delta Chat auf deinem Handy.',
   'phone.restoreAdd': 'Tippe in der Chatliste auf dein Profilbild und füge ein neues Profil hinzu.',
-  'phone.restore': 'Tippe auf „Ich habe bereits ein Profil“ → „Aus Backup wiederherstellen“ und wähle die gespeicherte Datei, meist unter „Downloads“.',
-  'phone.restoreWarn': 'Mit der Datei kann jeder deine Nachrichten lesen. Lösche sie, sobald Delta Chat sie wiederhergestellt hat.',
+  'phone.restore':
+    'Tippe auf „Ich habe bereits ein Profil“ → „Aus Backup wiederherstellen“ und wähle die gespeicherte Datei, meist unter „Downloads“.',
+  'phone.restoreWarn':
+    'Mit der Datei kann jeder deine Nachrichten lesen. Lösche sie, sobald Delta Chat sie wiederhergestellt hat.',
   'phone.preparing': 'Code wird vorbereitet …',
   'phone.uploading': 'Code wird vorbereitet … {percent} %',
-  'phone.tooLarge': 'Dein Profil ist zu groß für den Code ({size} MB, höchstens {max} MB). Exportiere stattdessen ein Backup und stelle es in Delta Chat wieder her: „Ich habe bereits ein Profil“ → „Aus Backup wiederherstellen“.',
-  'phone.waiting': 'Der Code funktioniert einmal und 15 Minuten lang. Wer ihn scannt, bekommt dein Profil, zeige ihn also niemandem.',
+  'phone.tooLarge':
+    'Dein Profil ist zu groß für den Code ({size} MB, höchstens {max} MB). Exportiere stattdessen ein Backup und stelle es in Delta Chat wieder her: „Ich habe bereits ein Profil“ → „Aus Backup wiederherstellen“.',
+  'phone.waiting':
+    'Der Code funktioniert einmal und 15 Minuten lang. Wer ihn scannt, bekommt dein Profil, zeige ihn also niemandem.',
   'phone.expired': 'Der Code ist abgelaufen.',
   'phone.failed': 'Der Code konnte nicht erstellt werden.',
   'phone.newCode': 'Neuer Code',
   'phone.secondDevice': 'Code für „Als Zweitgerät hinzufügen“ zeigen',
   'phone.secondDeviceMore': 'Nur für angepasste Delta-Chat-Apps: als Zweitgerät hinzufügen',
-  'phone.secondDeviceScan': 'Tippe in Delta Chat auf deinem Handy auf „Ich habe bereits ein Profil“ → „Als Zweitgerät hinzufügen“ und scanne diesen Code.',
-  'phone.secondDeviceNote': 'Das klappt nur mit inoffiziellen, angepassten Delta-Chat-Apps, die Zweitgeräte über das Chatmail-Relay hinzufügen. Die offiziellen Apps aus den App Stores können das noch nicht; nimm mit ihnen den Code oben.',
+  'phone.secondDeviceScan':
+    'Tippe in Delta Chat auf deinem Handy auf „Ich habe bereits ein Profil“ → „Als Zweitgerät hinzufügen“ und scanne diesen Code.',
+  'phone.secondDeviceNote':
+    'Das klappt nur mit inoffiziellen, angepassten Delta-Chat-Apps, die Zweitgeräte über das Chatmail-Relay hinzufügen. Die offiziellen Apps aus den App Stores können das noch nicht; nimm mit ihnen den Code oben.',
   'phone.sending': 'Sende … {percent} %',
   'phone.transferred': '✓ Dein Handy hat das Profil.',
   'phone.transferFailed': 'Die Übertragung hat nicht geklappt. Nimm stattdessen den Code für die Kamera.',
@@ -208,7 +252,8 @@ export const de: Record<keyof typeof en, string> = {
   'chat.lastSeen': 'Zuletzt gesehen {when}',
   'timer.title': 'Verschwindende Nachrichten',
   'timer.off': 'Aus',
-  'timer.text': 'Neue Nachrichten in diesem Chat verschwinden für alle nach dieser Zeit, sobald sie gelesen wurden, hier und auf dem Server.',
+  'timer.text':
+    'Neue Nachrichten in diesem Chat verschwinden für alle nach dieser Zeit, sobald sie gelesen wurden, hier und auf dem Server.',
   'timer.current': 'Verschwindende Nachrichten: {duration}',
   'mark.ephemeral': 'Verschwindet',
   'list.empty': 'Noch keine Chats. Teile deinen Einladungslink oder füge einen Kontakt hinzu.',
@@ -222,8 +267,10 @@ export const de: Record<keyof typeof en, string> = {
   'chat.deleteChat': 'Chat löschen',
   'chat.deleteHere': 'Löscht den Chat und alle seine Nachrichten in diesem Browser.',
   'chat.deleteEverywhere': 'Löscht den Chat und alle seine Nachrichten hier und auf deinen anderen Geräten.',
-  'chat.deleteKeepContact': '{name} behält die Nachrichten und ihr bleibt verbunden: Mit der nächsten Nachricht erscheint der Chat wieder.',
-  'chat.deleteKeepGroup': 'Du bleibst Mitglied und die anderen behalten die Nachrichten: Mit der nächsten Nachricht in der Gruppe erscheint der Chat wieder.',
+  'chat.deleteKeepContact':
+    '{name} behält die Nachrichten und ihr bleibt verbunden: Mit der nächsten Nachricht erscheint der Chat wieder.',
+  'chat.deleteKeepGroup':
+    'Du bleibst Mitglied und die anderen behalten die Nachrichten: Mit der nächsten Nachricht in der Gruppe erscheint der Chat wieder.',
   'chat.deleteUndo': 'Das lässt sich nicht rückgängig machen.',
   'chat.search': 'Chats durchsuchen',
   'chat.clear': 'Chat leeren',
@@ -254,13 +301,15 @@ export const de: Record<keyof typeof en, string> = {
   'notify.enable': 'Benachrichtigungen aktivieren',
   'notify.later': 'Später',
   'notify.granted': 'In diesem Browser erlaubt.',
-  'notify.denied': 'In diesem Browser blockiert. Erlaube Benachrichtigungen in den Website-Einstellungen, meist hinter dem Symbol links neben der Adresse.',
+  'notify.denied':
+    'In diesem Browser blockiert. Erlaube Benachrichtigungen in den Website-Einstellungen, meist hinter dem Symbol links neben der Adresse.',
   'profile.dateFormat': 'Datumsformat',
   'date.auto': 'Automatisch',
   'date.en-US': 'Englisch (US)',
   'date.en-GB': 'Englisch (UK)',
   'date.de-DE': 'Deutsch',
-  'profile.notifyHint': 'Benachrichtigungen gehen an dein Betriebssystem, das sie auch auf dem Sperrbildschirm zeigen kann.',
+  'profile.notifyHint':
+    'Benachrichtigungen gehen an dein Betriebssystem, das sie auch auf dem Sperrbildschirm zeigen kann.',
   'chat.react': 'Reagieren',
   'chat.reply': 'Antworten',
   'chat.replyCancel': 'Antwort abbrechen',
@@ -270,7 +319,8 @@ export const de: Record<keyof typeof en, string> = {
   'chat.deleteMessage': 'Nachricht löschen',
   'chat.deleteMessageTitle': 'Nachricht löschen?',
   'chat.deleteMessageText': '„Für mich löschen“ entfernt sie hier und auf deinen anderen Geräten.',
-  'chat.deleteMessageTextOwn': '„Für mich löschen“ entfernt sie hier und auf deinen anderen Geräten. „Für alle löschen“ bittet auch die Apps der anderen, sie zu entfernen.',
+  'chat.deleteMessageTextOwn':
+    '„Für mich löschen“ entfernt sie hier und auf deinen anderen Geräten. „Für alle löschen“ bittet auch die Apps der anderen, sie zu entfernen.',
   'chat.deleteForMe': 'Für mich löschen',
   'chat.deleteForAll': 'Für alle löschen',
   'chat.delete': 'Löschen',
@@ -291,8 +341,10 @@ export const de: Record<keyof typeof en, string> = {
   'chat.unsave': 'Aus Gespeicherten entfernen',
   'chat.showOriginal': 'Im Chat anzeigen',
   'saved.about': 'Über gespeicherte Nachrichten',
-  'saved.notes': 'Gespeicherte Nachrichten ist dein Chat mit dir selbst. Was du hier schreibst, ist eine Notiz, die nur du lesen kannst.',
-  'saved.copies': 'Mit „Speichern“ im Menü einer Nachricht legst du hier eine Kopie davon ab. Die Kopie bleibt erhalten, wenn das Original gelöscht wird. Solange es das Original gibt, zeigt die Kopie seinen Chat und führt dich dorthin.',
+  'saved.notes':
+    'Gespeicherte Nachrichten ist dein Chat mit dir selbst. Was du hier schreibst, ist eine Notiz, die nur du lesen kannst.',
+  'saved.copies':
+    'Mit „Speichern“ im Menü einer Nachricht legst du hier eine Kopie davon ab. Die Kopie bleibt erhalten, wenn das Original gelöscht wird. Solange es das Original gibt, zeigt die Kopie seinen Chat und führt dich dorthin.',
   'saved.sync': 'Notizen und gespeicherte Kopien erscheinen auf allen deinen Geräten.',
   'mark.showSaved': 'In gespeicherten Nachrichten anzeigen',
   'chat.select': 'Auswählen',
@@ -334,8 +386,10 @@ export const de: Record<keyof typeof en, string> = {
 
   'invite.myTitle': 'Meine Einladung',
   'invite.groupTitle': 'Gruppeneinladung',
-  'invite.myText': 'Teile diesen Link oder lass dein Gegenüber den QR-Code mit Delta Chat scannen. Wer ihn nutzt, bekommt eine verifizierte, Ende-zu-Ende-verschlüsselte Verbindung zu dir.',
-  'invite.groupText': 'Jede Person mit diesem Link kann der Gruppe beitreten. Teile ihn nur über einen vertrauenswürdigen Weg.',
+  'invite.myText':
+    'Teile diesen Link oder lass dein Gegenüber den QR-Code mit Delta Chat scannen. Wer ihn nutzt, bekommt eine verifizierte, Ende-zu-Ende-verschlüsselte Verbindung zu dir.',
+  'invite.groupText':
+    'Jede Person mit diesem Link kann der Gruppe beitreten. Teile ihn nur über einen vertrauenswürdigen Weg.',
   'invite.copy': 'Link kopieren',
   'invite.copied': 'Kopiert ✓',
   'invite.copyFailed': 'Markiert, mit Strg+C kopieren',
@@ -351,14 +405,17 @@ export const de: Record<keyof typeof en, string> = {
   'group.searchMembers': 'Mitglieder durchsuchen',
   'group.add': 'Mitglieder hinzufügen',
   'group.addConfirm': 'Hinzufügen',
-  'group.noMoreContacts': 'Alle deine Kontakte sind schon in dieser Gruppe. Andere können über den Einladungslink der Gruppe beitreten.',
+  'group.noMoreContacts':
+    'Alle deine Kontakte sind schon in dieser Gruppe. Andere können über den Einladungslink der Gruppe beitreten.',
   'group.remove': '{name} entfernen',
   'group.removeTitle': 'Mitglied entfernen?',
   'group.removeConfirm': 'Entfernen',
-  'group.removeText': '{name} bekommt keine neuen Nachrichten dieser Gruppe mehr. Alle Mitglieder sehen, dass du {name} entfernt hast.',
+  'group.removeText':
+    '{name} bekommt keine neuen Nachrichten dieser Gruppe mehr. Alle Mitglieder sehen, dass du {name} entfernt hast.',
   'group.leave': 'Gruppe verlassen',
   'group.leaveTitle': 'Gruppe verlassen?',
-  'group.leaveText': 'Du bekommst keine Nachrichten mehr daraus und kannst nicht mehr darin schreiben. Der Chat mit seinen Nachrichten bleibt hier, bis du ihn löschst, und die anderen Mitglieder sehen, dass du gegangen bist.',
+  'group.leaveText':
+    'Du bekommst keine Nachrichten mehr daraus und kannst nicht mehr darin schreiben. Der Chat mit seinen Nachrichten bleibt hier, bis du ihn löschst, und die anderen Mitglieder sehen, dass du gegangen bist.',
 
   'contact.sendMessage': 'Nachricht senden',
   'contact.relay': 'Relay-Adresse',
@@ -371,9 +428,11 @@ export const de: Record<keyof typeof en, string> = {
   'contact.noSharedChats': 'Keine',
   'contact.block': 'Kontakt blockieren',
   'contact.unblock': 'Kontakt nicht mehr blockieren',
-  'contact.blockAsk': 'Diesen Kontakt blockieren?\n\nDirektnachrichten oder Gruppen, die von blockierten Kontakten erstellt wurden, werden nicht angezeigt.\n\nIn anderen Gruppen mit blockierten Kontakten werden deren Nachrichten weiterhin angezeigt.',
+  'contact.blockAsk':
+    'Diesen Kontakt blockieren?\n\nDirektnachrichten oder Gruppen, die von blockierten Kontakten erstellt wurden, werden nicht angezeigt.\n\nIn anderen Gruppen mit blockierten Kontakten werden deren Nachrichten weiterhin angezeigt.',
   'contact.unblockAsk': 'Diesen Kontakt nicht mehr blockieren?',
-  'contact.blockText': 'Direktnachrichten und neue Gruppen von diesem Kontakt werden nicht mehr angezeigt. In anderen Gruppen bleiben die Nachrichten des Kontakts sichtbar.',
+  'contact.blockText':
+    'Direktnachrichten und neue Gruppen von diesem Kontakt werden nicht mehr angezeigt. In anderen Gruppen bleiben die Nachrichten des Kontakts sichtbar.',
   'contact.blockedText': 'Du hast diesen Kontakt blockiert. Hebst du die Blockierung auf, erscheint der Chat wieder.',
   'contact.blockedTitle': 'Blockierte Kontakte',
   'contact.blockedEmpty': 'Blockierte Kontakte werden hier angezeigt.',
@@ -384,11 +443,15 @@ export const de: Record<keyof typeof en, string> = {
   'profile.avatarInvalid': 'Diese Datei ist kein Bild, das der Browser lesen kann.',
   'contact.viewProfile': 'Profil anzeigen',
   'contact.delete': 'Kontakt löschen',
-  'contact.deleteAsk': 'Diesen Kontakt löschen? Habt ihr noch einen gemeinsamen Chat, bleibt der Kontakt dort und verschwindet nur aus der Kontaktliste. Das betrifft nur diesen Browser.',
-  'contact.deleteText': 'Entfernt den Kontakt aus deiner Kontaktliste in diesem Browser. Chats mit dem Kontakt bleiben erhalten.',
-  'contact.nicknameHint': 'Nur du siehst diesen Namen, auf allen deinen Geräten. Leer lassen, um wieder „{name}“ zu verwenden.',
+  'contact.deleteAsk':
+    'Diesen Kontakt löschen? Habt ihr noch einen gemeinsamen Chat, bleibt der Kontakt dort und verschwindet nur aus der Kontaktliste. Das betrifft nur diesen Browser.',
+  'contact.deleteText':
+    'Entfernt den Kontakt aus deiner Kontaktliste in diesem Browser. Chats mit dem Kontakt bleiben erhalten.',
+  'contact.nicknameHint':
+    'Nur du siehst diesen Namen, auf allen deinen Geräten. Leer lassen, um wieder „{name}“ zu verwenden.',
   'link.title': 'Link öffnen?',
-  'link.suspicious': 'Dieser Link führt zu {host}. Seine Adresse kann wie eine andere aussehen; öffne ihn nur, wenn du ihm vertraust.',
+  'link.suspicious':
+    'Dieser Link führt zu {host}. Seine Adresse kann wie eine andere aussehen; öffne ihn nur, wenn du ihm vertraust.',
   'link.open': 'Öffnen',
   'image.title': 'Bild',
   'video.play': 'Video abspielen',
@@ -399,11 +462,14 @@ export const de: Record<keyof typeof en, string> = {
   'image.next': 'Nächstes Bild',
   'chat.removeFile': 'Datei entfernen',
   'chat.pasteIncompleteTitle': 'Nicht alle Dateien eingefügt',
-  'chat.pasteIncompleteText': 'Der Browser hat nur {n} von {count} kopierten Dateien übergeben. Zieh die Dateien in den Chat oder wähle sie mit 📎 aus.',
+  'chat.pasteIncompleteText':
+    'Der Browser hat nur {n} von {count} kopierten Dateien übergeben. Zieh die Dateien in den Chat oder wähle sie mit 📎 aus.',
   'e2e.title': 'Ende-zu-Ende-Verschlüsselung',
   'e2e.invite': '✔ Über einen Einladungslink verbunden, der beide Schlüssel geprüft hat.',
-  'e2e.compare': 'Nachrichten werden mit diesem Schlüssel Ende-zu-Ende-verschlüsselt. Zum Prüfen vergleicht ihr die Fingerabdrücke persönlich.',
-  'e2e.self': 'Gespeicherte Nachrichten sind mit deinem eigenen Schlüssel Ende-zu-Ende-verschlüsselt und nur auf deinen Geräten lesbar.',
+  'e2e.compare':
+    'Nachrichten werden mit diesem Schlüssel Ende-zu-Ende-verschlüsselt. Zum Prüfen vergleicht ihr die Fingerabdrücke persönlich.',
+  'e2e.self':
+    'Gespeicherte Nachrichten sind mit deinem eigenen Schlüssel Ende-zu-Ende-verschlüsselt und nur auf deinen Geräten lesbar.',
   'e2e.group': 'Nachrichten sind für jedes Mitglied der Gruppe Ende-zu-Ende-verschlüsselt.',
 
   'profile.address': 'Adresse: {addr}',
@@ -412,7 +478,8 @@ export const de: Record<keyof typeof en, string> = {
   'profile.phone': 'Handy einrichten',
   'profile.lock': 'Sperren',
   'profile.readReceipts': 'Lesebestätigungen senden',
-  'profile.readReceiptsHint': 'Andere sehen, wenn du ihre Nachrichten gelesen hast, und du siehst, wenn sie deine gelesen haben.',
+  'profile.readReceiptsHint':
+    'Andere sehen, wenn du ihre Nachrichten gelesen hast, und du siehst, wenn sie deine gelesen haben.',
   'settings.title': 'Einstellungen',
   'settings.profile': 'Profil',
   'settings.appearance': 'Darstellung',
@@ -422,27 +489,35 @@ export const de: Record<keyof typeof en, string> = {
   'theme.dark': 'Dunkel',
   'settings.chats': 'Chats und Benachrichtigungen',
   'settings.relays': 'Relays',
-  'relays.hint': 'Deine Kontakte schreiben an alle diese Adressen. Nachrichten kommen über alle an und gehen über die erste hinaus, die funktioniert.',
+  'relays.hint':
+    'Deine Kontakte schreiben an alle diese Adressen. Nachrichten kommen über alle an und gehen über die erste hinaus, die funktioniert.',
   'relays.add': 'Relay hinzufügen',
-  'relays.addText': 'Mit einem zweiten Relay bleibst du erreichbar, wenn eines ausfällt. Deine Kontakte und deine anderen Geräte erfahren es automatisch.',
+  'relays.addText':
+    'Mit einem zweiten Relay bleibst du erreichbar, wenn eines ausfällt. Deine Kontakte und deine anderen Geräte erfahren es automatisch.',
   'relays.existing': 'Bestehende Adresse verwenden',
   'relays.edit': 'Relay bearbeiten',
   'relays.editTitle': 'Relay „{addr}“ bearbeiten',
-  'relays.editText': 'Gib das Passwort ein, wenn es auf dem Relay geändert wurde. Es wird geprüft und ab jetzt zum Anmelden genutzt; das Passwort auf dem Relay bleibt, wie es ist.',
-  'relays.editFirst': 'Das ist das erste Relay deines Profils. Sein Passwort wird nicht an deine anderen Geräte geschickt; ändere es dort auch.',
+  'relays.editText':
+    'Gib das Passwort ein, wenn es auf dem Relay geändert wurde. Es wird geprüft und ab jetzt zum Anmelden genutzt; das Passwort auf dem Relay bleibt, wie es ist.',
+  'relays.editFirst':
+    'Das ist das erste Relay deines Profils. Sein Passwort wird nicht an deine anderen Geräte geschickt; ändere es dort auch.',
   'relays.invalid': 'Gib eine E-Mail-Adresse ein.',
   'relays.known': 'Diese Adresse ist schon eines deiner Relays.',
   'relays.limit': 'Du kannst höchstens {n} Relays haben.',
-  'relays.unreachable': '{host} ist nicht erreichbar. Das Relay ist vielleicht ausgefallen, oder dieser Server verbindet sich nur mit bestimmten Relays.',
+  'relays.unreachable':
+    '{host} ist nicht erreichbar. Das Relay ist vielleicht ausgefallen, oder dieser Server verbindet sich nur mit bestimmten Relays.',
   'relays.loginFailed': 'Das Relay hat die Adresse oder das Passwort abgelehnt.',
   'relays.remove': 'Relay entfernen',
   'relays.removeAsk': 'Relay „{addr}“ entfernen?',
-  'relays.removeText': 'Über diese Adresse kommen dann keine Nachrichten mehr an, auch auf deinen anderen Geräten, und deine Kontakte erfahren, nur noch an die übrigen Relays zu schreiben.',
+  'relays.removeText':
+    'Über diese Adresse kommen dann keine Nachrichten mehr an, auch auf deinen anderen Geräten, und deine Kontakte erfahren, nur noch an die übrigen Relays zu schreiben.',
   'settings.devices': 'Backup und Geräte',
   'settings.browser': 'Dieser Browser',
   'export.title': 'Backup exportieren',
-  'export.text': 'Speichert dieses Profil als Datei für Delta Chat. Wähle auf dem Handy „Ich habe bereits ein Profil“ → „Aus Backup wiederherstellen“ und dann die Datei. Danach nutzen beide Geräte das Profil und empfangen alle Nachrichten.',
-  'export.warning': 'Mit dieser Datei kann jeder dein Profil nutzen und deine Nachrichten lesen. Sie ist nicht verschlüsselt: Lösche sie nach dem Import und schicke sie niemandem.',
+  'export.text':
+    'Speichert dieses Profil als Datei für Delta Chat. Wähle auf dem Handy „Ich habe bereits ein Profil“ → „Aus Backup wiederherstellen“ und dann die Datei. Danach nutzen beide Geräte das Profil und empfangen alle Nachrichten.',
+  'export.warning':
+    'Mit dieser Datei kann jeder dein Profil nutzen und deine Nachrichten lesen. Sie ist nicht verschlüsselt: Lösche sie nach dem Import und schicke sie niemandem.',
   'export.download': 'Herunterladen',
 
   'scanner.starting': 'Kamera startet…',

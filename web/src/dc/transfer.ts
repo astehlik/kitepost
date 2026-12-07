@@ -60,7 +60,13 @@ export async function provideBackup(
     if (signal.aborted) resolve();
     signal.addEventListener('abort', () => resolve(), { once: true });
   });
-  await m.provide_backup(relayUrl, BACKUP_VERSION, backup.size, onQr,
+  await m.provide_backup(
+    relayUrl,
+    BACKUP_VERSION,
+    backup.size,
+    onQr,
     async (offset: number, length: number) => new Uint8Array(await backup.slice(offset, offset + length).arrayBuffer()),
-    progress, cancel);
+    progress,
+    cancel,
+  );
 }

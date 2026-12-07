@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-const sheets = ['../web/src/style.css', './public/style.css', '../site/style.css']
-  .map(path => [path, readFileSync(new URL(path, import.meta.url), 'utf8')]);
+const sheets = ['../web/src/style.css', './public/style.css', '../site/style.css'].map(path => [
+  path,
+  readFileSync(new URL(path, import.meta.url), 'utf8'),
+]);
 
 const emojiFontFace = css => css.match(/@font-face\s*{[^}]*"Color Emoji"[^}]*}/)?.[0];
 

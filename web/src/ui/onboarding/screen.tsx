@@ -17,18 +17,38 @@ export interface ScreenOptions {
 export function screen(o: ScreenOptions, body: () => VNodeChild) {
   void showPage({
     render: () => {
-      return <main class="onboarding">
-        <div class={o.wide ? 'card wide' : 'card'}>
-          <div class="card-head">
-            {o.badge ? <span class="way-icon"><Icon d={o.badge} /></span> : <img class="card-logo" src="./icon.svg" alt="" />}
-            <select class="card-lang" aria-label={t('language')} onChange={(ev: Event) => setLanguage((ev.target as HTMLSelectElement).value as Lang)}>
-              {Object.entries(LANGUAGES).map(([code, name]) => <option value={code} selected={code === getLanguage()}>{name}</option>)}
-            </select>
+      return (
+        <main class="onboarding">
+          <div class={o.wide ? 'card wide' : 'card'}>
+            <div class="card-head">
+              {o.badge ? (
+                <span class="way-icon">
+                  <Icon d={o.badge} />
+                </span>
+              ) : (
+                <img class="card-logo" src="./icon.svg" alt="" />
+              )}
+              <select
+                class="card-lang"
+                aria-label={t('language')}
+                onChange={(ev: Event) => setLanguage((ev.target as HTMLSelectElement).value as Lang)}
+              >
+                {Object.entries(LANGUAGES).map(([code, name]) => (
+                  <option value={code} selected={code === getLanguage()}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <h1>{o.title()}</h1>
+            {body()}
           </div>
-          <h1>{o.title()}</h1>
-          {body()}
-        </div>
-      </main>;
+        </main>
+      );
     },
-  }).then(() => root().querySelector<HTMLElement>(o.focus ?? '[autofocus]')?.focus());
+  }).then(() =>
+    root()
+      .querySelector<HTMLElement>(o.focus ?? '[autofocus]')
+      ?.focus(),
+  );
 }

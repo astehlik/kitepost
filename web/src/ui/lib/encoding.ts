@@ -1,4 +1,3 @@
-
 export function randomAlnum(n: number): string {
   const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
   const out: string[] = [];

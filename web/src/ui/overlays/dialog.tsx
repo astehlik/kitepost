@@ -8,8 +8,12 @@ export function errorDialog(ov: Overlays, e: unknown) {
   const raw = e instanceof Error ? e.message : String(e);
   const kind = sendErrorKind(raw);
   // A failure that outlives its component still needs to be seen.
-  dialog(ov.alive ? ov : pageOverlays(), t('error.title'), () => [<p>{kind ? t(`sendError.${kind}`) : raw}</p>, kind ? <p class="error-detail">{raw}</p> : null],
-    [{ label: t('ok'), primary: true }]);
+  dialog(
+    ov.alive ? ov : pageOverlays(),
+    t('error.title'),
+    () => [<p>{kind ? t(`sendError.${kind}`) : raw}</p>, kind ? <p class="error-detail">{raw}</p> : null],
+    [{ label: t('ok'), primary: true }],
+  );
 }
 
 /** A click handler that keeps its button busy while `job` runs and reports failures. */
@@ -49,7 +53,11 @@ const ModalDialog = defineComponent({
       el.value!.showModal();
       props.shown(el.value!);
     });
-    return () => <dialog ref={el} class={props.cls} aria-label={props.label} onClose={props.closed}>{props.content()}</dialog>;
+    return () => (
+      <dialog ref={el} class={props.cls} aria-label={props.label} onClose={props.closed}>
+        {props.content()}
+      </dialog>
+    );
   },
 });
 
@@ -57,15 +65,42 @@ const ModalDialog = defineComponent({
 export function showModal(ov: Overlays, o: ModalOptions, render: () => VNodeChild): Modal {
   const element = shallowRef<HTMLDialogElement>();
   let open = true;
-  const close = ov.show(() => <ModalDialog cls={o.class} label={o.label} content={render}
-    shown={dlg => { element.value = dlg; o.onShown?.(dlg); }} closed={() => close()} />, () => {
-    open = false;
-    o.onClose?.();
-  });
-  return { close, get open() { return open; }, get element() { return element.value; } };
+  const close = ov.show(
+    () => (
+      <ModalDialog
+        cls={o.class}
+        label={o.label}
+        content={render}
+        shown={dlg => {
+          element.value = dlg;
+          o.onShown?.(dlg);
+        }}
+        closed={() => close()}
+      />
+    ),
+    () => {
+      open = false;
+      o.onClose?.();
+    },
+  );
+  return {
+    close,
+    get open() {
+      return open;
+    },
+    get element() {
+      return element.value;
+    },
+  };
 }
 
-export function dialog(ov: Overlays, title: string, body: () => VNodeChild, actions: DialogAction[], o: { onClose?: () => void; onShown?: (dlg: HTMLDialogElement) => void } = {}): Modal {
+export function dialog(
+  ov: Overlays,
+  title: string,
+  body: () => VNodeChild,
+  actions: DialogAction[],
+  o: { onClose?: () => void; onShown?: (dlg: HTMLDialogElement) => void } = {},
+): Modal {
   const error = ref<string>();
   const running = ref<DialogAction>();
   async function run(a: DialogAction, ev: MouseEvent) {
@@ -81,28 +116,47 @@ export function dialog(ov: Overlays, title: string, body: () => VNodeChild, acti
       running.value = undefined;
     }
   }
-  const button = (a: DialogAction) => <button type="button" class={a.primary ? 'primary' : undefined} disabled={!!running.value}
-    aria-busy={running.value === a ? 'true' : undefined} onClick={(ev: MouseEvent) => void run(a, ev)}>{typeof a.label === 'function' ? a.label() : a.label}</button>;
+  const button = (a: DialogAction) => (
+    <button
+      type="button"
+      class={a.primary ? 'primary' : undefined}
+      disabled={!!running.value}
+      aria-busy={running.value === a ? 'true' : undefined}
+      onClick={(ev: MouseEvent) => void run(a, ev)}
+    >
+      {typeof a.label === 'function' ? a.label() : a.label}
+    </button>
+  );
   // Actions that only close the dialog sit on the left, as in `StepActions`.
   const dismiss = actions.filter(a => !a.onClick && !a.primary);
   const forward = actions.filter(a => !dismiss.includes(a));
-  const dlg = showModal(ov, {
-    class: 'dialog',
-    onClose: o.onClose,
-    onShown: el => {
-      // Escape would close the dialog while its action is still running.
-      el.addEventListener('cancel', ev => { if (running.value) ev.preventDefault(); });
-      o.onShown?.(el);
+  const dlg = showModal(
+    ov,
+    {
+      class: 'dialog',
+      onClose: o.onClose,
+      onShown: el => {
+        // Escape would close the dialog while its action is still running.
+        el.addEventListener('cancel', ev => {
+          if (running.value) ev.preventDefault();
+        });
+        o.onShown?.(el);
+      },
     },
-  }, () => [
-    <h2>{title}</h2>,
-    <div>{body()}</div>,
-    <p class="error" hidden={!error.value}>{error.value}</p>,
-    actions.length ? <div class="actions">
-      {dismiss.map(button)}
-      <span class="step-forward">{forward.map(button)}</span>
-    </div> : null,
-  ]);
+    () => [
+      <h2>{title}</h2>,
+      <div>{body()}</div>,
+      <p class="error" hidden={!error.value}>
+        {error.value}
+      </p>,
+      actions.length ? (
+        <div class="actions">
+          {dismiss.map(button)}
+          <span class="step-forward">{forward.map(button)}</span>
+        </div>
+      ) : null,
+    ],
+  );
   return dlg;
 }
 

@@ -2,7 +2,18 @@ import type { SqlValue } from 'sql.js';
 import schema from './backup-schema.sql?raw';
 import { openDatabase } from './backup';
 import { avatarBase64, avatarExtension } from './avatar';
-import { byChatOrder, contactName, SELF_CHAT, type AuthToken, type Chat, type Config, type Attachment, type Contact, type Message, type Relay } from './types';
+import {
+  byChatOrder,
+  contactName,
+  SELF_CHAT,
+  type AuthToken,
+  type Chat,
+  type Config,
+  type Attachment,
+  type Contact,
+  type Message,
+  type Relay,
+} from './types';
 import { fromBase64 } from './base64';
 
 // Writes a backup that Delta Chat imports with "Restore from backup" (see core src/imex.rs).
@@ -33,7 +44,6 @@ export interface BackupSource {
   readFile(a: Attachment): Promise<Uint8Array | undefined>;
 }
 
-
 function viewtype(mime: string): number {
   if (mime === 'image/gif') return 21;
   if (mime.startsWith('image/')) return 20;
@@ -43,7 +53,10 @@ function viewtype(mime: string): number {
 }
 
 function params(entries: [string, string | number | undefined][]): string {
-  return entries.filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => `${k}=${String(v).replaceAll('\n', '\n\n')}`).join('\n');
+  return entries
+    .filter(([, v]) => v !== undefined && v !== '')
+    .map(([k, v]) => `${k}=${String(v).replaceAll('\n', '\n\n')}`)
+    .join('\n');
 }
 
 /** Core's entered and configured login parameters of a chatmail address. */
@@ -51,14 +64,22 @@ export function loginParams(addr: string, password: string, host: string) {
   const server = (port: number) => ({ connection: { host, port, security: 'Tls' }, user: addr });
   return {
     entered: {
-      addr, oauth2: false, certificate_checks: 'Automatic',
+      addr,
+      oauth2: false,
+      certificate_checks: 'Automatic',
       imap: { server: host, port: 993, folder: '', security: 'Ssl', user: '', password },
       smtp: { server: host, port: 465, security: 'Ssl', user: '', password: '' },
     },
     configured: {
-      addr, oauth2: false, certificate_checks: 'Strict',
-      imap: [server(993)], imap_user: '', imap_password: password,
-      smtp: [server(465)], smtp_user: '', smtp_password: password,
+      addr,
+      oauth2: false,
+      certificate_checks: 'Strict',
+      imap: [server(993)],
+      imap_user: '',
+      imap_password: password,
+      smtp: [server(465)],
+      smtp_user: '',
+      smtp_password: password,
     },
   };
 }
@@ -125,31 +146,63 @@ export async function buildBackup(src: BackupSource): Promise<Blob> {
     };
 
     const settings: [string, string][] = [
-      ['configured_addr', config.addr], ['configured', '1'], ['configured_timestamp', String(now)],
-      ['displayname', config.displayName], ['key_id', '1'], ['bcc_self', '1'],
+      ['configured_addr', config.addr],
+      ['configured', '1'],
+      ['configured_timestamp', String(now)],
+      ['displayname', config.displayName],
+      ['key_id', '1'],
+      ['bcc_self', '1'],
       ['backup_version', String(BACKUP_VERSION)],
     ];
-    if (config.avatar) settings.push(['selfavatar', `$BLOBDIR/${await addBlob(fromBase64(avatarBase64(config.avatar)), `avatar.${avatarExtension(config.avatar)}`)}`]);
+    if (config.avatar)
+      settings.push([
+        'selfavatar',
+        `$BLOBDIR/${await addBlob(fromBase64(avatarBase64(config.avatar)), `avatar.${avatarExtension(config.avatar)}`)}`,
+      ]);
     for (const [k, v] of settings) {
       run('DELETE FROM config WHERE keyname = ?', [k]);
       run('INSERT INTO config (keyname, value) VALUES (?, ?)', [k, v]);
     }
-    run('INSERT INTO keypairs (id, private_key, public_key, addr, is_default, created) VALUES (1, ?, ?, ?, 1, ?)',
-      [fromBase64(config.secretKey), fromBase64(config.publicKey), config.addr, now]);
+    run('INSERT INTO keypairs (id, private_key, public_key, addr, is_default, created) VALUES (1, ?, ?, ?, 1, ?)', [
+      fromBase64(config.secretKey),
+      fromBase64(config.publicKey),
+      config.addr,
+      now,
+    ]);
     const relays: Relay[] = [
-      { addr: config.addr, password: config.password, host: config.imapHost, addedAt: config.addedAt ?? now, uidValidity: config.uidValidity, lastUid: config.lastUid },
-      ...config.relays ?? [],
+      {
+        addr: config.addr,
+        password: config.password,
+        host: config.imapHost,
+        addedAt: config.addedAt ?? now,
+        uidValidity: config.uidValidity,
+        lastUid: config.lastUid,
+      },
+      ...(config.relays ?? []),
     ];
     relays.forEach((r, i) => {
       const login = loginParams(r.addr, r.password, r.host);
-      run('INSERT INTO transports (id, addr, entered_param, configured_param, add_timestamp, is_published) VALUES (?, ?, ?, ?, ?, 1)',
-        [i + 1, r.addr, JSON.stringify(r.entered ?? login.entered), JSON.stringify(r.configured ?? login.configured), r.addedAt || now]);
+      run(
+        'INSERT INTO transports (id, addr, entered_param, configured_param, add_timestamp, is_published) VALUES (?, ?, ?, ?, ?, 1)',
+        [
+          i + 1,
+          r.addr,
+          JSON.stringify(r.entered ?? login.entered),
+          JSON.stringify(r.configured ?? login.configured),
+          r.addedAt || now,
+        ],
+      );
       if (r.uidValidity) {
-        run('INSERT INTO imap_sync (transport_id, folder, uidvalidity, uid_next, modseq) VALUES (?, ?, ?, ?, 0)',
-          [i + 1, 'INBOX', r.uidValidity, r.lastUid + 1]);
+        run('INSERT INTO imap_sync (transport_id, folder, uidvalidity, uid_next, modseq) VALUES (?, ?, ?, ?, 0)', [
+          i + 1,
+          'INBOX',
+          r.uidValidity,
+          r.lastUid + 1,
+        ]);
       }
     });
-    for (const r of config.removedRelays ?? []) run('INSERT INTO removed_transports (addr, remove_timestamp) VALUES (?, ?)', [r.addr, r.at]);
+    for (const r of config.removedRelays ?? [])
+      run('INSERT INTO removed_transports (addr, remove_timestamp) VALUES (?, ?)', [r.addr, r.at]);
 
     const contactIds = new Map<string, number>([['self', CONTACT_SELF]]);
     let nextId = FIRST_ID;
@@ -157,12 +210,31 @@ export async function buildBackup(src: BackupSource): Promise<Blob> {
       if (!c.publicKey) continue;
       const id = nextId++;
       contactIds.set(c.fingerprint, id);
-      const avatar = c.avatar && await addBlob(fromBase64(avatarBase64(c.avatar)), `avatar.${avatarExtension(c.avatar)}`);
-      run(`INSERT INTO contacts (id, name, addr, origin, blocked, authname, fingerprint, verifier, last_seen, param)
+      const avatar =
+        c.avatar && (await addBlob(fromBase64(avatarBase64(c.avatar)), `avatar.${avatarExtension(c.avatar)}`));
+      run(
+        `INSERT INTO contacts (id, name, addr, origin, blocked, authname, fingerprint, verifier, last_seen, param)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [id, c.nickname ?? '', c.addr, c.hidden ? ORIGIN_HIDDEN : ORIGIN_OUTGOING_TO, c.blocked ? 1 : 0, c.name, c.fingerprint, c.verified ? CONTACT_SELF : 0, Math.floor((c.lastSeen ?? 0) / 1000),
-        params([['i', avatar && `$BLOBDIR/${avatar}`], ['J', c.avatarAt && Math.floor(c.avatarAt / 1000)]])]);
-      run('INSERT OR IGNORE INTO public_keys (fingerprint, public_key) VALUES (?, ?)', [c.fingerprint, fromBase64(c.publicKey)]);
+        [
+          id,
+          c.nickname ?? '',
+          c.addr,
+          c.hidden ? ORIGIN_HIDDEN : ORIGIN_OUTGOING_TO,
+          c.blocked ? 1 : 0,
+          c.name,
+          c.fingerprint,
+          c.verified ? CONTACT_SELF : 0,
+          Math.floor((c.lastSeen ?? 0) / 1000),
+          params([
+            ['i', avatar && `$BLOBDIR/${avatar}`],
+            ['J', c.avatarAt && Math.floor(c.avatarAt / 1000)],
+          ]),
+        ],
+      );
+      run('INSERT OR IGNORE INTO public_keys (fingerprint, public_key) VALUES (?, ?)', [
+        c.fingerprint,
+        fromBase64(c.publicKey),
+      ]);
     }
 
     const tokens: [number, string, string, number][] = [[NAMESPACE_INVITE_NUMBER, '', config.inviteNumber, now]];
@@ -170,14 +242,21 @@ export async function buildBackup(src: BackupSource): Promise<Blob> {
       tokens.push([NAMESPACE_AUTH, t.grpid, t.token, Math.floor(t.created / 1000)]);
       if (t.invitenumber) tokens.push([NAMESPACE_INVITE_NUMBER, t.grpid, t.invitenumber, Math.floor(t.created / 1000)]);
     }
-    for (const t of tokens) run('INSERT OR IGNORE INTO tokens (namespc, foreign_key, token, timestamp) VALUES (?, ?, ?, ?)', t);
+    for (const t of tokens)
+      run('INSERT OR IGNORE INTO tokens (namespc, foreign_key, token, timestamp) VALUES (?, ?, ?, ?)', t);
 
     const messagesByChat = new Map<string, Message[]>();
     for (const m of src.messages) messagesByChat.set(m.chatId, [...(messagesByChat.get(m.chatId) ?? []), m]);
 
     const chatParams = async (chat: Chat) => {
-      const image = chat.avatar && await addBlob(fromBase64(avatarBase64(chat.avatar)), `group-avatar.${avatarExtension(chat.avatar)}`);
-      return params([['i', image && `$BLOBDIR/${image}`], ['J', chat.avatarAt && Math.floor(chat.avatarAt / 1000)], ['U', chat.unpromoted ? 1 : undefined]]);
+      const image =
+        chat.avatar &&
+        (await addBlob(fromBase64(avatarBase64(chat.avatar)), `group-avatar.${avatarExtension(chat.avatar)}`));
+      return params([
+        ['i', image && `$BLOBDIR/${image}`],
+        ['J', chat.avatarAt && Math.floor(chat.avatarAt / 1000)],
+        ['U', chat.unpromoted ? 1 : undefined],
+      ]);
     };
 
     nextId = FIRST_ID;
@@ -188,21 +267,50 @@ export async function buildBackup(src: BackupSource): Promise<Blob> {
       const chatId = nextId++;
       const msgs = (messagesByChat.get(chat.id) ?? []).sort(byChatOrder);
       const created = Math.floor((chat.createdAt ?? msgs[0]?.timestamp ?? Date.now()) / 1000);
-      const name = chat.type === 'self' ? 'Saved messages'
-        : single ? contactName(src.contacts.find(c => c.fingerprint === chat.contact))
-        : chat.name;
-      run(`INSERT INTO chats (id, type, name, blocked, grpid, param, created_timestamp, archived, ephemeral_timer)
+      const name =
+        chat.type === 'self'
+          ? 'Saved messages'
+          : single
+            ? contactName(src.contacts.find(c => c.fingerprint === chat.contact))
+            : chat.name;
+      run(
+        `INSERT INTO chats (id, type, name, blocked, grpid, param, created_timestamp, archived, ephemeral_timer)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [chatId, chat.type === 'group' ? CHAT_GROUP : CHAT_SINGLE, name, src.contacts.find(c => c.fingerprint === chat.contact)?.blocked ? BLOCKED_YES : chat.isRequest ? BLOCKED_REQUEST : 0,
-        chat.grpid ?? '', chat.id === SELF_CHAT ? 'K=1' : await chatParams(chat), created, chat.visibility === 'archived' ? 1 : chat.visibility === 'pinned' ? 2 : 0, chat.ephemeralTimer ?? 0]);
-      const members: [number, number, number][] = chat.type === 'self' ? [[CONTACT_SELF, created, 0]]
-        : single ? [[single, created, 0]]
-        : [
-          ...chat.members.map(fp => contactIds.get(fp)).filter((id): id is number => !!id).map(id => [id, created, 0] as [number, number, number]),
-          chat.left ? [CONTACT_SELF, created, now] : [CONTACT_SELF, created, 0],
-        ];
+        [
+          chatId,
+          chat.type === 'group' ? CHAT_GROUP : CHAT_SINGLE,
+          name,
+          src.contacts.find(c => c.fingerprint === chat.contact)?.blocked
+            ? BLOCKED_YES
+            : chat.isRequest
+              ? BLOCKED_REQUEST
+              : 0,
+          chat.grpid ?? '',
+          chat.id === SELF_CHAT ? 'K=1' : await chatParams(chat),
+          created,
+          chat.visibility === 'archived' ? 1 : chat.visibility === 'pinned' ? 2 : 0,
+          chat.ephemeralTimer ?? 0,
+        ],
+      );
+      const members: [number, number, number][] =
+        chat.type === 'self'
+          ? [[CONTACT_SELF, created, 0]]
+          : single
+            ? [[single, created, 0]]
+            : [
+                ...chat.members
+                  .map(fp => contactIds.get(fp))
+                  .filter((id): id is number => !!id)
+                  .map(id => [id, created, 0] as [number, number, number]),
+                chat.left ? [CONTACT_SELF, created, now] : [CONTACT_SELF, created, 0],
+              ];
       for (const [id, added, removed] of members) {
-        run('INSERT INTO chats_contacts (chat_id, contact_id, add_timestamp, remove_timestamp) VALUES (?, ?, ?, ?)', [chatId, id, added, removed]);
+        run('INSERT INTO chats_contacts (chat_id, contact_id, add_timestamp, remove_timestamp) VALUES (?, ?, ?, ?)', [
+          chatId,
+          id,
+          added,
+          removed,
+        ]);
       }
 
       const incoming = msgs.filter(m => m.from !== 'self' && !m.info);
@@ -213,37 +321,82 @@ export async function buildBackup(src: BackupSource): Promise<Blob> {
         const out = from === CONTACT_SELF;
         const att = m.attachments[0];
         let file: string | undefined;
-        const data = att && await src.readFile(att);
+        const data = att && (await src.readFile(att));
         if (att && data) file = await addBlob(data, att.filename);
-        const state = m.info ? STATE.seen
-          : !out ? (fresh.has(m.id) ? STATE.fresh : STATE.seen)
-          : m.state === 'read' ? STATE.read : m.state === 'sent' ? STATE.delivered : STATE.failed;
+        const state = m.info
+          ? STATE.seen
+          : !out
+            ? fresh.has(m.id)
+              ? STATE.fresh
+              : STATE.seen
+            : m.state === 'read'
+              ? STATE.read
+              : m.state === 'sent'
+                ? STATE.delivered
+                : STATE.failed;
         const ts = Math.floor(m.timestamp / 1000);
         const id = msgId++;
-        run(`INSERT INTO msgs (id, rfc724_mid, chat_id, from_id, to_id, timestamp, type, state, msgrmsg, bytes, txt, param,
+        run(
+          `INSERT INTO msgs (id, rfc724_mid, chat_id, from_id, to_id, timestamp, type, state, msgrmsg, bytes, txt, param,
             timestamp_sent, timestamp_rcvd, hidden, error, mime_headers, mime_in_reply_to, mime_references, subject, hop_info, pinned,
             ephemeral_timer, ephemeral_timestamp)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, 0, ?, '', ?, '', '', '', ?, ?, ?)`,
-        [id, m.id.includes('@') ? m.id : `${crypto.randomUUID()}@localhost`, chatId, from,
-          m.info ? CONTACT_INFO : out ? (single ?? (chat.type === 'self' ? CONTACT_SELF : 0)) : CONTACT_SELF,
-          ts, att && file ? viewtype(att.mime) : 10, state, att && file ? att.size : m.text.length, m.text,
-          params([['f', file && `$BLOBDIR/${file}`], ['m', att?.mime], ['v', att?.filename], ['w', att?.width], ['h', att?.height], ['c', m.info ? undefined : 1],
-            ['q', m.quote]]),
-          ts, !out && m.addedAt ? Math.floor(m.addedAt / 1000) : ts, m.error ?? '', m.replyTo ? `<${m.replyTo}>` : '', m.pinned ? 1 : 0,
-          m.ephemeralTimer ?? 0, m.ephemeralAt ? Math.ceil(m.ephemeralAt / 1000) : 0]);
+          [
+            id,
+            m.id.includes('@') ? m.id : `${crypto.randomUUID()}@localhost`,
+            chatId,
+            from,
+            m.info ? CONTACT_INFO : out ? (single ?? (chat.type === 'self' ? CONTACT_SELF : 0)) : CONTACT_SELF,
+            ts,
+            att && file ? viewtype(att.mime) : 10,
+            state,
+            att && file ? att.size : m.text.length,
+            m.text,
+            params([
+              ['f', file && `$BLOBDIR/${file}`],
+              ['m', att?.mime],
+              ['v', att?.filename],
+              ['w', att?.width],
+              ['h', att?.height],
+              ['c', m.info ? undefined : 1],
+              ['q', m.quote],
+            ]),
+            ts,
+            !out && m.addedAt ? Math.floor(m.addedAt / 1000) : ts,
+            m.error ?? '',
+            m.replyTo ? `<${m.replyTo}>` : '',
+            m.pinned ? 1 : 0,
+            m.ephemeralTimer ?? 0,
+            m.ephemeralAt ? Math.ceil(m.ephemeralAt / 1000) : 0,
+          ],
+        );
         for (const [fp, readAt] of Object.entries(m.readBy ?? {})) {
           const contact = contactIds.get(fp);
-          if (contact) run('INSERT INTO msgs_mdns (msg_id, contact_id, timestamp_sent) VALUES (?, ?, ?)', [id, contact, Math.floor(readAt / 1000)]);
+          if (contact)
+            run('INSERT INTO msgs_mdns (msg_id, contact_id, timestamp_sent) VALUES (?, ?, ?)', [
+              id,
+              contact,
+              Math.floor(readAt / 1000),
+            ]);
         }
         for (const [fp, reaction] of Object.entries(m.reactions)) {
           const contact = contactIds.get(fp);
-          if (contact) run('INSERT OR IGNORE INTO reactions (msg_id, contact_id, reaction) VALUES (?, ?, ?)', [id, contact, reaction]);
+          if (contact)
+            run('INSERT OR IGNORE INTO reactions (msg_id, contact_id, reaction) VALUES (?, ?, ?)', [
+              id,
+              contact,
+              reaction,
+            ]);
         }
       }
     }
     // Core links a saved copy to the row of its original.
     for (const m of src.messages) {
-      if (m.savedFrom) run('UPDATE msgs SET starred = (SELECT id FROM msgs WHERE rfc724_mid = ?) WHERE rfc724_mid = ?', [m.savedFrom, m.id]);
+      if (m.savedFrom)
+        run('UPDATE msgs SET starred = (SELECT id FROM msgs WHERE rfc724_mid = ?) WHERE rfc724_mid = ?', [
+          m.savedFrom,
+          m.id,
+        ]);
     }
 
     return tar([{ name: DB_NAME, data: new Blob([db.export() as BlobPart]) }, ...files]);

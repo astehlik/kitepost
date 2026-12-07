@@ -24,13 +24,28 @@ const ConnectCode = defineComponent({
   },
   setup(props) {
     const link = ref<string>();
-    void props.client.inviteLink().then(l => { link.value = l; });
-    return () => <div class="invite">
-      <p>{t(props.here ? 'connect.textHere' : 'connect.text')}</p>
-      {!link.value ? <p class="hint">{t('phone.preparing')}</p>
-        : props.here ? <p><a class="button primary" href={link.value}>{t('connect.open')}</a></p>
-        : [<QrCode text={link.value} />, <input type="text" readonly value={link.value} aria-label={t('invite.link')} onFocus={selectAll} />]}
-    </div>;
+    void props.client.inviteLink().then(l => {
+      link.value = l;
+    });
+    return () => (
+      <div class="invite">
+        <p>{t(props.here ? 'connect.textHere' : 'connect.text')}</p>
+        {!link.value ? (
+          <p class="hint">{t('phone.preparing')}</p>
+        ) : props.here ? (
+          <p>
+            <a class="button primary" href={link.value}>
+              {t('connect.open')}
+            </a>
+          </p>
+        ) : (
+          [
+            <QrCode text={link.value} />,
+            <input type="text" readonly value={link.value} aria-label={t('invite.link')} onFocus={selectAll} />,
+          ]
+        )}
+      </div>
+    );
   },
 });
 
@@ -57,38 +72,60 @@ export const PhoneWizard = defineComponent({
     const canHandoff = props.canHandoff && !here;
     const path = ref<Step[]>(['ask']);
     const step = () => path.value[path.value.length - 1];
-    const go = (to: Step) => { path.value = [...path.value, to]; };
-    const back = () => { path.value = path.value.slice(0, -1); };
+    const go = (to: Step) => {
+      path.value = [...path.value, to];
+    };
+    const back = () => {
+      path.value = path.value.slice(0, -1);
+    };
     /** The phone already has a profile, so this one is added as a further one. */
     const adding = ref(false);
     /** The handoff code is shown, which the phone may fetch without Kitepost noticing it. */
     const codeShown = ref(false);
     const root = ref<HTMLElement>();
-    watch(path, () => void nextTick(() => root.value?.querySelector<HTMLElement>('.way-option, .step-forward button, .step-back')?.focus()));
+    watch(
+      path,
+      () =>
+        void nextTick(() =>
+          root.value?.querySelector<HTMLElement>('.way-option, .step-forward button, .step-back')?.focus(),
+        ),
+    );
 
     // The handshake runs over IMAP, so the client must be online while the code is shown.
-    watch(path, () => { if (step() === 'connect') client.start(); });
+    watch(path, () => {
+      if (step() === 'connect') client.start();
+    });
     const onChange = (ev: Event) => {
-      if (step() === 'connect' && (ev as CustomEvent<string>).detail === 'chats' && client.chats.size) props.connected?.();
+      if (step() === 'connect' && (ev as CustomEvent<string>).detail === 'chats' && client.chats.size)
+        props.connected?.();
     };
     onMounted(() => client.addEventListener('change', onChange));
     onBeforeUnmount(() => client.removeEventListener('change', onChange));
 
     function replace() {
       const blocked = ref(false);
-      dialog(ov, t('unlock.deleteTitle'), () => [
-        <p>{t('unlock.deleteText')}</p>,
-        blocked.value ? <p class="error">{t('unlock.deleteBlocked')}</p> : null,
-      ], [
-        { label: t('cancel') },
-        {
-          label: t('delete'), primary: true, onClick: async () => {
-            await client.deleteProfile(() => { blocked.value = true; });
-            history.replaceState(null, '', `${location.pathname}${location.search}#setup=deltaChat`);
-            location.reload();
+      dialog(
+        ov,
+        t('unlock.deleteTitle'),
+        () => [
+          <p>{t('unlock.deleteText')}</p>,
+          blocked.value ? <p class="error">{t('unlock.deleteBlocked')}</p> : null,
+        ],
+        [
+          { label: t('cancel') },
+          {
+            label: t('delete'),
+            primary: true,
+            onClick: async () => {
+              await client.deleteProfile(() => {
+                blocked.value = true;
+              });
+              history.replaceState(null, '', `${location.pathname}${location.search}#setup=deltaChat`);
+              location.reload();
+            },
           },
-        },
-      ]);
+        ],
+      );
     }
 
     const numbered: Step[] = ['install', 'transfer', 'restore'];
@@ -99,75 +136,170 @@ export const PhoneWizard = defineComponent({
 
     function content() {
       switch (step()) {
-        case 'ask': return <nav class="ways" aria-label={t(here ? 'phone.askHere' : 'phone.ask')}>
-          <p class="legend">{t(here ? 'phone.askHere' : 'phone.ask')}</p>
-          <div class="way-grid">
-            <ActionCard icon={ICONS.download} title={t('phone.askNew')} text={t('phone.askNewText')} onClick={() => { adding.value = false; go('install'); }} />
-            <ActionCard icon={WAY_ICONS.deltaChat} title={t('phone.askInstalled')} text={t('phone.askInstalledText')} onClick={() => { adding.value = false; go('transfer'); }} />
-            <ActionCard icon={ICONS.group} title={t('phone.askExisting')} text={t('phone.askExistingText')} onClick={() => go('existing')} />
-            {props.finish ? <ActionCard icon={WAY_ICONS.otherBrowser} title={t('phone.askSkip')} text={t('phone.askSkipText')} onClick={props.finish} /> : null}
-          </div>
-        </nav>;
-        case 'existing': return <nav class="ways" aria-label={t('phone.existingAsk')}>
-          <p class="legend">{t('phone.existingAsk')}</p>
-          <div class="way-grid">
-            <ActionCard icon={WAY_ICONS.new} title={t('phone.addProfile')} text={t('phone.addProfileText')} onClick={() => { adding.value = true; go('transfer'); }} />
-            <ActionCard icon={ICONS.newChat} title={t('phone.connectOnly')} text={t('phone.connectOnlyText')} onClick={() => go('connect')} />
-            <ActionCard icon={ICONS.trash} title={t('phone.replace')} text={t('phone.replaceText')} onClick={() => go('replace')} />
-          </div>
-        </nav>;
-        case 'install': return here ? [
-          heading(t('phone.installTitle')),
-          <p>{t('phone.installHereText')}</p>,
-          <p><a class="button" href={DOWNLOAD_URL} target="_blank" rel="noopener noreferrer">{t('phone.installTitle')}</a></p>,
-        ] : [
-          heading(t('phone.installTitle')),
-          <p>{t('phone.installText')}</p>,
-          <QrCode text={DOWNLOAD_URL} />,
-        ];
-        case 'transfer': return [
-          heading(t('phone.transferTitle')),
-          canHandoff
-            ? <PhoneSetup client={client} fetched={() => go('restore')} exported={() => go('restore')} transferred={() => go('done')}
-              codeShown={(shown: boolean) => { codeShown.value = shown; }} />
-            : <p>{t(here ? 'phone.exportHereText' : 'phone.exportText')}</p>,
-        ];
-        case 'restore': return [
-          heading(t('phone.restoreTitle')),
-          <ol class="steps">
-            <li>{t('phone.restoreOpen')}</li>
-            {adding.value ? <li>{t('phone.restoreAdd')}</li> : null}
-            <li>{t('phone.restore')}</li>
-          </ol>,
-          <p class="hint">{t('phone.restoreWarn')}</p>,
-        ];
-        case 'done': return <p class="ok">{t('phone.transferred')}</p>;
-        case 'connect': return <ConnectCode client={client} here={here} />;
-        case 'replace': return [
-          <p class="legend">{t('phone.replace')}</p>,
-          <p>{t('phone.replaceDetail', { addr: client.config.addr })}</p>,
-        ];
+        case 'ask':
+          return (
+            <nav class="ways" aria-label={t(here ? 'phone.askHere' : 'phone.ask')}>
+              <p class="legend">{t(here ? 'phone.askHere' : 'phone.ask')}</p>
+              <div class="way-grid">
+                <ActionCard
+                  icon={ICONS.download}
+                  title={t('phone.askNew')}
+                  text={t('phone.askNewText')}
+                  onClick={() => {
+                    adding.value = false;
+                    go('install');
+                  }}
+                />
+                <ActionCard
+                  icon={WAY_ICONS.deltaChat}
+                  title={t('phone.askInstalled')}
+                  text={t('phone.askInstalledText')}
+                  onClick={() => {
+                    adding.value = false;
+                    go('transfer');
+                  }}
+                />
+                <ActionCard
+                  icon={ICONS.group}
+                  title={t('phone.askExisting')}
+                  text={t('phone.askExistingText')}
+                  onClick={() => go('existing')}
+                />
+                {props.finish ? (
+                  <ActionCard
+                    icon={WAY_ICONS.otherBrowser}
+                    title={t('phone.askSkip')}
+                    text={t('phone.askSkipText')}
+                    onClick={props.finish}
+                  />
+                ) : null}
+              </div>
+            </nav>
+          );
+        case 'existing':
+          return (
+            <nav class="ways" aria-label={t('phone.existingAsk')}>
+              <p class="legend">{t('phone.existingAsk')}</p>
+              <div class="way-grid">
+                <ActionCard
+                  icon={WAY_ICONS.new}
+                  title={t('phone.addProfile')}
+                  text={t('phone.addProfileText')}
+                  onClick={() => {
+                    adding.value = true;
+                    go('transfer');
+                  }}
+                />
+                <ActionCard
+                  icon={ICONS.newChat}
+                  title={t('phone.connectOnly')}
+                  text={t('phone.connectOnlyText')}
+                  onClick={() => go('connect')}
+                />
+                <ActionCard
+                  icon={ICONS.trash}
+                  title={t('phone.replace')}
+                  text={t('phone.replaceText')}
+                  onClick={() => go('replace')}
+                />
+              </div>
+            </nav>
+          );
+        case 'install':
+          return here
+            ? [
+                heading(t('phone.installTitle')),
+                <p>{t('phone.installHereText')}</p>,
+                <p>
+                  <a class="button" href={DOWNLOAD_URL} target="_blank" rel="noopener noreferrer">
+                    {t('phone.installTitle')}
+                  </a>
+                </p>,
+              ]
+            : [heading(t('phone.installTitle')), <p>{t('phone.installText')}</p>, <QrCode text={DOWNLOAD_URL} />];
+        case 'transfer':
+          return [
+            heading(t('phone.transferTitle')),
+            canHandoff ? (
+              <PhoneSetup
+                client={client}
+                fetched={() => go('restore')}
+                exported={() => go('restore')}
+                transferred={() => go('done')}
+                codeShown={(shown: boolean) => {
+                  codeShown.value = shown;
+                }}
+              />
+            ) : (
+              <p>{t(here ? 'phone.exportHereText' : 'phone.exportText')}</p>
+            ),
+          ];
+        case 'restore':
+          return [
+            heading(t('phone.restoreTitle')),
+            <ol class="steps">
+              <li>{t('phone.restoreOpen')}</li>
+              {adding.value ? <li>{t('phone.restoreAdd')}</li> : null}
+              <li>{t('phone.restore')}</li>
+            </ol>,
+            <p class="hint">{t('phone.restoreWarn')}</p>,
+          ];
+        case 'done':
+          return <p class="ok">{t('phone.transferred')}</p>;
+        case 'connect':
+          return <ConnectCode client={client} here={here} />;
+        case 'replace':
+          return [
+            <p class="legend">{t('phone.replace')}</p>,
+            <p>{t('phone.replaceDetail', { addr: client.config.addr })}</p>,
+          ];
       }
     }
 
     /** The button on the right that leads on from the current step. */
     function forward() {
-      const to = (label: string, next: Step) => <button type="button" class="primary" onClick={() => go(next)}>{label}</button>;
+      const to = (label: string, next: Step) => (
+        <button type="button" class="primary" onClick={() => go(next)}>
+          {label}
+        </button>
+      );
       switch (step()) {
-        case 'install': return to(t('phone.installed'), 'transfer');
+        case 'install':
+          return to(t('phone.installed'), 'transfer');
         case 'transfer':
           if (!canHandoff) {
-            return <button type="button" class="primary" onClick={() => exportDialog(ov, client, () => go('restore'))}>{t('phone.export')}</button>;
+            return (
+              <button type="button" class="primary" onClick={() => exportDialog(ov, client, () => go('restore'))}>
+                {t('phone.export')}
+              </button>
+            );
           }
           return codeShown.value ? to(t('phone.saved'), 'restore') : null;
-        case 'replace': return <button type="button" class="danger" onClick={replace}>{t('phone.replaceButton')}</button>;
-        case 'restore': case 'done': case 'connect': {
+        case 'replace':
+          return (
+            <button type="button" class="danger" onClick={replace}>
+              {t('phone.replaceButton')}
+            </button>
+          );
+        case 'restore':
+        case 'done':
+        case 'connect': {
           // On a phone the connect step's main action is opening the invite in Delta Chat.
           const cls = step() === 'connect' && here ? undefined : 'primary';
-          if (props.finish) return <button type="button" class={cls} onClick={props.finish}>{t('continue')}</button>;
-          return props.close ? <button type="button" class={cls} onClick={props.close}>{t('phone.finished')}</button> : null;
+          if (props.finish)
+            return (
+              <button type="button" class={cls} onClick={props.finish}>
+                {t('continue')}
+              </button>
+            );
+          return props.close ? (
+            <button type="button" class={cls} onClick={props.close}>
+              {t('phone.finished')}
+            </button>
+          ) : null;
         }
-        default: return null;
+        default:
+          return null;
       }
     }
 
@@ -176,14 +308,25 @@ export const PhoneWizard = defineComponent({
       const next = forward();
       const goBack = path.value.length > 1 && step() !== 'done' ? back : undefined;
       const close = finalStep() ? undefined : props.close;
-      return <div class="phone-wizard" ref={root}>
-        {content()}
-        {next || goBack || close ? <StepActions back={goBack} close={close}>{next}</StepActions> : null}
-      </div>;
+      return (
+        <div class="phone-wizard" ref={root}>
+          {content()}
+          {next || goBack || close ? (
+            <StepActions back={goBack} close={close}>
+              {next}
+            </StepActions>
+          ) : null}
+        </div>
+      );
     };
   },
 });
 
 export function phoneDialog(ov: Overlays, client: DcClient, canHandoff: boolean) {
-  const dlg = dialog(ov, t('profile.phone'), () => <PhoneWizard client={client} canHandoff={canHandoff} close={() => dlg.close()} />, []);
+  const dlg = dialog(
+    ov,
+    t('profile.phone'),
+    () => <PhoneWizard client={client} canHandoff={canHandoff} close={() => dlg.close()} />,
+    [],
+  );
 }

@@ -10,7 +10,7 @@ export interface VcardContact {
 const escape = (s: string) => s.replace(/\\/g, '\\\\').replace(/,/g, '\\,').replace(/;/g, '\\;').replace(/\n/g, '\\n');
 
 function unescape(s: string): string {
-  return s.replace(/\\([\\,;nN])/g, (_, c: string) => c === 'n' || c === 'N' ? '\n' : c);
+  return s.replace(/\\([\\,;nN])/g, (_, c: string) => (c === 'n' || c === 'N' ? '\n' : c));
 }
 
 export function isVcard(a: { filename: string; mime: string }): boolean {
@@ -20,12 +20,20 @@ export function isVcard(a: { filename: string; mime: string }): boolean {
 /** Like core's contact_tools::make_vcard(); REV is the current time so that it reveals no last-seen time. */
 export function makeVcard(contacts: VcardContact[], now = new Date()): string {
   const rev = now.toISOString().replace(/[-:]|\.\d+/g, '');
-  return contacts.map(c => [
-    'BEGIN:VCARD', 'VERSION:4.0', `EMAIL:${escape(c.addr)}`, `FN:${escape(c.name || c.addr)}`,
-    ...c.key ? [`KEY:data:application/pgp-keys;base64\\,${c.key}`] : [],
-    ...c.photo ? [`PHOTO:data:image/jpeg;base64\\,${c.photo}`] : [],
-    `REV:${rev}`, 'END:VCARD',
-  ].join('\r\n')).join('\r\n');
+  return contacts
+    .map(c =>
+      [
+        'BEGIN:VCARD',
+        'VERSION:4.0',
+        `EMAIL:${escape(c.addr)}`,
+        `FN:${escape(c.name || c.addr)}`,
+        ...(c.key ? [`KEY:data:application/pgp-keys;base64\\,${c.key}`] : []),
+        ...(c.photo ? [`PHOTO:data:image/jpeg;base64\\,${c.photo}`] : []),
+        `REV:${rev}`,
+        'END:VCARD',
+      ].join('\r\n'),
+    )
+    .join('\r\n');
 }
 
 /** Like core's contact_tools::parse_vcard(), for the properties Kitepost uses. */
@@ -70,7 +78,19 @@ export function parseVcard(text: string): VcardContact[] {
       card = undefined;
     } else {
       card.key ??= data(line, 'key', ['pgp;encoding=base64', 'type=pgp;encoding=b'], 'data:application/pgp-keys');
-      card.photo ??= data(line, 'photo', ['jpeg;encoding=base64', 'encoding=base64;jpeg', 'type=jpeg;encoding=b', 'encoding=b;type=jpeg', 'encoding=base64;type=jpeg', 'type=jpeg;encoding=base64'], 'data:image/jpeg');
+      card.photo ??= data(
+        line,
+        'photo',
+        [
+          'jpeg;encoding=base64',
+          'encoding=base64;jpeg',
+          'type=jpeg;encoding=b',
+          'encoding=b;type=jpeg',
+          'encoding=base64;type=jpeg',
+          'type=jpeg;encoding=base64',
+        ],
+        'data:image/jpeg',
+      );
     }
   }
   return contacts;

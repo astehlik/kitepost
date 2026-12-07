@@ -33,38 +33,67 @@ export const NewChatView = defineComponent({
         { label: t('ok'), primary: true, onClick: async () => open(await client.chatWith(fp)) },
       ]);
     };
-    const confirmDelete = (fp: string) => textDialog(ov, client.contactName(fp), t('contact.deleteAsk'), [
-      { label: t('cancel') },
-      { label: t('contact.delete'), primary: true, onClick: () => client.deleteContact(fp) },
-    ]);
-    const withMenu = (list: HTMLElement) => listenForItemMenu(list, 'li[data-contact]', (li, at) => {
-      const fp = li.dataset.contact!;
-      showMenu(ov, li, [
-        [t('contact.viewProfile'), ICONS.info, () => profile(fp)],
-        [t('contact.delete'), ICONS.trash, () => confirmDelete(fp)],
-      ], { at });
+    const confirmDelete = (fp: string) =>
+      textDialog(ov, client.contactName(fp), t('contact.deleteAsk'), [
+        { label: t('cancel') },
+        { label: t('contact.delete'), primary: true, onClick: () => client.deleteContact(fp) },
+      ]);
+    const withMenu = (list: HTMLElement) =>
+      listenForItemMenu(list, 'li[data-contact]', (li, at) => {
+        const fp = li.dataset.contact!;
+        showMenu(
+          ov,
+          li,
+          [
+            [t('contact.viewProfile'), ICONS.info, () => profile(fp)],
+            [t('contact.delete'), ICONS.trash, () => confirmDelete(fp)],
+          ],
+          { at },
+        );
+      });
+    const action = (key: string, d: string, name: string, onClick: () => void): ListRow => ({
+      key,
+      name,
+      badge: <Avatar name="" hueKey="action" icon={d} action />,
+      onClick,
     });
-    const action = (key: string, d: string, name: string, onClick: () => void): ListRow =>
-      ({ key, name, badge: <Avatar name="" hueKey="action" icon={d} action />, onClick });
 
     return () => {
       main.version(...VIEW_CHANGES);
       const rows = client.knownContacts().map((c): ListRow => {
         const name = client.contactName(c.fingerprint);
         return {
-          key: c.fingerprint, name, sub: c.addr, attrs: { 'data-contact': c.fingerprint },
-          badge: <Avatar name={name} hueKey={c.addr} image={c.avatar} />, onClick: () => start(c.fingerprint),
-          extra: <IconButton class="icon-button" d={ICONS.info} label={t('contact.viewProfile')} onClick={() => profile(c.fingerprint)} />,
+          key: c.fingerprint,
+          name,
+          sub: c.addr,
+          attrs: { 'data-contact': c.fingerprint },
+          badge: <Avatar name={name} hueKey={c.addr} image={c.avatar} />,
+          onClick: () => start(c.fingerprint),
+          extra: (
+            <IconButton
+              class="icon-button"
+              d={ICONS.info}
+              label={t('contact.viewProfile')}
+              onClick={() => profile(c.fingerprint)}
+            />
+          ),
         };
       });
-      return <div class="settings new-chat">
-        <ViewHeader title={t('nav.newChat')} onClose={props.close} />
-        <SearchList label={t('contacts.search')} rows={rows} empty={t('contacts.empty')} withList={withMenu}
-          lead={[
-            action('add-contact', ICONS.addContact, t('nav.addContact'), () => joinDialog(ov, client, open)),
-            action('new-group', ICONS.group, t('nav.newGroup'), () => groupDialog(ov, client, open)),
-          ]} />
-      </div>;
+      return (
+        <div class="settings new-chat">
+          <ViewHeader title={t('nav.newChat')} onClose={props.close} />
+          <SearchList
+            label={t('contacts.search')}
+            rows={rows}
+            empty={t('contacts.empty')}
+            withList={withMenu}
+            lead={[
+              action('add-contact', ICONS.addContact, t('nav.addContact'), () => joinDialog(ov, client, open)),
+              action('new-group', ICONS.group, t('nav.newGroup'), () => groupDialog(ov, client, open)),
+            ]}
+          />
+        </div>
+      );
     };
   },
 });

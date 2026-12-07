@@ -8,7 +8,13 @@ import { isVcard, parseVcard } from './vcard';
 const FILES = 'file/';
 
 /** An attachment of a backup, read from it only when it is stored. */
-export type BackupAttachment = { filename: string; mime: string; width?: number; height?: number; read(): Promise<Uint8Array> };
+export type BackupAttachment = {
+  filename: string;
+  mime: string;
+  width?: number;
+  height?: number;
+  read(): Promise<Uint8Array>;
+};
 
 type Unstored = NewAttachment | BackupAttachment;
 
@@ -22,8 +28,16 @@ export async function storeAttachment(store: Store, a: Unstored, measure = true)
   const data = 'read' in a ? await a.read() : fromBase64(a.data_b64);
   const file = crypto.randomUUID();
   await store.putBytes(FILES + file, data);
-  const size = a.width && a.height ? { width: a.width, height: a.height } : measure ? await mediaSize(data, a.mime) : undefined;
-  return { file, filename: a.filename, mime: a.mime, size: data.length, ...size, card: isVcard(a) ? cardOf(data) : undefined };
+  const size =
+    a.width && a.height ? { width: a.width, height: a.height } : measure ? await mediaSize(data, a.mime) : undefined;
+  return {
+    file,
+    filename: a.filename,
+    mime: a.mime,
+    size: data.length,
+    ...size,
+    card: isVcard(a) ? cardOf(data) : undefined,
+  };
 }
 
 /** `measure` false leaves sizes to the chat, which records them when it shows the media. */

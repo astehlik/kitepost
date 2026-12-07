@@ -11,11 +11,21 @@ export const CopyButton = defineComponent({
     const flash = ref<string>();
     let timer: number | undefined;
     onBeforeUnmount(() => clearTimeout(timer));
-    const copy = () => navigator.clipboard.writeText(props.text()).then(() => {
-      flash.value = t('invite.copied');
-      clearTimeout(timer);
-      timer = window.setTimeout(() => { flash.value = undefined; }, 2500);
-    }, () => {});
-    return () => <button type="button" onClick={copy}>{flash.value ?? props.label}</button>;
+    const copy = () =>
+      navigator.clipboard.writeText(props.text()).then(
+        () => {
+          flash.value = t('invite.copied');
+          clearTimeout(timer);
+          timer = window.setTimeout(() => {
+            flash.value = undefined;
+          }, 2500);
+        },
+        () => {},
+      );
+    return () => (
+      <button type="button" onClick={copy}>
+        {flash.value ?? props.label}
+      </button>
+    );
   },
 });

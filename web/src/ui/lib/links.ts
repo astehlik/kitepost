@@ -11,7 +11,10 @@ export interface TextPart {
 // so that e.g. a right-to-left override cannot disguise where it leads.
 const LINK = /\bhttps?:\/\/[^\s<>"`\p{Cc}\p{Cf}]+/giu;
 const LABEL = '[\\p{L}\\p{N}_](?:[\\p{L}\\p{N}_-]*[\\p{L}\\p{N}])?';
-const EMAIL = new RegExp(`(?<![\\p{L}\\p{N}+._%@-])[\\p{L}\\p{N}+_%-]+(?:\\.[\\p{L}\\p{N}+_%-]+)*@${LABEL}(?:\\.${LABEL})+`, 'gu');
+const EMAIL = new RegExp(
+  `(?<![\\p{L}\\p{N}+._%@-])[\\p{L}\\p{N}+_%-]+(?:\\.[\\p{L}\\p{N}+_%-]+)*@${LABEL}(?:\\.${LABEL})+`,
+  'gu',
+);
 const TRAILING = new Set('.,:;!?\'"’”*_~');
 const PAIRS: Record<string, string> = { ')': '(', ']': '[', '}': '{' };
 
@@ -41,7 +44,7 @@ function splitAddresses(text: string): TextPart[] {
 }
 
 export function splitLinks(text: string): TextPart[] {
-  return splitUrls(text).flatMap(p => p.href ? [p] : splitAddresses(p.text));
+  return splitUrls(text).flatMap(p => (p.href ? [p] : splitAddresses(p.text)));
 }
 
 function splitUrls(text: string): TextPart[] {
@@ -58,7 +61,7 @@ function splitUrls(text: string): TextPart[] {
     if (!url.hostname) continue;
     if (m.index > pos) parts.push({ text: text.slice(pos, m.index) });
     const suspicious = url.hostname.split('.').some(l => l.startsWith('xn--')) || !!url.username || !!url.password;
-    parts.push({ text: raw, href: url.href, ...suspicious ? { suspicious } : {} });
+    parts.push({ text: raw, href: url.href, ...(suspicious ? { suspicious } : {}) });
     pos = m.index + raw.length;
   }
   if (pos < text.length) parts.push({ text: text.slice(pos) });

@@ -20,7 +20,9 @@ function takeLoginFromUrl(): Login | undefined {
   if (!m) return undefined;
   history.replaceState(null, '', location.pathname + location.search);
   try {
-    const [target, query = ''] = decodeURIComponent(m[1]).replace(/^dclogin:(\/\/)?/i, '').split('?', 2);
+    const [target, query = ''] = decodeURIComponent(m[1])
+      .replace(/^dclogin:(\/\/)?/i, '')
+      .split('?', 2);
     const addr = decodeURIComponent(target.replace(/\/$/, '')).trim().toLowerCase();
     const password = new URLSearchParams(query).get('p') ?? '';
     return /^[^@\s]+@[^@\s]+$/.test(addr) && password ? { addr, password } : undefined;
@@ -52,7 +54,11 @@ export async function openStore(store: Store) {
   // Short loads would only flash the screen.
   const timer = setTimeout(() => renderLoading(share), 300);
   const client = await initCore()
-    .then(() => DcClient.load(store, s => { share.value = s; }))
+    .then(() =>
+      DcClient.load(store, s => {
+        share.value = s;
+      }),
+    )
     .finally(() => clearTimeout(timer));
   if (!client) return renderAccountSetup(store);
   // The dialog belongs to the main view, which must be shown first.

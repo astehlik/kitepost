@@ -6,20 +6,51 @@ import { Store } from '../store';
 import { relayFromCore, type BackupProfile } from './backup';
 import { backupFileName, buildBackup, loginParams } from './backup-export';
 import {
-  generateKeypair, importKeypair, mergedKeyInfo, parseMessage, publicKeyInfo, renderMessage,
-  type AttachmentData, type OutgoingMessage, type ParsedMessage,
+  generateKeypair,
+  importKeypair,
+  mergedKeyInfo,
+  parseMessage,
+  publicKeyInfo,
+  renderMessage,
+  type AttachmentData,
+  type OutgoingMessage,
+  type ParsedMessage,
 } from '../wasm';
 import { avatarBase64, avatarDataUrl, avatarHeader, parseAvatarHeader } from './avatar';
 import { buildContactInvite, buildGroupInvite, parseInvite, type Invite } from './invite';
 import { makeVcard, type VcardContact } from './vcard';
-import { attachmentData, deleteOrphans, deleteUnused, isNew, readFile, storeAttachment, storeAttachments, type NewMessage } from './files';
-import { byChatOrder, contactName, SELF_CHAT, type Attachment, type AuthToken, type BobState, type Chat, type Config, type Contact, type Message, type Relay, type ServerUid } from './types';
+import {
+  attachmentData,
+  deleteOrphans,
+  deleteUnused,
+  isNew,
+  readFile,
+  storeAttachment,
+  storeAttachments,
+  type NewMessage,
+} from './files';
+import {
+  byChatOrder,
+  contactName,
+  SELF_CHAT,
+  type Attachment,
+  type AuthToken,
+  type BobState,
+  type Chat,
+  type Config,
+  type Contact,
+  type Message,
+  type Relay,
+  type ServerUid,
+} from './types';
 
 const RESEND_AVATAR_MS = 14 * 86_400_000;
 
 export function createId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(18));
-  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_');
+  return btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_');
 }
 
 function createMid(): string {
@@ -34,7 +65,10 @@ function stripMid(v: string | undefined): string {
 }
 
 function cleanName(name: string): string {
-  return name.replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 100);
+  return name
+    .replace(/[\p{Cc}\p{Cf}]/gu, '')
+    .trim()
+    .slice(0, 100);
 }
 
 /** Like core's save_copy_in_self_talk(), which refuses copies; notes to self already are in "Saved messages". */
@@ -44,7 +78,12 @@ export function savable(m: Message): boolean {
 
 /** Like Android's handleDeleteMessages(): own sent messages in a chat that can send, but not in "Saved messages". */
 export function canDeleteForAll(chat: Chat, msgs: Message[]): boolean {
-  return !chat.left && !chat.isRequest && chat.type !== 'self' && msgs.every(m => m.from === 'self' && !m.info && m.id.includes('@'));
+  return (
+    !chat.left &&
+    !chat.isRequest &&
+    chat.type !== 'self' &&
+    msgs.every(m => m.from === 'self' && !m.info && m.id.includes('@'))
+  );
 }
 
 /** Like core's resend_msgs(): own messages that are not info messages, in a chat that can send. */
@@ -69,7 +108,13 @@ function ephemeralTimer(p: ParsedMessage): number {
 
 /** "5 minutes", "1 week" … in the UI language, in the largest unit that fits exactly. */
 export function formatDuration(seconds: number): string {
-  const units: [Intl.NumberFormatOptions['unit'], number][] = [['year', 31_536_000], ['week', 604_800], ['day', 86_400], ['hour', 3600], ['minute', 60]];
+  const units: [Intl.NumberFormatOptions['unit'], number][] = [
+    ['year', 31_536_000],
+    ['week', 604_800],
+    ['day', 86_400],
+    ['hour', 3600],
+    ['minute', 60],
+  ];
   const [unit, size] = units.find(([, s]) => seconds % s === 0) ?? ['second', 1];
   return new Intl.NumberFormat(getLanguage(), { style: 'unit', unit, unitDisplay: 'long' }).format(seconds / size);
 }
@@ -81,7 +126,14 @@ function addrEq(a: string, b: string): boolean {
 const sleep = (ms: number, signal?: AbortSignal) =>
   new Promise<void>(resolve => {
     const t = setTimeout(resolve, ms);
-    signal?.addEventListener('abort', () => { clearTimeout(t); resolve(); }, { once: true });
+    signal?.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(t);
+        resolve();
+      },
+      { once: true },
+    );
   });
 
 const SMTP_RETRY_DELAYS = [5_000, 15_000, 30_000, 60_000];
@@ -104,8 +156,12 @@ export interface SetupParams {
 }
 
 let leaving = false;
-addEventListener('beforeunload', () => { leaving = true; });
-addEventListener('pageshow', () => { leaving = false; });
+addEventListener('beforeunload', () => {
+  leaving = true;
+});
+addEventListener('pageshow', () => {
+  leaving = false;
+});
 
 export class DcClient extends EventTarget {
   contacts = new Map<string, Contact>();
@@ -128,7 +184,11 @@ export class DcClient extends EventTarget {
   private wakers = new Set<() => void>();
   status = 'offline';
 
-  private constructor(private store: Store, public config: Config, private msgStore: MessageStore) {
+  private constructor(
+    private store: Store,
+    public config: Config,
+    private msgStore: MessageStore,
+  ) {
     super();
   }
 
@@ -144,9 +204,18 @@ export class DcClient extends EventTarget {
     }
     const keys = generateKeypair(addr, [addr]);
     const config: Config = {
-      addr, password: p.password, imapHost: domain, smtpHost: domain,
-      displayName: cleanName(p.displayName), secretKey: keys.secret, publicKey: keys.public,
-      fingerprint: keys.fingerprint, inviteNumber: createId(), uidValidity: 0, lastUid: 0, bridgeUrl: p.bridgeUrl,
+      addr,
+      password: p.password,
+      imapHost: domain,
+      smtpHost: domain,
+      displayName: cleanName(p.displayName),
+      secretKey: keys.secret,
+      publicKey: keys.public,
+      fingerprint: keys.fingerprint,
+      inviteNumber: createId(),
+      uidValidity: 0,
+      lastUid: 0,
+      bridgeUrl: p.bridgeUrl,
       addedAt: Math.floor(Date.now() / 1000),
     };
     await store.put('config', config);
@@ -163,10 +232,24 @@ export class DcClient extends EventTarget {
       imap.close();
     }
     const config: Config = {
-      addr: b.addr, password: b.password, imapHost: b.host, smtpHost: b.host, displayName: cleanName(b.displayName), avatar: b.avatar,
-      secretKey: b.secretKey, publicKey: b.publicKey, fingerprint: b.fingerprint,
-      inviteNumber: b.inviteNumber ?? createId(), uidValidity: b.uidValidity, lastUid: b.lastUid, bridgeUrl, bccSelf: true, secured: true,
-      addedAt: b.addedAt, relays: b.extraRelays, removedRelays: b.removedRelays,
+      addr: b.addr,
+      password: b.password,
+      imapHost: b.host,
+      smtpHost: b.host,
+      displayName: cleanName(b.displayName),
+      avatar: b.avatar,
+      secretKey: b.secretKey,
+      publicKey: b.publicKey,
+      fingerprint: b.fingerprint,
+      inviteNumber: b.inviteNumber ?? createId(),
+      uidValidity: b.uidValidity,
+      lastUid: b.lastUid,
+      bridgeUrl,
+      bccSelf: true,
+      secured: true,
+      addedAt: b.addedAt,
+      relays: b.extraRelays,
+      removedRelays: b.removedRelays,
     };
     for (const c of b.contacts) await store.put(`contact/${c.fingerprint}`, c);
     for (const c of b.chats) await store.put(`chat/${c.id}`, c);
@@ -210,7 +293,7 @@ export class DcClient extends EventTarget {
     for (const key of ['seenQueue', 'deleteQueue'] as const) {
       // Before several relays, the queue was a list for the own address.
       const stored = await store.get<number[] | Record<string, number[]>>(key);
-      const byRelay = Array.isArray(stored) ? { [config.addr]: stored } : stored ?? {};
+      const byRelay = Array.isArray(stored) ? { [config.addr]: stored } : (stored ?? {});
       for (const [addr, uids] of Object.entries(byRelay)) c[key].set(addr, new Set(uids));
     }
     c.mdnQueue = (await store.get<typeof c.mdnQueue>('mdnQueue')) ?? [];
@@ -306,9 +389,22 @@ export class DcClient extends EventTarget {
     const c = this.config;
     if (addrEq(addr, c.addr)) {
       return {
-        addr: c.addr, password: c.password, host: c.imapHost, addedAt: c.addedAt ?? 0,
-        get uidValidity() { return c.uidValidity; }, set uidValidity(v) { c.uidValidity = v; },
-        get lastUid() { return c.lastUid; }, set lastUid(v) { c.lastUid = v; },
+        addr: c.addr,
+        password: c.password,
+        host: c.imapHost,
+        addedAt: c.addedAt ?? 0,
+        get uidValidity() {
+          return c.uidValidity;
+        },
+        set uidValidity(v) {
+          c.uidValidity = v;
+        },
+        get lastUid() {
+          return c.lastUid;
+        },
+        set lastUid(v) {
+          c.lastUid = v;
+        },
       };
     }
     return c.relays?.find(r => addrEq(r.addr, addr));
@@ -338,11 +434,18 @@ export class DcClient extends EventTarget {
   async setMediaSize(m: Message, file: string, width: number, height: number) {
     const current = this.messageById(m.id);
     if (!current?.attachments.some(a => a.file === file && !a.width)) return;
-    await this.saveMessage({ ...current, attachments: current.attachments.map(a => a.file === file ? { ...a, width, height } : a) });
+    await this.saveMessage({
+      ...current,
+      attachments: current.attachments.map(a => (a.file === file ? { ...a, width, height } : a)),
+    });
   }
 
   private deleteFiles(dropped: Message[]) {
-    return deleteUnused(this.store, dropped.flatMap(m => m.attachments), this.messages.values());
+    return deleteUnused(
+      this.store,
+      dropped.flatMap(m => m.attachments),
+      this.messages.values(),
+    );
   }
 
   private messageById(id: string): Message | undefined {
@@ -355,8 +458,15 @@ export class DcClient extends EventTarget {
 
   private async addInfo(chatId: string, text: string) {
     await this.saveMessage({
-      id: `info-${createId()}`, chatId, from: 'self', text, timestamp: Date.now(),
-      state: 'received', info: true, attachments: [], reactions: {},
+      id: `info-${createId()}`,
+      chatId,
+      from: 'self',
+      text,
+      timestamp: Date.now(),
+      state: 'received',
+      info: true,
+      attachments: [],
+      reactions: {},
     });
   }
 
@@ -381,7 +491,8 @@ export class DcClient extends EventTarget {
     if (name === (c.nickname ?? '')) return;
     await this.saveContact({ ...c, nickname: name || undefined });
     this.changed('contacts');
-    if (this.config.bccSelf) await this.sendSync({ AlterChat: { id: { ContactFingerprint: fp }, action: { Rename: name } } });
+    if (this.config.bccSelf)
+      await this.sendSync({ AlterChat: { id: { ContactFingerprint: fp }, action: { Rename: name } } });
   }
 
   private async upsertContact(fp: string, addr: string, key: string, name?: string): Promise<Contact> {
@@ -392,7 +503,7 @@ export class DcClient extends EventTarget {
       ...existing,
       fingerprint: fp,
       addr: addr.toLowerCase(),
-      name: name !== undefined && cleanName(name) ? cleanName(name) : existing?.name ?? '',
+      name: name !== undefined && cleanName(name) ? cleanName(name) : (existing?.name ?? ''),
       publicKey: info.key,
       relays: info.relays?.length ? info.relays : [addr.toLowerCase()],
       verified: existing?.verified ?? false,
@@ -415,7 +526,15 @@ export class DcClient extends EventTarget {
     const existing = this.chats.get(SELF_CHAT);
     if (existing) return existing;
     const chat: Chat = {
-      id: SELF_CHAT, type: 'self', name: '', members: [], isRequest: false, left: false, lastActivity: Date.now(), createdAt: Date.now(), unread: 0,
+      id: SELF_CHAT,
+      type: 'self',
+      name: '',
+      members: [],
+      isRequest: false,
+      left: false,
+      lastActivity: Date.now(),
+      createdAt: Date.now(),
+      unread: 0,
     };
     await this.saveChat(chat);
     return chat;
@@ -432,8 +551,16 @@ export class DcClient extends EventTarget {
     const existing = this.chats.get(id);
     if (existing) return existing;
     const chat: Chat = {
-      id, type: 'single', name: '', contact: fp, members: [fp], isRequest, left: false,
-      lastActivity: Date.now(), createdAt: Date.now(), unread: 0,
+      id,
+      type: 'single',
+      name: '',
+      contact: fp,
+      members: [fp],
+      isRequest,
+      left: false,
+      lastActivity: Date.now(),
+      createdAt: Date.now(),
+      unread: 0,
     };
     await this.saveChat(chat);
     return chat;
@@ -451,7 +578,9 @@ export class DcClient extends EventTarget {
   async shareContact(chatId: string, fp: string) {
     const c = this.contacts.get(fp);
     if (!c?.publicKey) throw new Error('unknown contact');
-    const card = makeVcard([{ addr: c.addr, name: c.name, key: c.publicKey, photo: c.avatar && avatarBase64(c.avatar) }]);
+    const card = makeVcard([
+      { addr: c.addr, name: c.name, key: c.publicKey, photo: c.avatar && avatarBase64(c.avatar) },
+    ]);
     let bin = '';
     for (const b of new TextEncoder().encode(card)) bin += String.fromCharCode(b);
     await this.sendText(chatId, '', { filename: 'vcard.vcf', mime: 'text/vcard', data_b64: btoa(bin) });
@@ -484,7 +613,7 @@ export class DcClient extends EventTarget {
   /** Like core's Contact::get_all(): contacts with an accepted chat first, then by last seen. */
   knownContacts(query = ''): Contact[] {
     const q = query.trim().toLowerCase();
-    const hasChat = (c: Contact) => this.chats.get(`c-${c.fingerprint}`)?.isRequest === false ? 1 : 0;
+    const hasChat = (c: Contact) => (this.chats.get(`c-${c.fingerprint}`)?.isRequest === false ? 1 : 0);
     return [...this.contacts.values()]
       .filter(c => c.publicKey && !c.blocked && !c.hidden && c.fingerprint !== this.config.fingerprint)
       .filter(c => !q || contactName(c).toLowerCase().includes(q) || c.addr.includes(q))
@@ -495,8 +624,9 @@ export class DcClient extends EventTarget {
   async deleteContact(fp: string) {
     const c = this.contacts.get(fp);
     if (!c) return;
-    const inUse = [...this.chats.values()].some(ch => ch.members.includes(fp))
-      || [...this.messages.values()].some(msgs => msgs.some(m => m.from === fp));
+    const inUse =
+      [...this.chats.values()].some(ch => ch.members.includes(fp)) ||
+      [...this.messages.values()].some(msgs => msgs.some(m => m.from === fp));
     if (inUse) {
       await this.saveContact({ ...c, hidden: true });
     } else {
@@ -531,7 +661,7 @@ export class DcClient extends EventTarget {
 
   private async updateLastSeen(c: Contact, ts: number) {
     if (ts <= (c.lastSeen ?? 0)) return;
-    await this.saveContact({ ...this.contacts.get(c.fingerprint) ?? c, lastSeen: ts });
+    await this.saveContact({ ...(this.contacts.get(c.fingerprint) ?? c), lastSeen: ts });
     this.changed('contacts');
   }
 
@@ -545,8 +675,10 @@ export class DcClient extends EventTarget {
 
   /** Pinned chats first, like core's chatlist; chats with blocked contacts stay hidden. */
   sortedChats(): Chat[] {
-    const pinned = (c: Chat) => c.visibility === 'pinned' ? 1 : 0;
-    return [...this.chats.values()].filter(c => !this.isBlockedChat(c)).sort((a, b) => pinned(b) - pinned(a) || b.lastActivity - a.lastActivity);
+    const pinned = (c: Chat) => (c.visibility === 'pinned' ? 1 : 0);
+    return [...this.chats.values()]
+      .filter(c => !this.isBlockedChat(c))
+      .sort((a, b) => pinned(b) - pinned(a) || b.lastActivity - a.lastActivity);
   }
 
   /** Archives, pins or resets a chat and tells the own other devices, like core's set_visibility(). */
@@ -556,7 +688,14 @@ export class DcClient extends EventTarget {
     await this.applyVisibility(chat, visibility);
     const id = this.syncId(chat);
     if (this.config.bccSelf && id) {
-      await this.sendSync({ AlterChat: { id, action: { SetVisibility: visibility === 'archived' ? 'Archived' : visibility === 'pinned' ? 'Pinned' : 'Normal' } } });
+      await this.sendSync({
+        AlterChat: {
+          id,
+          action: {
+            SetVisibility: visibility === 'archived' ? 'Archived' : visibility === 'pinned' ? 'Pinned' : 'Normal',
+          },
+        },
+      });
     }
   }
 
@@ -569,7 +708,9 @@ export class DcClient extends EventTarget {
   }
 
   private contactByFingerprint(fp: string): Contact | undefined {
-    return this.contacts.get(fp) ?? [...this.contacts.values()].find(c => c.fingerprint.toUpperCase() === fp.toUpperCase());
+    return (
+      this.contacts.get(fp) ?? [...this.contacts.values()].find(c => c.fingerprint.toUpperCase() === fp.toUpperCase())
+    );
   }
 
   /** Like core's Chat::get_sync_id(). */
@@ -582,7 +723,10 @@ export class DcClient extends EventTarget {
 
   private chatBySyncId(id: Record<string, unknown> | undefined): Chat | undefined {
     const fp = typeof id?.ContactFingerprint === 'string' ? id.ContactFingerprint.toUpperCase() : undefined;
-    if (fp) return fp === this.config.fingerprint.toUpperCase() ? this.chats.get(SELF_CHAT) : [...this.chats.values()].find(c => c.type === 'single' && c.contact?.toUpperCase() === fp);
+    if (fp)
+      return fp === this.config.fingerprint.toUpperCase()
+        ? this.chats.get(SELF_CHAT)
+        : [...this.chats.values()].find(c => c.type === 'single' && c.contact?.toUpperCase() === fp);
     return typeof id?.Grpid === 'string' ? this.groupByGrpid(id.Grpid) : undefined;
   }
 
@@ -624,7 +768,9 @@ export class DcClient extends EventTarget {
     this.changed('contacts');
     this.changed('chats');
     if (sync && this.config.bccSelf) {
-      await this.sendSync({ AlterChat: { id: { ContactFingerprint: c.fingerprint }, action: blocked ? 'Block' : 'Unblock' } });
+      await this.sendSync({
+        AlterChat: { id: { ContactFingerprint: c.fingerprint }, action: blocked ? 'Block' : 'Unblock' },
+      });
     }
   }
 
@@ -654,14 +800,20 @@ export class DcClient extends EventTarget {
     if (!seen().length) return;
     await this.startTimers(seen());
     const chat = this.chats.get(chatId);
-    const unread = Math.min(chat?.unread ?? 0, list.slice(seen().length).filter(m => m.from !== 'self' && !m.info).length);
+    const unread = Math.min(
+      chat?.unread ?? 0,
+      list.slice(seen().length).filter(m => m.from !== 'self' && !m.info).length,
+    );
     if (chat && chat.unread !== unread) {
       chat.unread = unread;
       await this.saveChat(chat);
     }
     const read = seen().filter(m => m.unseenUid);
     for (const m of read) this.queueUid(this.seenQueue, m.unseenUid!);
-    await this.replaceMessages(chatId, read.map(m => ({ ...m, unseenUid: undefined, wantsMdn: undefined })));
+    await this.replaceMessages(
+      chatId,
+      read.map(m => ({ ...m, unseenUid: undefined, wantsMdn: undefined })),
+    );
     if (!read.length) return;
     await this.saveQueue('seenQueue');
     this.poke();
@@ -687,7 +839,9 @@ export class DcClient extends EventTarget {
 
   /** Sends the queued read receipts; the IMAP loop calls it again, so failed ones go out later. */
   private flushMdns(): Promise<void> {
-    this.mdnFlush ??= this.sendQueuedMdns().finally(() => { this.mdnFlush = undefined; });
+    this.mdnFlush ??= this.sendQueuedMdns().finally(() => {
+      this.mdnFlush = undefined;
+    });
     return this.mdnFlush;
   }
 
@@ -726,14 +880,25 @@ export class DcClient extends EventTarget {
   }
 
   private async sendMdn(to: Contact, mids: string[]) {
-    await this.send({
-      to: [{ name: to.name, addr: to.addr }], subject: 'Receipt Notification', text: '', mdn_for: mids,
-      headers: [
-        { name: 'Auto-Submitted', value: 'auto-replied', kind: 'raw' },
-        { name: 'Chat-Version', value: '1.0', kind: 'raw' },
-      ],
-      encryption: { kind: 'asymmetric', keys: [to.publicKey] }, attach_pubkey: false, sign: true, compress: true, from_name: '',
-    }, to.relays, true);
+    await this.send(
+      {
+        to: [{ name: to.name, addr: to.addr }],
+        subject: 'Receipt Notification',
+        text: '',
+        mdn_for: mids,
+        headers: [
+          { name: 'Auto-Submitted', value: 'auto-replied', kind: 'raw' },
+          { name: 'Chat-Version', value: '1.0', kind: 'raw' },
+        ],
+        encryption: { kind: 'asymmetric', keys: [to.publicKey] },
+        attach_pubkey: false,
+        sign: true,
+        compress: true,
+        from_name: '',
+      },
+      to.relays,
+      true,
+    );
   }
 
   /** Another device read these messages and already set `\Seen` on the server. */
@@ -753,14 +918,25 @@ export class DcClient extends EventTarget {
   }
 
   private async sendSelfMdn(mids: string[]) {
-    await this.send({
-      to: [{ name: '', addr: this.config.addr }], subject: 'Receipt Notification', text: '', mdn_for: mids,
-      headers: [
-        { name: 'Auto-Submitted', value: 'auto-replied', kind: 'raw' },
-        { name: 'Chat-Version', value: '1.0', kind: 'raw' },
-      ],
-      encryption: { kind: 'asymmetric', keys: [] }, attach_pubkey: false, sign: true, compress: true, from_name: '',
-    }, [], true);
+    await this.send(
+      {
+        to: [{ name: '', addr: this.config.addr }],
+        subject: 'Receipt Notification',
+        text: '',
+        mdn_for: mids,
+        headers: [
+          { name: 'Auto-Submitted', value: 'auto-replied', kind: 'raw' },
+          { name: 'Chat-Version', value: '1.0', kind: 'raw' },
+        ],
+        encryption: { kind: 'asymmetric', keys: [] },
+        attach_pubkey: false,
+        sign: true,
+        compress: true,
+        from_name: '',
+      },
+      [],
+      true,
+    );
   }
 
   isRemembered(): Promise<boolean> {
@@ -824,7 +1000,8 @@ export class DcClient extends EventTarget {
     this.config.avatarChangedAt = Date.now();
     await this.saveConfig();
     this.changed('config');
-    if (sync && this.config.bccSelf) await this.sendSync({ Config: { key: 'Selfavatar', val: dataUrl ? avatarBase64(dataUrl) : '' } });
+    if (sync && this.config.bccSelf)
+      await this.sendSync({ Config: { key: 'Selfavatar', val: dataUrl ? avatarBase64(dataUrl) : '' } });
   }
 
   /** Like core's shall_attach_selfavatar(): after a change, and to every contact again after 14 days. */
@@ -854,8 +1031,9 @@ export class DcClient extends EventTarget {
     const { fingerprint, addr, displayName, inviteNumber } = this.config;
     // Like core's sync_qr_code_tokens(): the other devices answer the invite too.
     if (this.config.bccSelf) {
-      this.sendSync({ AddQrToken: { invitenumber: inviteNumber, auth: token, grpid: grpid || null } })
-        .catch(e => console.warn('token sync failed', e));
+      this.sendSync({ AddQrToken: { invitenumber: inviteNumber, auth: token, grpid: grpid || null } }).catch(e =>
+        console.warn('token sync failed', e),
+      );
     }
     return grpid
       ? buildGroupInvite(fingerprint, addr, displayName, inviteNumber, token, grpid, chat!.name)
@@ -869,8 +1047,13 @@ export class DcClient extends EventTarget {
     await this.unhide(invite.fingerprint);
     if (!known) {
       await this.saveContact({
-        fingerprint: invite.fingerprint, addr: invite.addrs[0], name: cleanName(invite.name), publicKey: '',
-        relays: invite.addrs, verified: false, blocked: false,
+        fingerprint: invite.fingerprint,
+        addr: invite.addrs[0],
+        name: cleanName(invite.name),
+        publicKey: '',
+        relays: invite.addrs,
+        verified: false,
+        blocked: false,
       });
     }
     let chat: Chat;
@@ -878,8 +1061,16 @@ export class DcClient extends EventTarget {
       const existing = this.groupByGrpid(invite.group.grpid);
       if (existing && !existing.left) return existing.id;
       chat = existing ?? {
-        id: `g-${createId()}`, type: 'group', name: cleanName(invite.group.name), grpid: invite.group.grpid,
-        members: [invite.fingerprint], isRequest: false, left: false, lastActivity: Date.now(), createdAt: Date.now(), unread: 0,
+        id: `g-${createId()}`,
+        type: 'group',
+        name: cleanName(invite.group.name),
+        grpid: invite.group.grpid,
+        members: [invite.fingerprint],
+        isRequest: false,
+        left: false,
+        lastActivity: Date.now(),
+        createdAt: Date.now(),
+        unread: 0,
       };
       await this.saveChat(chat);
     } else {
@@ -892,26 +1083,43 @@ export class DcClient extends EventTarget {
       await this.sendRequestWithAuth(invite, known);
       state.stage = 'confirm';
     } else if (invite.v3) {
-      await this.send({
-        to: [], subject: 'Secure-Join', text: 'Secure-Join',
-        headers: [
-          { name: 'Secure-Join', value: 'vc-request-pubkey', kind: 'raw' },
-          { name: 'Secure-Join-Auth', value: invite.auth, kind: 'text' },
-        ],
-        encryption: { kind: 'symmetric', secret: `securejoin/${invite.fingerprint}/${invite.auth}` },
-        attach_pubkey: false, sign: false, compress: false, from_name: '',
-      }, invite.addrs);
+      await this.send(
+        {
+          to: [],
+          subject: 'Secure-Join',
+          text: 'Secure-Join',
+          headers: [
+            { name: 'Secure-Join', value: 'vc-request-pubkey', kind: 'raw' },
+            { name: 'Secure-Join-Auth', value: invite.auth, kind: 'text' },
+          ],
+          encryption: { kind: 'symmetric', secret: `securejoin/${invite.fingerprint}/${invite.auth}` },
+          attach_pubkey: false,
+          sign: false,
+          compress: false,
+          from_name: '',
+        },
+        invite.addrs,
+      );
     } else {
-      await this.send({
-        to: [{ name: '', addr: invite.addrs[0] }], subject: 'Message from Delta Chat', text: 'Secure-Join: vc-request',
-        headers: [
-          { name: 'Chat-Version', value: '1.0', kind: 'raw' },
-          { name: 'Secure-Join', value: 'vc-request', kind: 'raw' },
-          { name: 'Secure-Join-Invitenumber', value: invite.invitenumber, kind: 'text' },
-        ],
-        encryption: { kind: 'none' }, attach_pubkey: true, sign: false, compress: false,
-        wrap_multipart_mixed: true, from_name: '',
-      }, invite.addrs);
+      await this.send(
+        {
+          to: [{ name: '', addr: invite.addrs[0] }],
+          subject: 'Message from Delta Chat',
+          text: 'Secure-Join: vc-request',
+          headers: [
+            { name: 'Chat-Version', value: '1.0', kind: 'raw' },
+            { name: 'Secure-Join', value: 'vc-request', kind: 'raw' },
+            { name: 'Secure-Join-Invitenumber', value: invite.invitenumber, kind: 'text' },
+          ],
+          encryption: { kind: 'none' },
+          attach_pubkey: true,
+          sign: false,
+          compress: false,
+          wrap_multipart_mixed: true,
+          from_name: '',
+        },
+        invite.addrs,
+      );
     }
     this.bob.set(state.id, state);
     await this.store.put(`bob/${state.id}`, state);
@@ -928,35 +1136,56 @@ export class DcClient extends EventTarget {
     ];
     if (invite.group) headers.push({ name: 'Secure-Join-Group', value: invite.group.grpid, kind: 'text' });
     const avatar = this.avatarHeaders([alice]);
-    await this.send({
-      to: [{ name: alice.name, addr: alice.addr }], subject: 'Secure-Join', text: 'Secure-Join: vc-request-with-auth',
-      headers: [...headers, ...avatar], gossip: [{ addr: alice.addr, key: alice.publicKey }],
-      encryption: { kind: 'asymmetric', keys: [alice.publicKey] }, attach_pubkey: true, sign: true, compress: false,
-    }, alice.relays);
+    await this.send(
+      {
+        to: [{ name: alice.name, addr: alice.addr }],
+        subject: 'Secure-Join',
+        text: 'Secure-Join: vc-request-with-auth',
+        headers: [...headers, ...avatar],
+        gossip: [{ addr: alice.addr, key: alice.publicKey }],
+        encryption: { kind: 'asymmetric', keys: [alice.publicKey] },
+        attach_pubkey: true,
+        sign: true,
+        compress: false,
+      },
+      alice.relays,
+    );
     if (avatar.length) await this.markAvatarSent([alice]);
   }
 
   private async sendHandshake(contact: Contact, step: string, extra: OutgoingMessage['headers'] = []) {
     // Like core's should_attach_profile_data(): not before the contact has proven the invite.
     const avatar = step === 'vc-contact-confirm' ? this.avatarHeaders([contact]) : [];
-    await this.send({
-      to: [{ name: contact.name, addr: contact.addr }], subject: 'Secure-Join', text: `Secure-Join: ${step}`,
-      headers: [
-        { name: 'Chat-Version', value: '1.0', kind: 'raw' },
-        { name: 'Secure-Join', value: step, kind: 'raw' },
-        ...extra,
-        ...avatar,
-      ],
-      gossip: [{ addr: contact.addr, key: contact.publicKey }],
-      encryption: { kind: 'asymmetric', keys: [contact.publicKey] }, attach_pubkey: true, sign: true, compress: false,
-    }, contact.relays);
+    await this.send(
+      {
+        to: [{ name: contact.name, addr: contact.addr }],
+        subject: 'Secure-Join',
+        text: `Secure-Join: ${step}`,
+        headers: [
+          { name: 'Chat-Version', value: '1.0', kind: 'raw' },
+          { name: 'Secure-Join', value: step, kind: 'raw' },
+          ...extra,
+          ...avatar,
+        ],
+        gossip: [{ addr: contact.addr, key: contact.publicKey }],
+        encryption: { kind: 'asymmetric', keys: [contact.publicKey] },
+        attach_pubkey: true,
+        sign: true,
+        compress: false,
+      },
+      contact.relays,
+    );
     if (avatar.length) await this.markAvatarSent([contact]);
   }
 
   // ---------------------------------------------------------------- sending
 
   private async send(
-    msg: Partial<OutgoingMessage> & Pick<OutgoingMessage, 'to' | 'subject' | 'text' | 'headers' | 'encryption' | 'attach_pubkey' | 'sign' | 'compress'>,
+    msg: Partial<OutgoingMessage> &
+      Pick<
+        OutgoingMessage,
+        'to' | 'subject' | 'text' | 'headers' | 'encryption' | 'attach_pubkey' | 'sign' | 'compress'
+      >,
     recipients: string[],
     bccSelf = false,
   ): Promise<string> {
@@ -988,7 +1217,11 @@ export class DcClient extends EventTarget {
           continue;
         }
         try {
-          await smtp.send(relay.addr, [...new Set(bccSelf && config.bccSelf ? [...recipients, relay.addr] : recipients)], rendered.raw);
+          await smtp.send(
+            relay.addr,
+            [...new Set(bccSelf && config.bccSelf ? [...recipients, relay.addr] : recipients)],
+            rendered.raw,
+          );
           await this.recordSmtp(relay.addr, true);
           error = undefined;
         } catch (e) {
@@ -1011,11 +1244,16 @@ export class DcClient extends EventTarget {
   /** Like core's sorted_transports(): the relay that worked last first, failed ones last, oldest failure first. */
   private sendingRelays(): { addr: string; password: string; host: string }[] {
     const c = this.config;
-    const all = [{ addr: c.addr, password: c.password, host: c.smtpHost }, ...(c.relays ?? []).map(r => ({ addr: r.addr, password: r.password, host: r.host }))];
+    const all = [
+      { addr: c.addr, password: c.password, host: c.smtpHost },
+      ...(c.relays ?? []).map(r => ({ addr: r.addr, password: r.password, host: r.host })),
+    ];
     const failed = c.smtpFailed ?? [];
     const rank = (addr: string) => [addrEq(addr, c.smtpLast ?? '') ? 0 : 1, failed.findIndex(f => addrEq(f, addr)) + 1];
-    return all.map((r, i) => ({ r, k: [...rank(r.addr), i] }))
-      .sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2]).map(x => x.r);
+    return all
+      .map((r, i) => ({ r, k: [...rank(r.addr), i] }))
+      .sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2])
+      .map(x => x.r);
   }
 
   /** Like core's record_success() and record_failure(). */
@@ -1034,9 +1272,7 @@ export class DcClient extends EventTarget {
   }
 
   private memberContacts(chat: Chat): Contact[] {
-    return chat.members
-      .map(fp => this.contacts.get(fp))
-      .filter((c): c is Contact => !!c && !!c.publicKey);
+    return chat.members.map(fp => this.contacts.get(fp)).filter((c): c is Contact => !!c && !!c.publicKey);
   }
 
   private groupHeaders(chat: Chat, members: Contact[], avatar = false): OutgoingMessage['headers'] {
@@ -1044,7 +1280,7 @@ export class DcClient extends EventTarget {
       { name: 'Chat-Group-ID', value: chat.grpid!, kind: 'raw' },
       { name: 'Chat-Group-Name', value: chat.name, kind: 'text' },
       { name: 'Chat-Group-Member-Fpr', value: members.map(m => m.fingerprint).join(' '), kind: 'raw' },
-      ...avatar ? [{ name: 'Chat-Group-Avatar', value: avatarHeader(chat.avatar), kind: 'raw' as const }] : [],
+      ...(avatar ? [{ name: 'Chat-Group-Avatar', value: avatarHeader(chat.avatar), kind: 'raw' as const }] : []),
     ];
   }
 
@@ -1063,19 +1299,40 @@ export class DcClient extends EventTarget {
     const quote = quoted ? quoted.text || quoted.attachments[0]?.filename || '' : undefined;
 
     const local: Message = {
-      id: `pending-${createId()}`, chatId, from: 'self', text, timestamp: Date.now(), addedAt: Date.now(), state: 'pending',
-      quote, replyTo: quoted?.id, attachments: attachment ? [await storeAttachment(this.store, attachment)] : [], reactions: {}, ephemeralTimer: chat.ephemeralTimer,
+      id: `pending-${createId()}`,
+      chatId,
+      from: 'self',
+      text,
+      timestamp: Date.now(),
+      addedAt: Date.now(),
+      state: 'pending',
+      quote,
+      replyTo: quoted?.id,
+      attachments: attachment ? [await storeAttachment(this.store, attachment)] : [],
+      reactions: {},
+      ephemeralTimer: chat.ephemeralTimer,
     };
     await this.saveMessage(local);
     if (chat.isRequest) await this.acceptChat(chatId);
     try {
       const mid = await this.sendToChat(chat, members, {
-        text, quote, headers, attachment,
+        text,
+        quote,
+        headers,
+        attachment,
         gossip: members.length > 1 ? members.map(m => ({ addr: m.addr, key: m.publicKey })) : [],
       });
       await this.msgStore.delete(chatId, local.id);
-      this.messages.set(chatId, (this.messages.get(chatId) ?? []).filter(m => m.id !== local.id));
-      await this.saveMessage({ ...local, id: mid, state: 'sent', ephemeralAt: local.ephemeralTimer && Date.now() + local.ephemeralTimer * 1000 });
+      this.messages.set(
+        chatId,
+        (this.messages.get(chatId) ?? []).filter(m => m.id !== local.id),
+      );
+      await this.saveMessage({
+        ...local,
+        id: mid,
+        state: 'sent',
+        ephemeralAt: local.ephemeralTimer && Date.now() + local.ephemeralTimer * 1000,
+      });
     } catch (e) {
       await this.saveMessage({ ...local, state: 'failed', error: e instanceof Error ? e.message : String(e) });
       throw e;
@@ -1088,7 +1345,8 @@ export class DcClient extends EventTarget {
   private chatHeaders(chat: Chat, members: Contact[], replyTo?: string): OutgoingMessage['headers'] {
     const headers: OutgoingMessage['headers'] = [{ name: 'Chat-Version', value: '1.0', kind: 'raw' }];
     if (replyTo) headers.push({ name: 'In-Reply-To', value: replyTo, kind: 'messageid' });
-    if (chat.type !== 'self' && this.readReceipts) headers.push({ name: 'Chat-Disposition-Notification-To', value: this.config.addr, kind: 'raw' });
+    if (chat.type !== 'self' && this.readReceipts)
+      headers.push({ name: 'Chat-Disposition-Notification-To', value: this.config.addr, kind: 'raw' });
     if (chat.type === 'group') headers.push(...this.groupHeaders(chat, members, !!(chat.unpromoted && chat.avatar)));
     return headers;
   }
@@ -1110,16 +1368,27 @@ export class DcClient extends EventTarget {
         const mid = await this.sendToChat(chat, members, {
           rfc724_mid: m.id.includes('@') ? m.id : createMid(),
           timestamp: Math.floor(m.timestamp / 1000),
-          text: m.text, quote: m.quote, headers: this.chatHeaders(chat, members, m.replyTo),
-          attachment: m.attachments[0] && await attachmentData(this.store, m.attachments[0]),
+          text: m.text,
+          quote: m.quote,
+          headers: this.chatHeaders(chat, members, m.replyTo),
+          attachment: m.attachments[0] && (await attachmentData(this.store, m.attachments[0])),
           gossip: members.length > 1 ? members.map(c => ({ addr: c.addr, key: c.publicKey })) : [],
         });
         const state = m.state === 'read' ? 'read' : 'sent';
         if (mid !== m.id) {
           await this.msgStore.delete(chatId, m.id);
-          this.messages.set(chatId, (this.messages.get(chatId) ?? []).filter(x => x.id !== m.id));
+          this.messages.set(
+            chatId,
+            (this.messages.get(chatId) ?? []).filter(x => x.id !== m.id),
+          );
         }
-        await this.saveMessage({ ...m, id: mid, state, error: undefined, ephemeralAt: m.ephemeralAt ?? (m.ephemeralTimer && Date.now() + m.ephemeralTimer * 1000) });
+        await this.saveMessage({
+          ...m,
+          id: mid,
+          state,
+          error: undefined,
+          ephemeralAt: m.ephemeralAt ?? (m.ephemeralTimer && Date.now() + m.ephemeralTimer * 1000),
+        });
       } catch (e) {
         await this.saveMessage({ ...m, state: 'failed', error: e instanceof Error ? e.message : String(e) });
         throw e;
@@ -1128,20 +1397,34 @@ export class DcClient extends EventTarget {
   }
 
   /** Sends to the chat's members and returns the Message-ID. */
-  private async sendToChat(chat: Chat, members: Contact[], msg: Partial<OutgoingMessage> & Pick<OutgoingMessage, 'text' | 'headers'>): Promise<string> {
+  private async sendToChat(
+    chat: Chat,
+    members: Contact[],
+    msg: Partial<OutgoingMessage> & Pick<OutgoingMessage, 'text' | 'headers'>,
+  ): Promise<string> {
     // Like core, a chat without other members only goes to the server when another own device needs it.
     const self = chat.type === 'self' || !members.length;
-    if (chat.ephemeralTimer) msg = { ...msg, headers: [...msg.headers, { name: 'Ephemeral-Timer', value: String(chat.ephemeralTimer), kind: 'raw' }] };
+    if (chat.ephemeralTimer)
+      msg = {
+        ...msg,
+        headers: [...msg.headers, { name: 'Ephemeral-Timer', value: String(chat.ephemeralTimer), kind: 'raw' }],
+      };
     if (self && !this.config.bccSelf) return msg.rfc724_mid ?? createMid();
     const avatar = self ? [] : this.avatarHeaders(members);
-    const mid = await this.send({
-      to: self ? [{ name: '', addr: this.config.addr }] : members.map(m => ({ name: m.name, addr: m.addr })),
-      subject: chat.type === 'group' ? chat.name : `Message from ${this.config.displayName || this.config.addr}`,
-      encryption: { kind: 'asymmetric', keys: members.map(m => m.publicKey) },
-      attach_pubkey: true, sign: true, compress: true,
-      ...msg,
-      headers: [...msg.headers, ...avatar],
-    }, members.flatMap(m => m.relays), true);
+    const mid = await this.send(
+      {
+        to: self ? [{ name: '', addr: this.config.addr }] : members.map(m => ({ name: m.name, addr: m.addr })),
+        subject: chat.type === 'group' ? chat.name : `Message from ${this.config.displayName || this.config.addr}`,
+        encryption: { kind: 'asymmetric', keys: members.map(m => m.publicKey) },
+        attach_pubkey: true,
+        sign: true,
+        compress: true,
+        ...msg,
+        headers: [...msg.headers, ...avatar],
+      },
+      members.flatMap(m => m.relays),
+      true,
+    );
     if (avatar.length) await this.markAvatarSent(members);
     if (chat.unpromoted) {
       delete chat.unpromoted;
@@ -1154,7 +1437,8 @@ export class DcClient extends EventTarget {
   async sendEdit(chatId: string, msgId: string, text: string) {
     const chat = this.chats.get(chatId);
     const original = this.messages.get(chatId)?.find(m => m.id === msgId);
-    if (!chat || !original || original.from !== 'self' || original.info || !original.text || !msgId.includes('@')) throw new Error('unknown message');
+    if (!chat || !original || original.from !== 'self' || original.info || !original.text || !msgId.includes('@'))
+      throw new Error('unknown message');
     if (!text.trim() || text === original.text) return;
     if (chat.left) throw new Error(t('error.notMember'));
     const self = chat.type === 'self';
@@ -1227,9 +1511,20 @@ export class DcClient extends EventTarget {
     const chat = await this.selfChat();
     const now = Date.now();
     await this.saveMessage({
-      ...orig, id, chatId: chat.id, savedFrom: orig.id, timestamp: now, addedAt: now,
-      state: orig.from === 'self' ? 'sent' : 'received', reactions: {},
-      unseenUid: undefined, wantsMdn: undefined, edited: undefined, pinned: undefined, readBy: undefined, error: undefined,
+      ...orig,
+      id,
+      chatId: chat.id,
+      savedFrom: orig.id,
+      timestamp: now,
+      addedAt: now,
+      state: orig.from === 'self' ? 'sent' : 'received',
+      reactions: {},
+      unseenUid: undefined,
+      wantsMdn: undefined,
+      edited: undefined,
+      pinned: undefined,
+      readBy: undefined,
+      error: undefined,
     });
     chat.lastActivity = now;
     await this.saveChat(chat);
@@ -1239,13 +1534,22 @@ export class DcClient extends EventTarget {
   /** Sends sync items to the own other devices, like core's send_sync_msg(). */
   private async sendSync(...data: Record<string, unknown>[]) {
     const timestamp = Math.floor(Date.now() / 1000);
-    await this.send({
-      to: [{ name: '', addr: this.config.addr }], subject: 'Multi-device synchronization',
-      text: 'This message is used to synchronize data between your devices.',
-      sync_json: JSON.stringify({ items: data.map(d => ({ timestamp, data: d })) }),
-      headers: [{ name: 'Chat-Version', value: '1.0', kind: 'raw' }],
-      encryption: { kind: 'asymmetric', keys: [] }, attach_pubkey: false, sign: true, compress: true, from_name: '',
-    }, [], true);
+    await this.send(
+      {
+        to: [{ name: '', addr: this.config.addr }],
+        subject: 'Multi-device synchronization',
+        text: 'This message is used to synchronize data between your devices.',
+        sync_json: JSON.stringify({ items: data.map(d => ({ timestamp, data: d })) }),
+        headers: [{ name: 'Chat-Version', value: '1.0', kind: 'raw' }],
+        encryption: { kind: 'asymmetric', keys: [] },
+        attach_pubkey: false,
+        sign: true,
+        compress: true,
+        from_name: '',
+      },
+      [],
+      true,
+    );
   }
 
   /** Pins or unpins a message for everyone in the chat, like core's set_pinned_state(). */
@@ -1267,8 +1571,17 @@ export class DcClient extends EventTarget {
     const text = t(pinned ? 'info.youPinned' : 'info.youUnpinned');
     const mid = await this.sendToChat(chat, members, { text, headers });
     await this.saveMessage({
-      id: mid, chatId, from: 'self', text, timestamp: Date.now(), addedAt: Date.now(),
-      state: 'sent', info: true, attachments: [], reactions: {}, replyTo: msgId,
+      id: mid,
+      chatId,
+      from: 'self',
+      text,
+      timestamp: Date.now(),
+      addedAt: Date.now(),
+      state: 'sent',
+      info: true,
+      attachments: [],
+      reactions: {},
+      replyTo: msgId,
     });
     await this.saveMessage({ ...target, pinned: pinned || undefined });
   }
@@ -1293,11 +1606,21 @@ export class DcClient extends EventTarget {
     await this.saveMessage({ ...target, reactions });
   }
 
-    async createGroup(name: string, memberFps: string[], avatar?: string): Promise<string> {
+  async createGroup(name: string, memberFps: string[], avatar?: string): Promise<string> {
     const chat: Chat = {
-      id: `g-${createId()}`, type: 'group', name: cleanName(name) || t('group.default'), grpid: createId(),
-      members: memberFps.filter(fp => this.contacts.get(fp)?.publicKey), isRequest: false, left: false,
-      lastActivity: Date.now(), createdAt: Date.now(), unread: 0, unpromoted: true, avatar, avatarAt: avatar ? Math.floor(Date.now() / 1000) * 1000 : undefined,
+      id: `g-${createId()}`,
+      type: 'group',
+      name: cleanName(name) || t('group.default'),
+      grpid: createId(),
+      members: memberFps.filter(fp => this.contacts.get(fp)?.publicKey),
+      isRequest: false,
+      left: false,
+      lastActivity: Date.now(),
+      createdAt: Date.now(),
+      unread: 0,
+      unpromoted: true,
+      avatar,
+      avatarAt: avatar ? Math.floor(Date.now() / 1000) * 1000 : undefined,
     };
     await this.saveChat(chat);
     await this.addInfo(chat.id, t('info.groupCreated'));
@@ -1401,7 +1724,17 @@ export class DcClient extends EventTarget {
   }
 
   private async addOwnInfo(chat: Chat, id: string, text: string) {
-    await this.saveMessage({ id, chatId: chat.id, from: 'self', text, timestamp: Date.now(), state: 'sent', info: true, attachments: [], reactions: {} });
+    await this.saveMessage({
+      id,
+      chatId: chat.id,
+      from: 'self',
+      text,
+      timestamp: Date.now(),
+      state: 'sent',
+      info: true,
+      attachments: [],
+      reactions: {},
+    });
     chat.lastActivity = Date.now();
     await this.saveChat(chat);
   }
@@ -1413,12 +1746,17 @@ export class DcClient extends EventTarget {
     for (const c of this.contacts.values()) if (c.publicKey) known[c.fingerprint] = c.publicKey;
     const secrets = [
       ...[...this.bob.values()].map(b => ({
-        id: `bob:${b.id}`, secret: `securejoin/${b.invite.fingerprint}/${b.invite.auth}`,
+        id: `bob:${b.id}`,
+        secret: `securejoin/${b.invite.fingerprint}/${b.invite.auth}`,
         expected_signer: b.invite.fingerprint,
       })),
       ...[...this.tokens.values()]
         .sort((a, b) => b.created - a.created)
-        .map(t => ({ id: `auth:${t.token}`, secret: `securejoin/${this.config.fingerprint}/${t.token}`, expected_signer: null })),
+        .map(t => ({
+          id: `auth:${t.token}`,
+          secret: `securejoin/${this.config.fingerprint}/${t.token}`,
+          expected_signer: null,
+        })),
     ];
     return {
       self_addrs: this.selfAddrs(),
@@ -1455,7 +1793,8 @@ export class DcClient extends EventTarget {
     if (mid && this.seen.has(mid)) {
       // The copy of an own disappearing message, which has to go from the server as well.
       const own = this.messageById(mid);
-      if (own?.ephemeralTimer && !own.serverUid && this.current) await this.saveMessage({ ...own, serverUid: this.current });
+      if (own?.ephemeralTimer && !own.serverUid && this.current)
+        await this.saveMessage({ ...own, serverUid: this.current });
     }
     if (!mid || this.seen.has(mid)) return false;
     await this.markSeen(mid);
@@ -1534,26 +1873,37 @@ export class DcClient extends EventTarget {
       chat = this.groupByGrpid(grpid);
       const removed = p.headers['chat-group-member-removed'] ?? '';
       // A removal also goes to the removed member.
-      const members = this.recipientFingerprints(p)
-        .filter(fp => fp !== this.config.fingerprint && this.contacts.has(fp) && !addrEq(this.contacts.get(fp)!.addr, removed));
+      const members = this.recipientFingerprints(p).filter(
+        fp => fp !== this.config.fingerprint && this.contacts.has(fp) && !addrEq(this.contacts.get(fp)!.addr, removed),
+      );
       if (!chat) {
         if (!p.headers['chat-group-name']) return;
         chat = {
-          id: `g-${createId()}`, type: 'group', name: cleanName(p.headers['chat-group-name']) || t('group.default'), grpid,
-          members, isRequest: false, left: false, lastActivity: Date.now(), createdAt: Date.now(), unread: 0,
+          id: `g-${createId()}`,
+          type: 'group',
+          name: cleanName(p.headers['chat-group-name']) || t('group.default'),
+          grpid,
+          members,
+          isRequest: false,
+          left: false,
+          lastActivity: Date.now(),
+          createdAt: Date.now(),
+          unread: 0,
         };
       } else if (members.length) {
         chat.members = members;
       }
       const name = cleanName(p.headers['chat-group-name'] ?? '');
       if (name) chat.name = name;
-      if (p.headers['chat-group-member-removed'] && this.isSelfAddr(p.headers['chat-group-member-removed'])) chat.left = true;
+      if (p.headers['chat-group-member-removed'] && this.isSelfAddr(p.headers['chat-group-member-removed']))
+        chat.left = true;
       this.applyGroupAvatar(chat, p);
       await this.saveChat(chat);
     } else {
       const toSelf = p.recipients.length > 0 && p.recipients.every(r => this.isSelfAddr(r.addr));
-      const fp = p.intended_recipients.find(f => f !== this.config.fingerprint && this.contacts.get(f)?.publicKey)
-        ?? this.recipientFingerprints(p).find(f => f !== this.config.fingerprint);
+      const fp =
+        p.intended_recipients.find(f => f !== this.config.fingerprint && this.contacts.get(f)?.publicKey) ??
+        this.recipientFingerprints(p).find(f => f !== this.config.fingerprint);
       if (toSelf) chat = await this.selfChat();
       else if (fp) chat = await this.singleChat(fp, false);
       else return;
@@ -1577,9 +1927,11 @@ export class DcClient extends EventTarget {
         const avatar = config.val ? avatarDataUrl(config.val) : undefined;
         if (avatar || !config.val) await this.setAvatar(avatar, false);
       }
-      const alter = data?.AlterChat as { id?: Record<string, unknown>; action?: string | { SetVisibility?: string; Rename?: unknown } } | undefined;
+      const alter = data?.AlterChat as
+        { id?: Record<string, unknown>; action?: string | { SetVisibility?: string; Rename?: unknown } } | undefined;
       const contactFp = typeof alter?.id?.ContactFingerprint === 'string' ? alter.id.ContactFingerprint : undefined;
-      if (contactFp && (alter?.action === 'Block' || alter?.action === 'Unblock')) await this.setBlocked(contactFp, alter.action === 'Block', false);
+      if (contactFp && (alter?.action === 'Block' || alter?.action === 'Unblock'))
+        await this.setBlocked(contactFp, alter.action === 'Block', false);
       const deleted = alter?.action === 'Delete' && this.chatBySyncId(alter.id);
       if (deleted) {
         await this.removeChat(deleted.id);
@@ -1588,9 +1940,16 @@ export class DcClient extends EventTarget {
       const action = typeof alter?.action === 'object' ? alter.action : undefined;
       const visibility = action?.SetVisibility;
       const target = visibility && this.chatBySyncId(alter?.id);
-      if (target) await this.applyVisibility(target, visibility === 'Archived' ? 'archived' : visibility === 'Pinned' ? 'pinned' : undefined);
+      if (target)
+        await this.applyVisibility(
+          target,
+          visibility === 'Archived' ? 'archived' : visibility === 'Pinned' ? 'pinned' : undefined,
+        );
       const rename = action?.Rename;
-      const renamed = typeof rename === 'string' && typeof alter?.id?.ContactFingerprint === 'string' ? this.contactByFingerprint(alter.id.ContactFingerprint) : undefined;
+      const renamed =
+        typeof rename === 'string' && typeof alter?.id?.ContactFingerprint === 'string'
+          ? this.contactByFingerprint(alter.id.ContactFingerprint)
+          : undefined;
       if (renamed && typeof rename === 'string') {
         await this.saveContact({ ...renamed, nickname: cleanName(rename) || undefined });
         this.changed('contacts');
@@ -1623,14 +1982,21 @@ export class DcClient extends EventTarget {
   /** Like core's add_qr_token(): an invite another device created. */
   private async addToken(d: QrTokenData) {
     if (typeof d.auth !== 'string' || !d.auth || typeof d.invitenumber !== 'string' || this.tokens.has(d.auth)) return;
-    const t: AuthToken = { token: d.auth, grpid: typeof d.grpid === 'string' ? d.grpid : '', created: Date.now(), invitenumber: d.invitenumber };
+    const t: AuthToken = {
+      token: d.auth,
+      grpid: typeof d.grpid === 'string' ? d.grpid : '',
+      created: Date.now(),
+      invitenumber: d.invitenumber,
+    };
     this.tokens.set(t.token, t);
     await this.store.put(`token/${t.token}`, t);
   }
 
   /** Like core's delete_qr_token(): withdrawing an invite withdraws every invite of that chat. */
   private async deleteTokens(d: QrTokenData) {
-    const grpids = new Set([...this.tokens.values()].filter(t => t.token === d.auth || t.invitenumber === d.invitenumber).map(t => t.grpid));
+    const grpids = new Set(
+      [...this.tokens.values()].filter(t => t.token === d.auth || t.invitenumber === d.invitenumber).map(t => t.grpid),
+    );
     if (d.invitenumber === this.config.inviteNumber) grpids.add('');
     if (grpids.has('')) {
       this.config.inviteNumber = createId();
@@ -1704,7 +2070,7 @@ export class DcClient extends EventTarget {
   async removeRelay(addr: string) {
     const c = this.config;
     if (this.selfAddrs().length <= 1) throw new Error('cannot remove the last relay');
-    const addedAt = addrEq(addr, c.addr) ? c.addedAt ?? 0 : c.relays?.find(r => addrEq(r.addr, addr))?.addedAt;
+    const addedAt = addrEq(addr, c.addr) ? (c.addedAt ?? 0) : c.relays?.find(r => addrEq(r.addr, addr))?.addedAt;
     if (addedAt === undefined) return;
     // Not earlier than the addition, or the other devices would ignore the removal.
     const timestamp = Math.max(Math.floor(Date.now() / 1000), addedAt);
@@ -1735,7 +2101,9 @@ export class DcClient extends EventTarget {
       .filter(([fp, at]) => at > since && fp !== this.config.fingerprint)
       .map(([fp, at]) => ({ contact: this.contacts.get(fp), at }))
       .filter((r): r is { contact: Contact; at: number } => !!r.contact?.publicKey && !r.contact.blocked)
-      .sort((a, b) => b.at - a.at).slice(0, KEYUPDATE_MAX_RECIPIENTS).map(r => r.contact);
+      .sort((a, b) => b.at - a.at)
+      .slice(0, KEYUPDATE_MAX_RECIPIENTS)
+      .map(r => r.contact);
     // Freshness decides who is told, but not who shares a chunk.
     for (let i = recipients.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -1743,11 +2111,21 @@ export class DcClient extends EventTarget {
     }
     for (let i = 0; i < recipients.length; i += KEYUPDATE_CHUNK) {
       const chunk = recipients.slice(i, i + KEYUPDATE_CHUNK);
-      await this.send({
-        to: [], subject: 'Keyupdate', text: '', headers: [], keyupdate: true, from_name: '',
-        encryption: { kind: 'asymmetric', keys: chunk.map(c => c.publicKey) },
-        attach_pubkey: true, sign: false, compress: false,
-      }, chunk.flatMap(c => c.relays));
+      await this.send(
+        {
+          to: [],
+          subject: 'Keyupdate',
+          text: '',
+          headers: [],
+          keyupdate: true,
+          from_name: '',
+          encryption: { kind: 'asymmetric', keys: chunk.map(c => c.publicKey) },
+          attach_pubkey: true,
+          sign: false,
+          compress: false,
+        },
+        chunk.flatMap(c => c.relays),
+      );
     }
   }
 
@@ -1755,7 +2133,8 @@ export class DcClient extends EventTarget {
   private transportsSyncData() {
     const c = this.config;
     return {
-      transports: (c.relays ?? []).filter(r => r.entered && r.configured)
+      transports: (c.relays ?? [])
+        .filter(r => r.entered && r.configured)
         .map(r => ({ entered: r.entered, configured: r.configured, timestamp: r.addedAt, is_published: true })),
       removed_transports: (c.removedRelays ?? []).map(r => ({ addr: r.addr, timestamp: r.at })),
     };
@@ -1765,13 +2144,16 @@ export class DcClient extends EventTarget {
   private async applyRelays(added: unknown, removed: unknown) {
     const c = this.config;
     const before = this.selfAddrs().join();
-    const relays = [...c.relays ?? []];
-    const tombstones = [...c.removedRelays ?? []];
+    const relays = [...(c.relays ?? [])];
+    const tombstones = [...(c.removedRelays ?? [])];
     const removals: { addr: string; at: number }[] = [];
-    for (const r of Array.isArray(removed) ? removed as { addr?: unknown; timestamp?: unknown }[] : []) {
-      if (typeof r?.addr === 'string' && typeof r.timestamp === 'number') removals.push({ addr: r.addr.toLowerCase(), at: r.timestamp });
+    for (const r of Array.isArray(removed) ? (removed as { addr?: unknown; timestamp?: unknown }[]) : []) {
+      if (typeof r?.addr === 'string' && typeof r.timestamp === 'number')
+        removals.push({ addr: r.addr.toLowerCase(), at: r.timestamp });
     }
-    for (const d of Array.isArray(added) ? added as { entered?: unknown; configured?: unknown; timestamp?: unknown; is_published?: unknown }[] : []) {
+    for (const d of Array.isArray(added)
+      ? (added as { entered?: unknown; configured?: unknown; timestamp?: unknown; is_published?: unknown }[])
+      : []) {
       const relay = typeof d?.timestamp === 'number' ? relayFromCore(d.entered, d.configured, d.timestamp) : undefined;
       if (!relay) continue;
       if (d.is_published === false) {
@@ -1781,12 +2163,19 @@ export class DcClient extends EventTarget {
       // Removal wins a tie, like in core.
       if (tombstones.some(r => r.addr === relay.addr && r.at >= relay.addedAt)) continue;
       if (addrEq(relay.addr, c.addr)) {
-            if (relay.addedAt > (c.addedAt ?? 0)) Object.assign(c, { password: relay.password, addedAt: relay.addedAt });
+        if (relay.addedAt > (c.addedAt ?? 0)) Object.assign(c, { password: relay.password, addedAt: relay.addedAt });
         continue;
       }
       const known = relays.find(r => r.addr === relay.addr);
       if (!known) relays.push(relay);
-      else if (relay.addedAt > known.addedAt) Object.assign(known, { password: relay.password, host: relay.host, addedAt: relay.addedAt, entered: relay.entered, configured: relay.configured });
+      else if (relay.addedAt > known.addedAt)
+        Object.assign(known, {
+          password: relay.password,
+          host: relay.host,
+          addedAt: relay.addedAt,
+          entered: relay.entered,
+          configured: relay.configured,
+        });
     }
     let promoted = false;
     for (const { addr, at } of removals) {
@@ -1797,7 +2186,15 @@ export class DcClient extends EventTarget {
       if (!relays.length) continue;
       if (addrEq(addr, c.addr) && (c.addedAt ?? 0) <= at) {
         const next = relays.shift()!;
-        Object.assign(c, { addr: next.addr, password: next.password, imapHost: next.host, smtpHost: next.host, addedAt: next.addedAt, uidValidity: next.uidValidity, lastUid: next.lastUid });
+        Object.assign(c, {
+          addr: next.addr,
+          password: next.password,
+          imapHost: next.host,
+          smtpHost: next.host,
+          addedAt: next.addedAt,
+          uidValidity: next.uidValidity,
+          lastUid: next.lastUid,
+        });
         promoted = true;
       } else {
         const i = relays.findIndex(r => r.addr === addr && r.addedAt <= at);
@@ -1826,7 +2223,10 @@ export class DcClient extends EventTarget {
   private async deleteLocally(id: string) {
     const m = this.messageById(id);
     if (!m) return;
-    this.messages.set(m.chatId, (this.messages.get(m.chatId) ?? []).filter(x => x.id !== id));
+    this.messages.set(
+      m.chatId,
+      (this.messages.get(m.chatId) ?? []).filter(x => x.id !== id),
+    );
     await this.msgStore.delete(m.chatId, id);
     await this.deleteFiles([m]);
     this.changed(`messages:${m.chatId}`);
@@ -1871,14 +2271,22 @@ export class DcClient extends EventTarget {
     const del = p.headers['chat-delete'];
     if (edit) {
       const orig = this.messageById(edit);
-      if (orig && orig.from === from) await this.saveMessage({ ...orig, text: p.text.startsWith(EDITED_PREFIX) ? p.text.slice(EDITED_PREFIX.length) : p.text, edited: true });
+      if (orig && orig.from === from)
+        await this.saveMessage({
+          ...orig,
+          text: p.text.startsWith(EDITED_PREFIX) ? p.text.slice(EDITED_PREFIX.length) : p.text,
+          edited: true,
+        });
       return;
     }
     if (del) {
       for (const id of del.split(/\s+/).map(stripMid)) {
         const orig = this.messageById(id);
         if (orig && orig.from === from) {
-          this.messages.set(orig.chatId, (this.messages.get(orig.chatId) ?? []).filter(m => m.id !== id));
+          this.messages.set(
+            orig.chatId,
+            (this.messages.get(orig.chatId) ?? []).filter(m => m.id !== id),
+          );
           await this.msgStore.delete(orig.chatId, id);
           await this.deleteFiles([orig]);
           this.changed(`messages:${orig.chatId}`);
@@ -1896,7 +2304,9 @@ export class DcClient extends EventTarget {
         await this.saveMessage({ ...target, reactions });
         // Like core's IncomingReaction: only reactions to own messages notify.
         if (r && target.from === 'self' && from !== 'self') {
-          this.dispatchEvent(new CustomEvent('incoming', { detail: { chatId: target.chatId, from, msgId: target.id, reaction: r } }));
+          this.dispatchEvent(
+            new CustomEvent('incoming', { detail: { chatId: target.chatId, from, msgId: target.id, reaction: r } }),
+          );
         }
       }
       return;
@@ -1906,11 +2316,22 @@ export class DcClient extends EventTarget {
     if (info !== undefined) {
       if (info === null) return;
       const content = p.headers['chat-content'];
-      const pin = content === 'message-pinned' || content === 'message-unpinned' ? this.messageById(stripMid(p.headers['in-reply-to'])) : undefined;
+      const pin =
+        content === 'message-pinned' || content === 'message-unpinned'
+          ? this.messageById(stripMid(p.headers['in-reply-to']))
+          : undefined;
       if (pin && pin.chatId === chat.id) await this.applyPin(p, pin, chat, from);
       await this.saveMessage({
-        id: mid, chatId: chat.id, from, text: info, timestamp: this.timestamp(p),
-        state: 'received', info: true, attachments: [], reactions: {}, replyTo: pin?.id,
+        id: mid,
+        chatId: chat.id,
+        from,
+        text: info,
+        timestamp: this.timestamp(p),
+        state: 'received',
+        info: true,
+        attachments: [],
+        reactions: {},
+        replyTo: pin?.id,
       });
       if (p.headers['chat-content'] !== 'message-unpinned') {
         chat.lastActivity = Date.now();
@@ -1922,11 +2343,18 @@ export class DcClient extends EventTarget {
     if (!p.text && !p.attachments.length) return;
 
     await this.saveMessage({
-      id: mid, chatId: chat.id, from, text: p.text, timestamp: this.timestamp(p),
-      quote: p.quote ?? undefined, replyTo: p.quote !== null ? stripMid(p.headers['in-reply-to']) || undefined : undefined,
-      state: own ? 'sent' : 'received', attachments: await Promise.all(p.attachments.map(a => storeAttachment(this.store, a))), reactions: {},
+      id: mid,
+      chatId: chat.id,
+      from,
+      text: p.text,
+      timestamp: this.timestamp(p),
+      quote: p.quote ?? undefined,
+      replyTo: p.quote !== null ? stripMid(p.headers['in-reply-to']) || undefined : undefined,
+      state: own ? 'sent' : 'received',
+      attachments: await Promise.all(p.attachments.map(a => storeAttachment(this.store, a))),
+      reactions: {},
       unseenUid: own ? undefined : this.current,
-      wantsMdn: !own && p.encrypted && !!p.headers['chat-disposition-notification-to'] || undefined,
+      wantsMdn: (!own && p.encrypted && !!p.headers['chat-disposition-notification-to']) || undefined,
       ...this.ephemeralFields(p, own),
     });
     chat.lastActivity = Date.now();
@@ -1944,24 +2372,41 @@ export class DcClient extends EventTarget {
     const content = p.headers['chat-content'];
     if (content) {
       switch (content) {
-        case 'message-pinned': return say('info.pinned', 'info.youPinned');
-        case 'message-unpinned': return say('info.unpinned', 'info.youUnpinned');
-        case 'group-avatar-changed': return p.headers['chat-group-avatar']?.trim() === '0'
-          ? say('info.groupImageDeleted', 'info.youGroupImageDeleted') : say('info.groupImage', 'info.youGroupImage');
-        case 'ephemeral-timer-changed': return this.timerInfo(ephemeralTimer(p), from);
-        case 'location-streaming-enabled': return say('info.location', 'info.youLocation');
-        case 'protection-enabled': case 'protection-disabled': case 'call-accepted': case 'call-ended': return null;
-        default: return undefined;
+        case 'message-pinned':
+          return say('info.pinned', 'info.youPinned');
+        case 'message-unpinned':
+          return say('info.unpinned', 'info.youUnpinned');
+        case 'group-avatar-changed':
+          return p.headers['chat-group-avatar']?.trim() === '0'
+            ? say('info.groupImageDeleted', 'info.youGroupImageDeleted')
+            : say('info.groupImage', 'info.youGroupImage');
+        case 'ephemeral-timer-changed':
+          return this.timerInfo(ephemeralTimer(p), from);
+        case 'location-streaming-enabled':
+          return say('info.location', 'info.youLocation');
+        case 'protection-enabled':
+        case 'protection-disabled':
+        case 'call-accepted':
+        case 'call-ended':
+          return null;
+        default:
+          return undefined;
       }
     }
     const removed = p.headers['chat-group-member-removed'];
     const added = p.headers['chat-group-member-added'];
     // groupChat() reports changes made by others.
-    if (removed) return own ? t(this.isSelfAddr(removed) ? 'info.youLeft' : 'info.youRemoved', { addr: removed }) : null;
+    if (removed)
+      return own ? t(this.isSelfAddr(removed) ? 'info.youLeft' : 'info.youRemoved', { addr: removed }) : null;
     if (added) return own ? t('info.youAdded', { addr: added }) : null;
     const oldName = p.headers['chat-group-name-changed'];
-    if (oldName !== undefined) return say('info.groupName', 'info.youGroupName', { old: cleanName(oldName), new: cleanName(p.headers['chat-group-name'] ?? '') });
-    if (p.headers['chat-group-description-changed'] !== undefined) return say('info.groupDescription', 'info.youGroupDescription');
+    if (oldName !== undefined)
+      return say('info.groupName', 'info.youGroupName', {
+        old: cleanName(oldName),
+        new: cleanName(p.headers['chat-group-name'] ?? ''),
+      });
+    if (p.headers['chat-group-description-changed'] !== undefined)
+      return say('info.groupDescription', 'info.youGroupDescription');
     return undefined;
   }
 
@@ -1982,8 +2427,16 @@ export class DcClient extends EventTarget {
     if (!chat) {
       if (removed && this.isSelfAddr(removed)) return undefined;
       chat = {
-        id: `g-${createId()}`, type: 'group', name: cleanName(p.headers['chat-group-name'] ?? '') || t('group.default'), grpid,
-        members: [], isRequest: !this.isAccepted(sender), left: false, lastActivity: Date.now(), createdAt: Date.now(), unread: 0,
+        id: `g-${createId()}`,
+        type: 'group',
+        name: cleanName(p.headers['chat-group-name'] ?? '') || t('group.default'),
+        grpid,
+        members: [],
+        isRequest: !this.isAccepted(sender),
+        left: false,
+        lastActivity: Date.now(),
+        createdAt: Date.now(),
+        unread: 0,
       };
     }
     const isNew = !this.chats.has(chat.id);
@@ -1998,14 +2451,19 @@ export class DcClient extends EventTarget {
         } else {
           for (const fp of members) if (addrEq(this.contacts.get(fp)?.addr ?? '', removed)) members.delete(fp);
           const name = this.contactName(sender.fingerprint);
-          await this.addInfo(chat.id, addrEq(removed, sender.addr) ? t('info.left', { name }) : t('info.removed', { addr: removed, name }));
+          await this.addInfo(
+            chat.id,
+            addrEq(removed, sender.addr) ? t('info.left', { name }) : t('info.removed', { addr: removed, name }),
+          );
         }
       }
       if (added) {
         if (this.isSelfAddr(added)) {
           chat.left = false;
-          if (!p.headers['secure-join']) await this.addInfo(chat.id, t('info.addedYou', { name: this.contactName(sender.fingerprint) }));
-        } else await this.addInfo(chat.id, t('info.added', { addr: added, name: this.contactName(sender.fingerprint) }));
+          if (!p.headers['secure-join'])
+            await this.addInfo(chat.id, t('info.addedYou', { name: this.contactName(sender.fingerprint) }));
+        } else
+          await this.addInfo(chat.id, t('info.added', { addr: added, name: this.contactName(sender.fingerprint) }));
       }
       chat.members = [...members];
       const name = cleanName(p.headers['chat-group-name'] ?? '');
@@ -2036,7 +2494,8 @@ export class DcClient extends EventTarget {
     switch (step) {
       case 'vc-request': {
         const number = p.headers['secure-join-invitenumber'];
-        const known = number === this.config.inviteNumber || [...this.tokens.values()].some(t => t.invitenumber === number);
+        const known =
+          number === this.config.inviteNumber || [...this.tokens.values()].some(t => t.invitenumber === number);
         if (!known || !p.autocrypt) return 'ignore';
         const c = await this.upsertContact(p.autocrypt.fingerprint, p.from.addr, p.autocrypt.key);
         if (c.blocked) return 'ignore';
@@ -2047,15 +2506,23 @@ export class DcClient extends EventTarget {
         const auth = p.headers['secure-join-auth'];
         if (!auth || p.symmetric_secret_id !== `auth:${auth}` || !this.tokens.has(auth)) return 'ignore';
         if ([...this.contacts.values()].some(c => c.blocked && addrEq(c.addr, p.from.addr))) return 'ignore';
-        await this.send({
-          to: [], subject: 'Secure-Join', text: 'Secure-Join',
-          headers: [
-            { name: 'Secure-Join', value: 'vc-pubkey', kind: 'raw' },
-            { name: 'Secure-Join-Auth', value: auth, kind: 'text' },
-          ],
-          encryption: { kind: 'symmetric', secret: `securejoin/${self}/${auth}` },
-          attach_pubkey: true, sign: true, compress: false, from_name: '',
-        }, [p.from.addr]);
+        await this.send(
+          {
+            to: [],
+            subject: 'Secure-Join',
+            text: 'Secure-Join',
+            headers: [
+              { name: 'Secure-Join', value: 'vc-pubkey', kind: 'raw' },
+              { name: 'Secure-Join-Auth', value: auth, kind: 'text' },
+            ],
+            encryption: { kind: 'symmetric', secret: `securejoin/${self}/${auth}` },
+            attach_pubkey: true,
+            sign: true,
+            compress: false,
+            from_name: '',
+          },
+          [p.from.addr],
+        );
         return 'done';
       }
       case 'vc-pubkey':
@@ -2065,7 +2532,10 @@ export class DcClient extends EventTarget {
         for (const b of this.bob.values()) {
           if (b.stage !== 'pubkey' || !p.encrypted || p.signature !== b.invite.fingerprint) continue;
           if (p.symmetric_secret_id && p.symmetric_secret_id !== `bob:${b.id}`) continue;
-          const key = p.autocrypt?.fingerprint === b.invite.fingerprint ? p.autocrypt.key : this.contacts.get(b.invite.fingerprint)?.publicKey;
+          const key =
+            p.autocrypt?.fingerprint === b.invite.fingerprint
+              ? p.autocrypt.key
+              : this.contacts.get(b.invite.fingerprint)?.publicKey;
           if (!key) continue;
           const alice = await this.upsertContact(b.invite.fingerprint, b.invite.addrs[0], key, b.invite.name);
           await this.sendRequestWithAuth(b.invite, alice);
@@ -2093,22 +2563,36 @@ export class DcClient extends EventTarget {
           if (!chat.members.includes(fp)) chat.members.push(fp);
           await this.saveChat(chat);
           const members = this.memberContacts(chat);
-          const mid = await this.send({
-            to: members.map(m => ({ name: m.name, addr: m.addr })),
-            subject: chat.name, text: `Member ${bob.addr} added.`,
-            headers: [
-              { name: 'Chat-Version', value: '1.0', kind: 'raw' },
-              ...this.groupHeaders(chat, members, !!chat.avatar),
-              { name: 'Chat-Group-Member-Added', value: bob.addr, kind: 'raw' },
-              { name: 'Secure-Join', value: 'vg-member-added', kind: 'raw' },
-            ],
-            gossip: members.map(m => ({ addr: m.addr, key: m.publicKey })),
-            encryption: { kind: 'asymmetric', keys: members.map(m => m.publicKey) },
-            attach_pubkey: true, sign: true, compress: false,
-          }, members.flatMap(m => m.relays), true);
+          const mid = await this.send(
+            {
+              to: members.map(m => ({ name: m.name, addr: m.addr })),
+              subject: chat.name,
+              text: `Member ${bob.addr} added.`,
+              headers: [
+                { name: 'Chat-Version', value: '1.0', kind: 'raw' },
+                ...this.groupHeaders(chat, members, !!chat.avatar),
+                { name: 'Chat-Group-Member-Added', value: bob.addr, kind: 'raw' },
+                { name: 'Secure-Join', value: 'vg-member-added', kind: 'raw' },
+              ],
+              gossip: members.map(m => ({ addr: m.addr, key: m.publicKey })),
+              encryption: { kind: 'asymmetric', keys: members.map(m => m.publicKey) },
+              attach_pubkey: true,
+              sign: true,
+              compress: false,
+            },
+            members.flatMap(m => m.relays),
+            true,
+          );
           await this.saveMessage({
-            id: mid, chatId: chat.id, from: 'self', text: t('info.joinedGroup', { name: this.contactName(fp) }),
-            timestamp: Date.now(), state: 'sent', info: true, attachments: [], reactions: {},
+            id: mid,
+            chatId: chat.id,
+            from: 'self',
+            text: t('info.joinedGroup', { name: this.contactName(fp) }),
+            timestamp: Date.now(),
+            state: 'sent',
+            info: true,
+            attachments: [],
+            reactions: {},
           });
           return 'done';
         }
@@ -2130,7 +2614,11 @@ export class DcClient extends EventTarget {
         const added = p.headers['chat-group-member-added'] ?? '';
         if (this.isSelfAddr(added)) {
           for (const b of [...this.bob.values()]) {
-            if (b.stage === 'confirm' && b.invite.group?.grpid === p.headers['chat-group-id'] && p.signature === b.invite.fingerprint) {
+            if (
+              b.stage === 'confirm' &&
+              b.invite.group?.grpid === p.headers['chat-group-id'] &&
+              p.signature === b.invite.fingerprint
+            ) {
               await this.finishBob(b, t('info.youJoined'));
             }
           }
@@ -2217,10 +2705,14 @@ export class DcClient extends EventTarget {
     clearTimeout(this.ephemeralTimeout);
     if (!this.abort) return;
     let next = Infinity;
-    for (const list of this.messages.values()) for (const m of list) if (m.ephemeralAt && m.ephemeralAt < next) next = m.ephemeralAt;
+    for (const list of this.messages.values())
+      for (const m of list) if (m.ephemeralAt && m.ephemeralAt < next) next = m.ephemeralAt;
     if (next === Infinity) return;
     // setTimeout overflows above 2^31 ms; a timer of a year just wakes up earlier and reschedules.
-    this.ephemeralTimeout = setTimeout(() => void this.deleteExpired(), Math.min(Math.max(0, next - Date.now()), 2 ** 31 - 1));
+    this.ephemeralTimeout = setTimeout(
+      () => void this.deleteExpired(),
+      Math.min(Math.max(0, next - Date.now()), 2 ** 31 - 1),
+    );
   }
 
   /** Like core's delete_expired_messages(): here and, for messages still on the server, there. */
@@ -2242,14 +2734,17 @@ export class DcClient extends EventTarget {
   /** Like core's start_ephemeral_timer(): the countdown starts once a message was seen. */
   private async startTimers(msgs: Message[]) {
     const now = Date.now();
-    const started = msgs.filter(m => m.ephemeralTimer && !m.ephemeralAt).map(m => ({ ...m, ephemeralAt: now + m.ephemeralTimer! * 1000 }));
+    const started = msgs
+      .filter(m => m.ephemeralTimer && !m.ephemeralAt)
+      .map(m => ({ ...m, ephemeralAt: now + m.ephemeralTimer! * 1000 }));
     if (started.length) await this.replaceMessages(started[0].chatId, started);
   }
 
   /** Like core's receive_imf(): only members change pins; Kitepost also keeps them to their chat. */
   private async applyPin(p: ParsedMessage, target: Message, chat: Chat, from: string) {
     const member = from === 'self' || chat.left || chat.type !== 'group' || chat.members.includes(from);
-    if (member && pinnable(target)) await this.saveMessage({ ...target, pinned: p.headers['chat-content'] === 'message-pinned' || undefined });
+    if (member && pinnable(target))
+      await this.saveMessage({ ...target, pinned: p.headers['chat-content'] === 'message-pinned' || undefined });
   }
 
   /**
@@ -2268,7 +2763,8 @@ export class DcClient extends EventTarget {
       }
       const content = p.headers['chat-content'];
       const mid = stripMid(p.headers['message-id']);
-      if ((content !== 'message-pinned' && content !== 'message-unpinned') || !mid || !p.encrypted || !p.signature) return;
+      if ((content !== 'message-pinned' && content !== 'message-unpinned') || !mid || !p.encrypted || !p.signature)
+        return;
       const own = this.isSelfAddr(p.from.addr);
       if (own ? p.signature !== this.config.fingerprint : !this.contacts.get(p.signature)) return;
       found.push({ p, mid, from: own ? 'self' : p.signature });
@@ -2281,7 +2777,14 @@ export class DcClient extends EventTarget {
       await this.applyPin(p, target, chat, from);
       const stored = this.messageById(mid);
       if (stored && stored.chatId === chat.id) {
-        await this.saveMessage({ ...stored, info: true, text: this.systemInfo(p, from) ?? stored.text, replyTo: target.id, quote: undefined, attachments: [] });
+        await this.saveMessage({
+          ...stored,
+          info: true,
+          text: this.systemInfo(p, from) ?? stored.text,
+          replyTo: target.id,
+          quote: undefined,
+          attachments: [],
+        });
         await this.deleteFiles([stored]);
       }
     }
@@ -2310,7 +2813,16 @@ export class DcClient extends EventTarget {
     const text = this.timerInfo(seconds, 'self');
     const mid = await this.sendToChat(chat, members, { text, headers });
     await this.saveMessage({
-      id: mid, chatId, from: 'self', text, timestamp: Date.now(), addedAt: Date.now(), state: 'sent', info: true, attachments: [], reactions: {},
+      id: mid,
+      chatId,
+      from: 'self',
+      text,
+      timestamp: Date.now(),
+      addedAt: Date.now(),
+      state: 'sent',
+      info: true,
+      attachments: [],
+      reactions: {},
     });
   }
 
@@ -2339,8 +2851,15 @@ export class DcClient extends EventTarget {
     await this.saveChat(chat);
     if (p.headers['chat-content'] !== 'ephemeral-timer-changed') {
       await this.saveMessage({
-        id: `timer-${createId()}`, chatId: chat.id, from, text: this.timerInfo(timer, from), timestamp: ts,
-        state: 'received', info: true, attachments: [], reactions: {},
+        id: `timer-${createId()}`,
+        chatId: chat.id,
+        from,
+        text: this.timerInfo(timer, from),
+        timestamp: ts,
+        state: 'received',
+        info: true,
+        attachments: [],
+        reactions: {},
       });
     }
   }
@@ -2379,7 +2898,8 @@ export class DcClient extends EventTarget {
             await this.flushQueue(imap, addr, 'deleteQueue');
             if (main()) await this.flushMdns();
             await imap.fetchNewer(box.lastUid, async m => {
-              if (await this.receive(m.body, { uid: m.uid, validity: box.uidValidity, relay: box.addr })) toDelete.push(m.uid);
+              if (await this.receive(m.body, { uid: m.uid, validity: box.uidValidity, relay: box.addr }))
+                toDelete.push(m.uid);
               box.lastUid = Math.max(box.lastUid, m.uid);
               await this.saveConfig();
             });

@@ -52,5 +52,7 @@ export function setLanguage(next: Lang) {
 }
 
 export function t(key: Key, params: Record<string, string | number> = {}): string {
-  return MESSAGES[lang.value][key].replace(/\{(\w+)\}/g, (m, name: string) => (name in params ? String(params[name]) : m));
+  return MESSAGES[lang.value][key].replace(/\{(\w+)\}/g, (m, name: string) =>
+    name in params ? String(params[name]) : m,
+  );
 }

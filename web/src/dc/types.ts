@@ -191,5 +191,8 @@ export interface BobState {
 
 /** Order in a chat like core: whole seconds, because Date headers carry no more, then arrival. */
 export function byChatOrder(a: Message, b: Message): number {
-  return Math.floor(a.timestamp / 1000) - Math.floor(b.timestamp / 1000) || (a.addedAt ?? a.timestamp) - (b.addedAt ?? b.timestamp);
+  return (
+    Math.floor(a.timestamp / 1000) - Math.floor(b.timestamp / 1000) ||
+    (a.addedAt ?? a.timestamp) - (b.addedAt ?? b.timestamp)
+  );
 }

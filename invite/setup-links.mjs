@@ -39,8 +39,19 @@ export function setupLinks({ file, mailboxesDir }) {
       const path = `s/${id}#${key.toString('base64url')}`;
       const iv = randomBytes(12);
       const cipher = createCipheriv('aes-256-gcm', key, iv);
-      const sealed = Buffer.concat([iv, cipher.update(await content(path), 'utf8'), cipher.final(), cipher.getAuthTag()]);
-      links.push({ id, addr, sealed: sealed.toString('base64'), written: await mtime(addr), expires: Date.now() + TTL });
+      const sealed = Buffer.concat([
+        iv,
+        cipher.update(await content(path), 'utf8'),
+        cipher.final(),
+        cipher.getAuthTag(),
+      ]);
+      links.push({
+        id,
+        addr,
+        sealed: sealed.toString('base64'),
+        written: await mtime(addr),
+        expires: Date.now() + TTL,
+      });
       await persist();
       return path;
     },

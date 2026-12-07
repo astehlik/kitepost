@@ -1,4 +1,15 @@
-import { defineComponent, nextTick, onBeforeUnmount, onMounted, onUpdated, reactive, ref, shallowRef, watch, type VNode } from 'vue';
+import {
+  defineComponent,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  onUpdated,
+  reactive,
+  ref,
+  shallowRef,
+  watch,
+  type VNode,
+} from 'vue';
 import { formatDuration } from '../../../dc/client';
 import { byChatOrder, type Chat, type Message } from '../../../dc/types';
 import { t } from '../../../i18n';
@@ -24,7 +35,7 @@ function unreadDivider(chat: Chat, msgs: Message[]) {
   const first = incoming[Math.max(0, incoming.length - chat.unread)];
   if (!first) return undefined;
   const n = chat.unread;
-  return { before: first.id, text: () => n === 1 ? t('chat.unreadOne') : t('chat.unread', { n }) };
+  return { before: first.id, text: () => (n === 1 ? t('chat.unreadOne') : t('chat.unread', { n })) };
 }
 
 /** Messages rendered when a chat opens and added with every step back in its history. */
@@ -35,9 +46,15 @@ const CONTEXT = 20;
 const READ_AFTER = 2000;
 
 /** Long press on touch screens and Ctrl/Cmd+click select messages, like Android's action mode. */
-function listenForSelection(list: HTMLElement, selecting: () => boolean, toggle: (id: string) => void,
-  menu: (id: string, msg: HTMLElement, at: DOMRect) => void, signal: AbortSignal) {
-  const msgOf = (target: EventTarget | null) => (target as Element | null)?.closest<HTMLElement>('.msg[data-id], .info[data-id]');
+function listenForSelection(
+  list: HTMLElement,
+  selecting: () => boolean,
+  toggle: (id: string) => void,
+  menu: (id: string, msg: HTMLElement, at: DOMRect) => void,
+  signal: AbortSignal,
+) {
+  const msgOf = (target: EventTarget | null) =>
+    (target as Element | null)?.closest<HTMLElement>('.msg[data-id], .info[data-id]');
   let press: { timer: number; x: number; y: number } | undefined;
   let longPressed = false;
   let touch = false;
@@ -45,41 +62,57 @@ function listenForSelection(list: HTMLElement, selecting: () => boolean, toggle:
     if (press) clearTimeout(press.timer);
     press = undefined;
   };
-  list.addEventListener('pointerdown', ev => {
-    touch = ev.pointerType === 'touch';
-    longPressed = false;
-    const msg = msgOf(ev.target);
-    if (!touch || !msg || selecting()) return;
-    const timer = window.setTimeout(() => {
-      press = undefined;
-      longPressed = true;
-      toggle(msg.dataset.id!);
-    }, 500);
-    press = { timer, x: ev.clientX, y: ev.clientY };
-  }, { signal });
-  list.addEventListener('pointermove', ev => {
-    if (press && Math.hypot(ev.clientX - press.x, ev.clientY - press.y) > 10) cancel();
-  }, { signal });
+  list.addEventListener(
+    'pointerdown',
+    ev => {
+      touch = ev.pointerType === 'touch';
+      longPressed = false;
+      const msg = msgOf(ev.target);
+      if (!touch || !msg || selecting()) return;
+      const timer = window.setTimeout(() => {
+        press = undefined;
+        longPressed = true;
+        toggle(msg.dataset.id!);
+      }, 500);
+      press = { timer, x: ev.clientX, y: ev.clientY };
+    },
+    { signal },
+  );
+  list.addEventListener(
+    'pointermove',
+    ev => {
+      if (press && Math.hypot(ev.clientX - press.x, ev.clientY - press.y) > 10) cancel();
+    },
+    { signal },
+  );
   list.addEventListener('pointerup', cancel, { signal });
   list.addEventListener('pointercancel', cancel, { signal });
-  list.addEventListener('contextmenu', ev => {
-    const msg = msgOf(ev.target);
-    if (!msg || window.getSelection()?.toString() || (ev.target as Element).closest('a.link')) return;
-    ev.preventDefault();
-    if (!touch && !selecting()) menu(msg.dataset.id!, msg, new DOMRect(ev.clientX, ev.clientY, 0, 0));
-  }, { signal });
-  // Capturing, so that in selection mode a tap on a quote or reaction selects instead.
-  list.addEventListener('click', ev => {
-    const msg = msgOf(ev.target);
-    const link = (ev.target as Element).closest('a');
-    const selects = selecting() ? !link?.hasAttribute('download') : !link && (ev.ctrlKey || ev.metaKey);
-    if (longPressed || (msg && selects)) {
+  list.addEventListener(
+    'contextmenu',
+    ev => {
+      const msg = msgOf(ev.target);
+      if (!msg || window.getSelection()?.toString() || (ev.target as Element).closest('a.link')) return;
       ev.preventDefault();
-      ev.stopPropagation();
-      if (!longPressed && msg) toggle(msg.dataset.id!);
-      longPressed = false;
-    }
-  }, { capture: true, signal });
+      if (!touch && !selecting()) menu(msg.dataset.id!, msg, new DOMRect(ev.clientX, ev.clientY, 0, 0));
+    },
+    { signal },
+  );
+  // Capturing, so that in selection mode a tap on a quote or reaction selects instead.
+  list.addEventListener(
+    'click',
+    ev => {
+      const msg = msgOf(ev.target);
+      const link = (ev.target as Element).closest('a');
+      const selects = selecting() ? !link?.hasAttribute('download') : !link && (ev.ctrlKey || ev.metaKey);
+      if (longPressed || (msg && selects)) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (!longPressed && msg) toggle(msg.dataset.id!);
+        longPressed = false;
+      }
+    },
+    { capture: true, signal },
+  );
 }
 
 /** The open chat: its messages, the composer, and the selection of messages. */
@@ -107,7 +140,9 @@ export const ChatPane = defineComponent({
       const i = msgs.findIndex(m => byChatOrder(m, from) >= 0);
       return i < 0 ? msgs.length : i;
     };
-    const showFrom = (msgs: Message[], index: number) => { first.value = msgs[Math.max(0, index)]; };
+    const showFrom = (msgs: Message[], index: number) => {
+      first.value = msgs[Math.max(0, index)];
+    };
     {
       const msgs = messages();
       const unread = divider ? msgs.findIndex(m => m.id === divider.before) - CONTEXT : msgs.length;
@@ -139,7 +174,8 @@ export const ChatPane = defineComponent({
         if (fresh.some(m => m.from === 'self' && !m.info) || (arrived && wasAtEnd)) scroll?.toEnd();
         else scroll?.arrived(arrived);
         // A chat that stays open at its end would otherwise keep every message that arrives.
-        if (!selected.size && scroll?.atEnd() && msgs.length - firstIndex(msgs) > 2 * BATCH) showFrom(msgs, msgs.length - BATCH);
+        if (!selected.size && scroll?.atEnd() && msgs.length - firstIndex(msgs) > 2 * BATCH)
+          showFrom(msgs, msgs.length - BATCH);
       });
     });
 
@@ -159,13 +195,16 @@ export const ChatPane = defineComponent({
       if (el) older?.observe(el);
     };
     onMounted(() => {
-      older = new IntersectionObserver(entries => {
-        for (const e of entries) {
-          if (!e.isIntersecting) continue;
-          older!.unobserve(e.target);
-          loadOlder();
-        }
-      }, { root: list.value, rootMargin: '100% 0px' });
+      older = new IntersectionObserver(
+        entries => {
+          for (const e of entries) {
+            if (!e.isIntersecting) continue;
+            older!.unobserve(e.target);
+            loadOlder();
+          }
+        },
+        { root: list.value, rootMargin: '100% 0px' },
+      );
       watchOlder();
     });
     onUpdated(watchOlder);
@@ -182,13 +221,18 @@ export const ChatPane = defineComponent({
       if (!node) return;
       scroll?.center(node);
       flash.value = id;
-      setTimeout(() => { if (flash.value === id) flash.value = undefined; }, 1200);
+      setTimeout(() => {
+        if (flash.value === id) flash.value = undefined;
+      }, 1200);
     }
 
-    const toggleSelected = (id: string) => { if (!selected.delete(id)) selected.add(id); };
+    const toggleSelected = (id: string) => {
+      if (!selected.delete(id)) selected.add(id);
+    };
     const clearSelection = () => selected.clear();
     const actions = chatActions(main, {
-      clearSelection, toggleSelected,
+      clearSelection,
+      toggleSelected,
       reply: m => composer.value?.reply(m),
       edit: m => composer.value?.edit(m),
     });
@@ -205,14 +249,25 @@ export const ChatPane = defineComponent({
 
     onMounted(() => {
       scroll = chatScroll(list.value!, dividerEl.value, state => Object.assign(jump, state));
-      listenForSelection(list.value!, () => selected.size > 0, toggleSelected, (id, msg, at) => {
-        const chat = client.chats.get(chatId);
-        const m = messages().find(x => x.id === id);
-        if (chat && m) actions.openMenu(chat, m, msg, at);
-      }, listeners.signal);
-      document.addEventListener('keydown', ev => {
-        if (ev.key === 'Escape' && selected.size && !document.querySelector('dialog[open], .popover')) clearSelection();
-      }, { signal: listeners.signal });
+      listenForSelection(
+        list.value!,
+        () => selected.size > 0,
+        toggleSelected,
+        (id, msg, at) => {
+          const chat = client.chats.get(chatId);
+          const m = messages().find(x => x.id === id);
+          if (chat && m) actions.openMenu(chat, m, msg, at);
+        },
+        listeners.signal,
+      );
+      document.addEventListener(
+        'keydown',
+        ev => {
+          if (ev.key === 'Escape' && selected.size && !document.querySelector('dialog[open], .popover'))
+            clearSelection();
+        },
+        { signal: listeners.signal },
+      );
       main.chatPane.value = dropTarget;
       takeJump();
     });
@@ -238,21 +293,30 @@ export const ChatPane = defineComponent({
       for (const el of list.value?.querySelectorAll(':scope > [data-id]') ?? []) seen?.observe(el);
     };
     onMounted(() => {
-      seen = new IntersectionObserver(entries => {
-        for (const e of entries) {
-          const id = (e.target as HTMLElement).dataset.id!;
-          // Half of the message, or half of the list for messages taller than that.
-          const enough = e.isIntersecting && (e.intersectionRatio >= .5 || e.intersectionRect.height >= (e.rootBounds?.height ?? Infinity) / 2);
-          if (!enough) inView.delete(id);
-          else if (!inView.has(id)) inView.set(id, since());
-        }
-        checkRead();
-      }, { root: list.value, threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
+      seen = new IntersectionObserver(
+        entries => {
+          for (const e of entries) {
+            const id = (e.target as HTMLElement).dataset.id!;
+            // Half of the message, or half of the list for messages taller than that.
+            const enough =
+              e.isIntersecting &&
+              (e.intersectionRatio >= 0.5 || e.intersectionRect.height >= (e.rootBounds?.height ?? Infinity) / 2);
+            if (!enough) inView.delete(id);
+            else if (!inView.has(id)) inView.set(id, since());
+          }
+          checkRead();
+        },
+        { root: list.value, threshold: Array.from({ length: 21 }, (_, i) => i / 20) },
+      );
       watchSeen();
-      document.addEventListener('visibilitychange', () => {
-        for (const id of inView.keys()) inView.set(id, since());
-        checkRead();
-      }, { signal: listeners.signal });
+      document.addEventListener(
+        'visibilitychange',
+        () => {
+          for (const id of inView.keys()) inView.set(id, since());
+          checkRead();
+        },
+        { signal: listeners.signal },
+      );
     });
     onUpdated(watchSeen);
 
@@ -267,37 +331,73 @@ export const ChatPane = defineComponent({
 
     function header(chat: Chat) {
       const contact = chat.contact ? client.contacts.get(chat.contact) : undefined;
-      const subtitle = chat.type === 'self'
-        ? t('chat.savedSubtitle')
-        : chat.type === 'group'
-        ? t('chat.members', { n: chat.members.length + 1 })
-        : contact?.lastSeen ? t('chat.lastSeen', { when: formatAgo(contact.lastSeen) }) : '';
-      const timerLabel = chat.ephemeralTimer ? t('timer.current', { duration: formatDuration(chat.ephemeralTimer) }) : '';
+      const subtitle =
+        chat.type === 'self'
+          ? t('chat.savedSubtitle')
+          : chat.type === 'group'
+            ? t('chat.members', { n: chat.members.length + 1 })
+            : contact?.lastSeen
+              ? t('chat.lastSeen', { when: formatAgo(contact.lastSeen) })
+              : '';
+      const timerLabel = chat.ephemeralTimer
+        ? t('timer.current', { duration: formatDuration(chat.ephemeralTimer) })
+        : '';
       const settings = () => main.openChatSettings(chat);
-      return <header class="chathead">
-        <button class="back" onClick={main.closeChat}>‹</button>
-        {chatAvatar(client, chat)}
-        <button type="button" class="who" title={t('chat.settings')} onClick={settings}>
-          <strong>{client.chatTitle(chat)}</strong>
-          {subtitle ? <small>{subtitle}</small> : null}
-        </button>
-        {chat.ephemeralTimer
-          ? <button class="icon-button" title={timerLabel} aria-label={timerLabel} onClick={() => timerDialog(ov, client, chat)}><Icon d={ICONS.timer} /></button>
-          : null}
-        {chat.type === 'group' ? <button onClick={busyClick(ov, () => showInvite(ov, client, chat.id))}>{t('invite.link')}</button> : null}
-        {chat.type === 'self'
-          ? <button class="icon-button" title={t('saved.about')} aria-label={t('saved.about')} onClick={() => savedInfo(ov)}><Icon d={ICONS.info} /></button>
-          : null}
-        <button class="icon-button edit-chat" title={t('chat.settings')} aria-label={t('chat.settings')} onClick={settings}><Icon d={ICONS.edit} /></button>
-      </header>;
+      return (
+        <header class="chathead">
+          <button class="back" onClick={main.closeChat}>
+            ‹
+          </button>
+          {chatAvatar(client, chat)}
+          <button type="button" class="who" title={t('chat.settings')} onClick={settings}>
+            <strong>{client.chatTitle(chat)}</strong>
+            {subtitle ? <small>{subtitle}</small> : null}
+          </button>
+          {chat.ephemeralTimer ? (
+            <button
+              class="icon-button"
+              title={timerLabel}
+              aria-label={timerLabel}
+              onClick={() => timerDialog(ov, client, chat)}
+            >
+              <Icon d={ICONS.timer} />
+            </button>
+          ) : null}
+          {chat.type === 'group' ? (
+            <button onClick={busyClick(ov, () => showInvite(ov, client, chat.id))}>{t('invite.link')}</button>
+          ) : null}
+          {chat.type === 'self' ? (
+            <button
+              class="icon-button"
+              title={t('saved.about')}
+              aria-label={t('saved.about')}
+              onClick={() => savedInfo(ov)}
+            >
+              <Icon d={ICONS.info} />
+            </button>
+          ) : null}
+          <button
+            class="icon-button edit-chat"
+            title={t('chat.settings')}
+            aria-label={t('chat.settings')}
+            onClick={settings}
+          >
+            <Icon d={ICONS.edit} />
+          </button>
+        </header>
+      );
     }
 
     function selectionBar(chat: Chat, msgs: Message[]) {
-      return <header class="selbar">
-        <IconButton d={ICONS.close} label={t('chat.selectCancel')} onClick={clearSelection} />
-        <strong class="count">{t('chat.selected', { n: msgs.length })}</strong>
-        {actions.actions(chat, msgs).map(a => <IconButton d={a.icon} label={a.label} onClick={ev => a.run(ev.currentTarget as HTMLElement)} />)}
-      </header>;
+      return (
+        <header class="selbar">
+          <IconButton d={ICONS.close} label={t('chat.selectCancel')} onClick={clearSelection} />
+          <strong class="count">{t('chat.selected', { n: msgs.length })}</strong>
+          {actions.actions(chat, msgs).map(a => (
+            <IconButton d={a.icon} label={a.label} onClick={ev => a.run(ev.currentTarget as HTMLElement)} />
+          ))}
+        </header>
+      );
     }
 
     /** Like core's get_pinned_messages(): the bar starts at the newest and steps back with every tap. */
@@ -313,19 +413,35 @@ export const ChatPane = defineComponent({
         jumpTo(m.id);
         pinnedAt.value = { ids, id: pinned[(i - 1 + pinned.length) % pinned.length].id };
       };
-      return <button type="button" class="pinbar" onClick={step}>
-        <Icon d={ICONS.pin} />
-        <span><strong>{label}</strong><span>{m.text || m.attachments[0]?.filename || ''}</span></span>
-      </button>;
+      return (
+        <button type="button" class="pinbar" onClick={step}>
+          <Icon d={ICONS.pin} />
+          <span>
+            <strong>{label}</strong>
+            <span>{m.text || m.attachments[0]?.filename || ''}</span>
+          </span>
+        </button>
+      );
     }
 
     function footer(chat: Chat) {
       if (!chat.isRequest) return <Composer ref={composer} chatId={chatId} left={chat.left} />;
-      return <div class="request">
-        <span>{t('chat.request')}</span>
-        <button class="primary" onClick={busyClick(ov, () => client.acceptChat(chatId, true))}>{t('accept')}</button>
-        <button onClick={busyClick(ov, async () => { await client.blockChat(chatId); main.closeChat(); })}>{t('block')}</button>
-      </div>;
+      return (
+        <div class="request">
+          <span>{t('chat.request')}</span>
+          <button class="primary" onClick={busyClick(ov, () => client.acceptChat(chatId, true))}>
+            {t('accept')}
+          </button>
+          <button
+            onClick={busyClick(ov, async () => {
+              await client.blockChat(chatId);
+              main.closeChat();
+            })}
+          >
+            {t('block')}
+          </button>
+        </div>
+      );
     }
 
     return () => {
@@ -338,23 +454,49 @@ export const ChatPane = defineComponent({
       const from = firstIndex(msgs);
       const items: VNode[] = from ? [<div class="older" key={`older-${from}`} aria-hidden="true" />] : [];
       for (const m of msgs.slice(from)) {
-        if (m.id === divider?.before && !dividerGone.value) items.push(<div class="unread-divider" key="unread-divider" ref={dividerEl}>{divider.text()}</div>);
-        items.push(<MessageItem key={m.id} chat={chat} m={m} rev={rev}
-          selected={selected.has(m.id)} flash={flash.value === m.id} jumpTo={jumpTo} />);
+        if (m.id === divider?.before && !dividerGone.value)
+          items.push(
+            <div class="unread-divider" key="unread-divider" ref={dividerEl}>
+              {divider.text()}
+            </div>,
+          );
+        items.push(
+          <MessageItem
+            key={m.id}
+            chat={chat}
+            m={m}
+            rev={rev}
+            selected={selected.has(m.id)}
+            flash={flash.value === m.id}
+            jumpTo={jumpTo}
+          />,
+        );
       }
-      return <>
-        {chosen.length ? selectionBar(chat, chosen) : header(chat)}
-        {pinBar(msgs)}
-        <div class="scroller">
-          <div class={chosen.length ? 'messages selecting' : 'messages'} ref={list}>{items}</div>
-          <button type="button" class="jump" hidden={!jump.visible} title={t('chat.jumpToEnd')} aria-label={t('chat.jumpToEnd')}
-            onClick={() => scroll?.toEnd()}>
-            <Icon d={ICONS.down} />
-            <span class="count" hidden={!jump.unseen}>{jump.unseen}</span>
-          </button>
-        </div>
-        {footer(chat)}
-      </>;
+      return (
+        <>
+          {chosen.length ? selectionBar(chat, chosen) : header(chat)}
+          {pinBar(msgs)}
+          <div class="scroller">
+            <div class={chosen.length ? 'messages selecting' : 'messages'} ref={list}>
+              {items}
+            </div>
+            <button
+              type="button"
+              class="jump"
+              hidden={!jump.visible}
+              title={t('chat.jumpToEnd')}
+              aria-label={t('chat.jumpToEnd')}
+              onClick={() => scroll?.toEnd()}
+            >
+              <Icon d={ICONS.down} />
+              <span class="count" hidden={!jump.unseen}>
+                {jump.unseen}
+              </span>
+            </button>
+          </div>
+          {footer(chat)}
+        </>
+      );
     };
   },
 });

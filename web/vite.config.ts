@@ -22,13 +22,22 @@ function serviceWorker(): Plugin {
         chunk.viteMetadata?.importedCss.forEach(f => files.add(f));
         chunk.viteMetadata?.importedAssets.forEach(f => files.add(f));
       };
-      for (const chunk of Object.values(bundle)) if (chunk.type === 'chunk' && chunk.isEntry && chunk.name === 'index') add(chunk.fileName);
+      for (const chunk of Object.values(bundle))
+        if (chunk.type === 'chunk' && chunk.isEntry && chunk.name === 'index') add(chunk.fileName);
       for (const name of Object.keys(bundle)) if (/kitepost_core_bg-.*\.wasm$/.test(name)) files.add(name);
       const list = [...files].sort();
       const html = bundle['index.html'];
-      const build = createHash('sha256').update(list.join('\n')).update(html?.type === 'asset' ? html.source : '').digest('hex').slice(0, 16);
+      const build = createHash('sha256')
+        .update(list.join('\n'))
+        .update(html?.type === 'asset' ? html.source : '')
+        .digest('hex')
+        .slice(0, 16);
       const template = readFileSync(new URL('./sw.js', import.meta.url), 'utf8');
-      this.emitFile({ type: 'asset', fileName: 'sw.js', source: template.replace('__BUILD__', build).replace('__PRECACHE__', JSON.stringify(list)) });
+      this.emitFile({
+        type: 'asset',
+        fileName: 'sw.js',
+        source: template.replace('__BUILD__', build).replace('__PRECACHE__', JSON.stringify(list)),
+      });
     },
   };
 }

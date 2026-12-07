@@ -11,36 +11,70 @@ import { WebSocketServer } from 'ws';
 
 const PORT = Number(process.env.PORT ?? 8080);
 const HOST = process.env.HOST ?? '127.0.0.1';
-const STATIC_DIR = process.env.STATIC_DIR === '' ? '' : resolve(process.env.STATIC_DIR ?? new URL('../web/dist', import.meta.url).pathname);
+const STATIC_DIR =
+  process.env.STATIC_DIR === ''
+    ? ''
+    : resolve(process.env.STATIC_DIR ?? new URL('../web/dist', import.meta.url).pathname);
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
 // Like the app image's config.json, for running the client from the bridge in development.
-const APP_CONFIG = process.env.DEFAULT_RELAY !== undefined || process.env.HANDOFF_URL !== undefined
-  ? JSON.stringify({ defaultRelay: process.env.DEFAULT_RELAY ?? '', handoffUrl: process.env.HANDOFF_URL ?? '' })
-  : '';
+const APP_CONFIG =
+  process.env.DEFAULT_RELAY !== undefined || process.env.HANDOFF_URL !== undefined
+    ? JSON.stringify({ defaultRelay: process.env.DEFAULT_RELAY ?? '', handoffUrl: process.env.HANDOFF_URL ?? '' })
+    : '';
 const ALLOWED_PORTS = new Set((process.env.ALLOWED_PORTS ?? '993,465').split(',').map(Number));
-const ALLOWED_HOSTS = (process.env.ALLOWED_HOSTS ?? '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
-const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS ?? '').split(',').map(s => s.trim()).filter(Boolean);
+const ALLOWED_HOSTS = (process.env.ALLOWED_HOSTS ?? '')
+  .split(',')
+  .map(s => s.trim().toLowerCase())
+  .filter(Boolean);
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS ?? '')
+  .split(',')
+  .map(s => s.trim())
+  .filter(Boolean);
 const MAX_CONNECTIONS_PER_IP = Number(process.env.MAX_CONNECTIONS_PER_IP ?? 16);
 const MAX_BUFFERED = 8 * 1024 * 1024;
 // Operator-defined name=ip pairs; these may point at private addresses, e.g. a relay on the same host.
-const HOST_MAP = new Map((process.env.HOST_MAP ?? '').split(',').map(s => s.trim()).filter(Boolean)
-  .map(pair => pair.split('=').map(s => s.trim().toLowerCase())));
+const HOST_MAP = new Map(
+  (process.env.HOST_MAP ?? '')
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean)
+    .map(pair => pair.split('=').map(s => s.trim().toLowerCase())),
+);
 
 const blocked = new BlockList();
 for (const [net, prefix] of [
-  ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16],
-  ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.0.2.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15],
-  ['198.51.100.0', 24], ['203.0.113.0', 24], ['224.0.0.0', 4], ['240.0.0.0', 4],
-]) blocked.addSubnet(net, prefix, 'ipv4');
+  ['0.0.0.0', 8],
+  ['10.0.0.0', 8],
+  ['100.64.0.0', 10],
+  ['127.0.0.0', 8],
+  ['169.254.0.0', 16],
+  ['172.16.0.0', 12],
+  ['192.0.0.0', 24],
+  ['192.0.2.0', 24],
+  ['192.168.0.0', 16],
+  ['198.18.0.0', 15],
+  ['198.51.100.0', 24],
+  ['203.0.113.0', 24],
+  ['224.0.0.0', 4],
+  ['240.0.0.0', 4],
+])
+  blocked.addSubnet(net, prefix, 'ipv4');
 for (const [net, prefix] of [
-  ['::', 128], ['::1', 128], ['64:ff9b::', 96], ['100::', 64], ['2001:db8::', 32],
-  ['fc00::', 7], ['fe80::', 10], ['ff00::', 8],
-]) blocked.addSubnet(net, prefix, 'ipv6');
+  ['::', 128],
+  ['::1', 128],
+  ['64:ff9b::', 96],
+  ['100::', 64],
+  ['2001:db8::', 32],
+  ['fc00::', 7],
+  ['fe80::', 10],
+  ['ff00::', 8],
+])
+  blocked.addSubnet(net, prefix, 'ipv6');
 
 function hostAllowed(host) {
   if (!/^[a-z0-9._-]{1,253}$/.test(host) || isIP(host)) return false;
   if (ALLOWED_HOSTS.length === 0) return true;
-  return ALLOWED_HOSTS.some(a => a.startsWith('*.') ? host.endsWith(a.slice(1)) : host === a);
+  return ALLOWED_HOSTS.some(a => (a.startsWith('*.') ? host.endsWith(a.slice(1)) : host === a));
 }
 
 // Resolve once and connect only to checked addresses, so DNS rebinding cannot reach internal hosts.
@@ -66,7 +100,10 @@ function connectFirst(addresses, port) {
     const attempt = i => {
       if (i >= addresses.length) return reject(new Error('connect failed'));
       const sock = connect({ host: addresses[i], port, timeout: 10_000 });
-      const fail = () => { sock.destroy(); attempt(i + 1); };
+      const fail = () => {
+        sock.destroy();
+        attempt(i + 1);
+      };
       sock.once('error', fail);
       sock.once('timeout', fail);
       sock.once('connect', () => {
@@ -104,9 +141,15 @@ const SECURITY_HEADERS = {
 };
 
 const MIME = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
-  '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json',
-  '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json',
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.wasm': 'application/wasm',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.json': 'application/json',
+  '.ico': 'image/x-icon',
+  '.webmanifest': 'application/manifest+json',
 };
 
 const server = createServer(async (req, res) => {
@@ -143,7 +186,7 @@ const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 });
 server.on('upgrade', (req, socket, head) => {
   const url = new URL(req.url, 'http://x');
   const origin = req.headers.origin ?? '';
-  const host = TRUST_PROXY ? req.headers['x-forwarded-host'] ?? req.headers.host : req.headers.host;
+  const host = TRUST_PROXY ? (req.headers['x-forwarded-host'] ?? req.headers.host) : req.headers.host;
   const sameOrigin = origin === `http://${host}` || origin === `https://${host}`;
   if (!(sameOrigin || ALLOWED_ORIGINS.includes(origin))) {
     socket.destroy();
@@ -154,7 +197,12 @@ server.on('upgrade', (req, socket, head) => {
 
 async function relay(ws, req, url) {
   // The proxy appends the address it saw, so the rightmost entry is the trustworthy one.
-  const forwarded = TRUST_PROXY ? String(req.headers['x-forwarded-for'] ?? '').split(',').pop()?.trim() : '';
+  const forwarded = TRUST_PROXY
+    ? String(req.headers['x-forwarded-for'] ?? '')
+        .split(',')
+        .pop()
+        ?.trim()
+    : '';
   const ip = forwarded || req.socket.remoteAddress;
   const count = perIp.get(ip) ?? 0;
   const host = (url.searchParams.get('host') ?? '').toLowerCase();
@@ -183,7 +231,10 @@ async function relay(ws, req, url) {
     if (pendingBytes > MAX_BUFFERED) return ws.close(1009, 'too much data before connect');
     pending.push(data);
   });
-  ws.on('close', () => { wsClosed = true; tcp?.destroy(); });
+  ws.on('close', () => {
+    wsClosed = true;
+    tcp?.destroy();
+  });
   ws.on('error', () => tcp?.destroy());
 
   let sock;
@@ -205,10 +256,15 @@ async function relay(ws, req, url) {
   pending.length = 0;
   tcp.on('data', data => {
     if (ws.bufferedAmount > MAX_BUFFERED) tcp.pause();
-    ws.send(data, () => { if (ws.bufferedAmount < MAX_BUFFERED) tcp.resume(); });
+    ws.send(data, () => {
+      if (ws.bufferedAmount < MAX_BUFFERED) tcp.resume();
+    });
   });
   tcp.on('timeout', () => tcp.destroy());
-  tcp.on('close', () => { release(); ws.close(); });
+  tcp.on('close', () => {
+    release();
+    ws.close();
+  });
   tcp.on('error', () => ws.close(1011, 'tcp error'));
 }
 

@@ -32,8 +32,10 @@ for (const [lang, web] of Object.entries({ en, de })) {
   const sources = {
     'web client': [all(web), [exportBackup, restoreBackup]],
     'invite page': [all(LANGUAGES[lang]), [exportBackup, restoreBackup, setUpPhone, deltaChatWay]],
-    site: [plain(readFileSync(new URL(`../site/index.${lang}.html`, import.meta.url), 'utf8')),
-      [exportBackup, restoreBackup, setUpPhone, exportFromWeb, importFile]],
+    site: [
+      plain(readFileSync(new URL(`../site/index.${lang}.html`, import.meta.url), 'utf8')),
+      [exportBackup, restoreBackup, setUpPhone, exportFromWeb, importFile],
+    ],
   };
 
   test(`the phone wizard names the button of the handoff page (${lang})`, () => {

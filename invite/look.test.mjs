@@ -13,10 +13,22 @@ function colors(css, start) {
 }
 
 /** Invite names of the web client's colours. */
-const NAMES = { bg: 'bg', panel: 'card', text: 'text', muted: 'muted', border: 'line', accent: 'accent', 'accent-text': 'on-accent', danger: 'danger' };
+const NAMES = {
+  bg: 'bg',
+  panel: 'card',
+  text: 'text',
+  muted: 'muted',
+  border: 'line',
+  accent: 'accent',
+  'accent-text': 'on-accent',
+  danger: 'danger',
+};
 
 test('the invite pages use the colours of the web client', () => {
-  for (const [scheme, start] of [['light', /:root\s*{/], ['dark', /prefers-color-scheme: dark\)\s*{\s*:root/]]) {
+  for (const [scheme, start] of [
+    ['light', /:root\s*{/],
+    ['dark', /prefers-color-scheme: dark\)\s*{\s*:root/],
+  ]) {
     const own = colors(invite, start);
     const theirs = { ...(scheme === 'dark' ? colors(web, /:root\s*{/) : {}), ...colors(web, start) };
     for (const [name, ownName] of Object.entries(NAMES)) {

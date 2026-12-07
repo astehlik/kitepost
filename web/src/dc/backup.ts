@@ -100,7 +100,6 @@ export async function listTar(readAt: ReadAt, total: number): Promise<Map<string
   return entries;
 }
 
-
 function rows(db: Database, sql: string, params: SqlValue[] = []): Record<string, SqlValue>[] {
   const stmt = db.prepare(sql);
   try {
@@ -142,8 +141,13 @@ const isIp = (host: string) => /^[\d.]+$|:/.test(host);
 
 /** A relay from core's login parameters, as stored in the transports table and sent in sync messages. */
 export function relayFromCore(entered: unknown, configured: unknown, addedAt: number): Relay | undefined {
-  const c = configured as { addr?: unknown; imap?: { connection?: { host?: unknown } }[]; imap_password?: unknown } | null;
-  if (typeof c?.addr !== 'string' || typeof c.imap_password !== 'string' || !Array.isArray(c.imap) || !c.imap.length) return undefined;
+  const c = configured as {
+    addr?: unknown;
+    imap?: { connection?: { host?: unknown } }[];
+    imap_password?: unknown;
+  } | null;
+  if (typeof c?.addr !== 'string' || typeof c.imap_password !== 'string' || !Array.isArray(c.imap) || !c.imap.length)
+    return undefined;
   const addr = c.addr.toLowerCase();
   const imapHost = c.imap[0]?.connection?.host;
   // Core may have connected to an IP address; the bridge and TLS need the name.
@@ -171,8 +175,15 @@ export async function openDatabase(bytes?: Uint8Array): Promise<Database> {
 export async function readBackup(
   readAt: ReadAt,
   total: number,
-  importKey: (secretB64: string, addr: string, relays: string[]) => { secret: string; public: string; fingerprint: string },
-  keyInfo: (addr: string, keyB64: string) => { fingerprint: string; key: string; relays: string[] | null; can_encrypt: boolean },
+  importKey: (
+    secretB64: string,
+    addr: string,
+    relays: string[],
+  ) => { secret: string; public: string; fingerprint: string },
+  keyInfo: (
+    addr: string,
+    keyB64: string,
+  ) => { fingerprint: string; key: string; relays: string[] | null; can_encrypt: boolean },
   progress: Progress,
 ): Promise<BackupProfile> {
   progress(t('backup.reading'));
@@ -192,7 +203,10 @@ export async function readBackup(
     const addr = (config.get('configured_addr') ?? '').toLowerCase();
     if (!addr || config.get('configured') !== '1') throw new Error(t('backup.notConfigured'));
 
-    const transports = rows(db, 'SELECT id, addr, entered_param, configured_param, add_timestamp, is_published FROM transports');
+    const transports = rows(
+      db,
+      'SELECT id, addr, entered_param, configured_param, add_timestamp, is_published FROM transports',
+    );
     const transport = transports.find(t => str(t.addr).toLowerCase() === addr);
     if (!transport) throw new Error(t('backup.noLogin', { addr }));
     const login = JSON.parse(str(transport.configured_param));
@@ -206,7 +220,8 @@ export async function readBackup(
     const secretKey = toBase64(keyRow.private_key as Uint8Array);
     const self = importKey(secretKey, addr, relays.length ? relays : [addr]);
 
-    const inbox = (id: number) => rows(db, 'SELECT uidvalidity, uid_next FROM imap_sync WHERE transport_id = ? AND folder = ?', [id, 'INBOX'])[0];
+    const inbox = (id: number) =>
+      rows(db, 'SELECT uidvalidity, uid_next FROM imap_sync WHERE transport_id = ? AND folder = ?', [id, 'INBOX'])[0];
     const sync = inbox(num(transport.id));
     const json = (v: SqlValue) => {
       try {
@@ -215,14 +230,21 @@ export async function readBackup(
         return undefined;
       }
     };
-    const extraRelays = transports.filter(r => r !== transport && num(r.is_published)).flatMap(r => {
-      const relay = relayFromCore(json(r.entered_param), json(r.configured_param), num(r.add_timestamp));
-      const state = inbox(num(r.id));
-      return relay ? [{ ...relay, uidValidity: num(state?.uidvalidity), lastUid: Math.max(0, num(state?.uid_next) - 1) }] : [];
-    });
+    const extraRelays = transports
+      .filter(r => r !== transport && num(r.is_published))
+      .flatMap(r => {
+        const relay = relayFromCore(json(r.entered_param), json(r.configured_param), num(r.add_timestamp));
+        const state = inbox(num(r.id));
+        return relay
+          ? [{ ...relay, uidValidity: num(state?.uidvalidity), lastUid: Math.max(0, num(state?.uid_next) - 1) }]
+          : [];
+      });
     let removedRelays: { addr: string; at: number }[] = [];
     try {
-      removedRelays = rows(db, 'SELECT addr, remove_timestamp FROM removed_transports').map(r => ({ addr: str(r.addr).toLowerCase(), at: num(r.remove_timestamp) }));
+      removedRelays = rows(db, 'SELECT addr, remove_timestamp FROM removed_transports').map(r => ({
+        addr: str(r.addr).toLowerCase(),
+        at: num(r.remove_timestamp),
+      }));
     } catch {
       // Backups from before multi-relay have no such table.
     }
@@ -231,9 +253,12 @@ export async function readBackup(
     const fpById = new Map<number, string>([[CONTACT_SELF, 'self']]);
     const contacts: Contact[] = [];
     const avatarFiles = new Map<Contact | Chat, { file: string; at: number }>();
-    const contactRows = rows(db, `SELECT c.id, c.name, c.authname, c.addr, c.origin, c.blocked, c.verifier, c.last_seen, c.param, k.public_key
+    const contactRows = rows(
+      db,
+      `SELECT c.id, c.name, c.authname, c.addr, c.origin, c.blocked, c.verifier, c.last_seen, c.param, k.public_key
       FROM contacts c JOIN public_keys k ON k.fingerprint = c.fingerprint
-      WHERE c.id > 9 AND c.fingerprint != ''`);
+      WHERE c.id > 9 AND c.fingerprint != ''`,
+    );
     for (const r of contactRows) {
       try {
         const info = keyInfo(str(r.addr), toBase64(r.public_key as Uint8Array));
@@ -241,9 +266,14 @@ export async function readBackup(
         fpById.set(num(r.id), info.fingerprint);
         const p = params(r.param);
         const contact: Contact = {
-          fingerprint: info.fingerprint, addr: str(r.addr).toLowerCase(), name: str(r.authname), nickname: str(r.name) || undefined,
-          publicKey: info.key, relays: info.relays?.length ? info.relays : [str(r.addr).toLowerCase()],
-          verified: num(r.verifier) !== 0, blocked: num(r.blocked) === BLOCKED_YES,
+          fingerprint: info.fingerprint,
+          addr: str(r.addr).toLowerCase(),
+          name: str(r.authname),
+          nickname: str(r.name) || undefined,
+          publicKey: info.key,
+          relays: info.relays?.length ? info.relays : [str(r.addr).toLowerCase()],
+          verified: num(r.verifier) !== 0,
+          blocked: num(r.blocked) === BLOCKED_YES,
           hidden: num(r.origin) < ORIGIN_INCOMING_REPLY_TO || undefined,
           lastSeen: num(r.last_seen) * 1000 || undefined,
         };
@@ -259,16 +289,28 @@ export async function readBackup(
     const chats: Chat[] = [];
     const chatIdMap = new Map<number, string>();
     const members = new Map<number, number[]>();
-    for (const r of rows(db, 'SELECT chat_id, contact_id FROM chats_contacts WHERE add_timestamp >= remove_timestamp')) {
+    for (const r of rows(
+      db,
+      'SELECT chat_id, contact_id FROM chats_contacts WHERE add_timestamp >= remove_timestamp',
+    )) {
       members.set(num(r.chat_id), [...(members.get(num(r.chat_id)) ?? []), num(r.contact_id)]);
     }
-    const chatRows = rows(db, 'SELECT id, type, name, grpid, blocked, param, archived, ephemeral_timer, created_timestamp FROM chats WHERE id > 9 AND type IN (?, ?) AND blocked != ?', [CHAT_SINGLE, CHAT_GROUP, BLOCKED_YES]);
+    const chatRows = rows(
+      db,
+      'SELECT id, type, name, grpid, blocked, param, archived, ephemeral_timer, created_timestamp FROM chats WHERE id > 9 AND type IN (?, ?) AND blocked != ?',
+      [CHAT_SINGLE, CHAT_GROUP, BLOCKED_YES],
+    );
     for (const r of chatRows) {
       const ids = members.get(num(r.id)) ?? [];
       const fps = ids.map(id => fpById.get(id)).filter((fp): fp is string => !!fp && fp !== 'self');
-      const visibility = num(r.archived) === 1 ? 'archived' as const : num(r.archived) === 2 ? 'pinned' as const : undefined;
+      const visibility =
+        num(r.archived) === 1 ? ('archived' as const) : num(r.archived) === 2 ? ('pinned' as const) : undefined;
       const base = {
-        name: str(r.name), isRequest: num(r.blocked) === BLOCKED_REQUEST, lastActivity: 0, unread: 0, visibility,
+        name: str(r.name),
+        isRequest: num(r.blocked) === BLOCKED_REQUEST,
+        lastActivity: 0,
+        unread: 0,
+        visibility,
         createdAt: num(r.created_timestamp) * 1000 || undefined,
         ephemeralTimer: num(r.ephemeral_timer) || undefined,
       };
@@ -277,13 +319,29 @@ export async function readBackup(
         chatIdMap.set(num(r.id), SELF_CHAT);
       } else if (num(r.type) === CHAT_SINGLE) {
         if (ids.includes(CONTACT_DEVICE) || fps.length !== 1) continue;
-        chats.push({ ...base, id: `c-${fps[0]}`, type: 'single', name: '', contact: fps[0], members: fps, left: false });
+        chats.push({
+          ...base,
+          id: `c-${fps[0]}`,
+          type: 'single',
+          name: '',
+          contact: fps[0],
+          members: fps,
+          left: false,
+        });
         chatIdMap.set(num(r.id), `c-${fps[0]}`);
       } else {
         if (!str(r.grpid)) continue;
         const id = `g-${str(r.grpid)}`;
         const p = params(r.param);
-        const chat: Chat = { ...base, id, type: 'group', grpid: str(r.grpid), members: fps, left: !ids.includes(CONTACT_SELF), unpromoted: p.get('U') === '1' || undefined };
+        const chat: Chat = {
+          ...base,
+          id,
+          type: 'group',
+          grpid: str(r.grpid),
+          members: fps,
+          left: !ids.includes(CONTACT_SELF),
+          unpromoted: p.get('U') === '1' || undefined,
+        };
         chats.push(chat);
         const image = p.get('i');
         if (image) avatarFiles.set(chat, { file: image.split('/').pop()!, at: Number(p.get('J') ?? 0) * 1000 });
@@ -295,7 +353,8 @@ export async function readBackup(
     const reactions = new Map<number, Record<string, string>>();
     for (const r of rows(db, 'SELECT msg_id, contact_id, reaction FROM reactions')) {
       const fp = fpById.get(num(r.contact_id));
-      if (fp && str(r.reaction)) reactions.set(num(r.msg_id), { ...reactions.get(num(r.msg_id)), [fp]: str(r.reaction) });
+      if (fp && str(r.reaction))
+        reactions.set(num(r.msg_id), { ...reactions.get(num(r.msg_id)), [fp]: str(r.reaction) });
     }
     const readBy = new Map<number, Record<string, number>>();
     for (const r of rows(db, 'SELECT msg_id, contact_id, timestamp_sent FROM msgs_mdns')) {
@@ -306,19 +365,26 @@ export async function readBackup(
     for (const [name, e] of entries) if (name.startsWith('blobs_backup/')) blobs.set(name.split('/').pop()!, e);
     for (const [owner, { file, at }] of avatarFiles) {
       const blob = blobs.get(file);
-      owner.avatar = blob && blob.size <= MAX_BLOB ? avatarDataUrl(toBase64(await readAt(blob.offset, blob.size))) : undefined;
+      owner.avatar =
+        blob && blob.size <= MAX_BLOB ? avatarDataUrl(toBase64(await readAt(blob.offset, blob.size))) : undefined;
       owner.avatarAt = owner.avatar ? at || undefined : undefined;
     }
 
     const messages: NewMessage[] = [];
     const chatById = new Map(chats.map(c => [c.id, c]));
     // Backups of older core versions have no pinned column.
-    const pinned = rows(db, "SELECT 1 FROM pragma_table_info('msgs') WHERE name = 'pinned'").length ? 'pinned' : '0 AS pinned';
+    const pinned = rows(db, "SELECT 1 FROM pragma_table_info('msgs') WHERE name = 'pinned'").length
+      ? 'pinned'
+      : '0 AS pinned';
     for (const [dcId, chatId] of chatIdMap) {
       const chat = chatById.get(chatId)!;
-      const msgRows = rows(db, `SELECT id, rfc724_mid, from_id, timestamp, timestamp_rcvd, state, txt, param, mime_in_reply_to, ${pinned}, ephemeral_timer, ephemeral_timestamp,
+      const msgRows = rows(
+        db,
+        `SELECT id, rfc724_mid, from_id, timestamp, timestamp_rcvd, state, txt, param, mime_in_reply_to, ${pinned}, ephemeral_timer, ephemeral_timestamp,
         (SELECT o.rfc724_mid FROM msgs o WHERE o.id = msgs.starred AND msgs.starred > 0) AS saved_from FROM msgs
-        WHERE chat_id = ? AND hidden = 0 AND state != ? ORDER BY timestamp DESC, id DESC LIMIT ?`, [dcId, STATE_OUT_DRAFT, MAX_MESSAGES_PER_CHAT]);
+        WHERE chat_id = ? AND hidden = 0 AND state != ? ORDER BY timestamp DESC, id DESC LIMIT ?`,
+        [dcId, STATE_OUT_DRAFT, MAX_MESSAGES_PER_CHAT],
+      );
       for (const r of msgRows.reverse()) {
         const fromId = num(r.from_id);
         const from = fromId === CONTACT_INFO ? 'self' : fpById.get(fromId);
@@ -330,22 +396,35 @@ export async function readBackup(
         const blob = file ? blobs.get(file.split('/').pop()!) : undefined;
         if (blob && blob.size <= MAX_BLOB) {
           attachments.push({
-            filename: p.get('v') || file!.split('/').pop()!, mime: p.get('m') || 'application/octet-stream',
+            filename: p.get('v') || file!.split('/').pop()!,
+            mime: p.get('m') || 'application/octet-stream',
             read: () => readAt(blob.offset, blob.size),
-            width: Number(p.get('w')) || undefined, height: Number(p.get('h')) || undefined,
+            width: Number(p.get('w')) || undefined,
+            height: Number(p.get('h')) || undefined,
           });
         }
-        const text = str(r.txt) || (file && !blob ? t('backup.notImported', { name: p.get('v') ?? file.split('/').pop()! }) : '');
+        const text =
+          str(r.txt) || (file && !blob ? t('backup.notImported', { name: p.get('v') ?? file.split('/').pop()! }) : '');
         if (!text && !attachments.length) continue;
         const timestamp = num(r.timestamp) * 1000;
         const incoming = from !== 'self';
         const quote = p.get('q');
         messages.push({
-          id: str(r.rfc724_mid) || `backup-${num(r.id)}`, chatId, from, text, timestamp,
+          id: str(r.rfc724_mid) || `backup-${num(r.id)}`,
+          chatId,
+          from,
+          text,
+          timestamp,
           // Pin info messages (S=71, 72) lead to the pinned message, like quotes.
-          quote, replyTo: (quote !== undefined && !p.has('a')) || p.get('S') === '71' || p.get('S') === '72' ? messageId(r.mime_in_reply_to) : undefined,
+          quote,
+          replyTo:
+            (quote !== undefined && !p.has('a')) || p.get('S') === '71' || p.get('S') === '72'
+              ? messageId(r.mime_in_reply_to)
+              : undefined,
           state: info ? 'received' : messageState(num(r.state), incoming),
-          info: info || undefined, attachments, reactions: reactions.get(num(r.id)) ?? {},
+          info: info || undefined,
+          attachments,
+          reactions: reactions.get(num(r.id)) ?? {},
           addedAt: incoming && num(r.timestamp_rcvd) ? num(r.timestamp_rcvd) * 1000 : undefined,
           readBy: readBy.get(num(r.id)),
           pinned: num(r.pinned) === 1 || undefined,
@@ -360,22 +439,47 @@ export async function readBackup(
     }
 
     const selfAvatar = blobs.get((config.get('selfavatar') ?? '').split('/').pop()!);
-    const avatar = selfAvatar && selfAvatar.size <= MAX_BLOB ? avatarDataUrl(toBase64(await readAt(selfAvatar.offset, selfAvatar.size))) : undefined;
+    const avatar =
+      selfAvatar && selfAvatar.size <= MAX_BLOB
+        ? avatarDataUrl(toBase64(await readAt(selfAvatar.offset, selfAvatar.size)))
+        : undefined;
     const tokens = rows(db, 'SELECT namespc, foreign_key, token, timestamp FROM tokens ORDER BY timestamp');
-    const inviteNumber = tokens.filter(t => num(t.namespc) === 100 && !str(t.foreign_key)).pop()?.token as string | undefined;
+    const inviteNumber = tokens.filter(t => num(t.namespc) === 100 && !str(t.foreign_key)).pop()?.token as
+      string | undefined;
     return {
-      addr, password, host, displayName: config.get('displayname') ?? '', avatar, secretKey: self.secret, publicKey: self.public,
-      fingerprint: self.fingerprint, relays, addedAt: num(transport.add_timestamp), extraRelays, removedRelays,
+      addr,
+      password,
+      host,
+      displayName: config.get('displayname') ?? '',
+      avatar,
+      secretKey: self.secret,
+      publicKey: self.public,
+      fingerprint: self.fingerprint,
+      relays,
+      addedAt: num(transport.add_timestamp),
+      extraRelays,
+      removedRelays,
       inviteNumber,
       uidValidity: num(sync?.uidvalidity),
       lastUid: Math.max(0, num(sync?.uid_next) - 1),
-      contacts, chats, messages,
-      tokens: tokens.filter(t => num(t.namespc) === 110).map(t => {
-        const grpid = str(t.foreign_key);
-        const number = tokens.filter(n => num(n.namespc) === 100 && str(n.foreign_key) === grpid).pop()?.token;
-        return { token: str(t.token), grpid, created: num(t.timestamp) * 1000, invitenumber: number && number !== inviteNumber ? str(number) : undefined };
-      }),
-      seen: rows(db, "SELECT rfc724_mid FROM msgs WHERE rfc724_mid != '' ORDER BY id DESC LIMIT 2000").map(r => str(r.rfc724_mid)),
+      contacts,
+      chats,
+      messages,
+      tokens: tokens
+        .filter(t => num(t.namespc) === 110)
+        .map(t => {
+          const grpid = str(t.foreign_key);
+          const number = tokens.filter(n => num(n.namespc) === 100 && str(n.foreign_key) === grpid).pop()?.token;
+          return {
+            token: str(t.token),
+            grpid,
+            created: num(t.timestamp) * 1000,
+            invitenumber: number && number !== inviteNumber ? str(number) : undefined,
+          };
+        }),
+      seen: rows(db, "SELECT rfc724_mid FROM msgs WHERE rfc724_mid != '' ORDER BY id DESC LIMIT 2000").map(r =>
+        str(r.rfc724_mid),
+      ),
     };
   } finally {
     db.close();

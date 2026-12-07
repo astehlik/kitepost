@@ -1,4 +1,14 @@
-import { defineComponent, inject, onBeforeUnmount, provide, shallowReactive, Teleport, type InjectionKey, type PropType, type VNodeChild } from 'vue';
+import {
+  defineComponent,
+  inject,
+  onBeforeUnmount,
+  provide,
+  shallowReactive,
+  Teleport,
+  type InjectionKey,
+  type PropType,
+  type VNodeChild,
+} from 'vue';
 
 type Entry = { key: number; render: () => VNodeChild; close: () => void };
 type Host = { add(e: Entry): void; remove(e: Entry): void };
@@ -61,10 +71,11 @@ export function useOverlays(): Overlays {
 }
 
 /** The overlays of the current page, for code outside components such as the onboarding screens. */
-export const pageOverlays = () => new Overlays(() => {
-  if (!pageHost) throw new Error('no page is shown');
-  return pageHost;
-});
+export const pageOverlays = () =>
+  new Overlays(() => {
+    if (!pageHost) throw new Error('no page is shown');
+    return pageHost;
+  });
 
 /** One overlay as its own component, so that its state redraws only it. */
 const Shown = defineComponent({
@@ -78,7 +89,9 @@ export const OverlayHost = defineComponent({
   setup(props, { slots }) {
     const entries = shallowReactive<Entry[]>([]);
     const host: Host = {
-      add: e => { entries.push(e); },
+      add: e => {
+        entries.push(e);
+      },
       remove: e => {
         const i = entries.indexOf(e);
         if (i >= 0) entries.splice(i, 1);
@@ -90,6 +103,13 @@ export const OverlayHost = defineComponent({
       if (pageHost === host) pageHost = undefined;
       for (const e of [...entries]) e.close();
     });
-    return () => [slots.default?.(), <Teleport to="body">{entries.map(e => <Shown key={e.key} render={e.render} />)}</Teleport>];
+    return () => [
+      slots.default?.(),
+      <Teleport to="body">
+        {entries.map(e => (
+          <Shown key={e.key} render={e.render} />
+        ))}
+      </Teleport>,
+    ];
   },
 });

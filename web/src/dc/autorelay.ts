@@ -78,7 +78,9 @@ export async function onFirstWorkingRelay<T>(
         }
       }
       if (pending === 0) throw useError ?? new NoRelayReachable();
-      await new Promise<void>(resolve => { wake = resolve; });
+      await new Promise<void>(resolve => {
+        wake = resolve;
+      });
     }
   } finally {
     done = true;
