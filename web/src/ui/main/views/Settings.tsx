@@ -26,6 +26,7 @@ import { Section } from '../../components/Section';
 import { ViewHeader } from './ViewHeader';
 import { Field } from '../../components/Field';
 import { ActionCard } from '../../components/ActionCard';
+import { BuildInfo } from '../../components/BuildInfo';
 import { useMain, VIEW_CHANGES } from '../state';
 import { useOverlays } from '../../overlays/host';
 
@@ -279,6 +280,9 @@ export const SettingsView = defineComponent({
                   {t('profile.lock')}
                 </button>
               </div>
+            </Section>
+            <Section title={t('settings.version')}>
+              <BuildInfo />
             </Section>
           </div>
         </div>

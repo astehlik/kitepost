@@ -31,6 +31,8 @@ COPY web/package.json web/pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY web/ ./
 COPY --from=wasm /src/web/src/wasm src/wasm
+# For build.json; the context has no .git.
+ARG KITEPOST_COMMIT KITEPOST_REPOSITORY
 RUN pnpm run build
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine

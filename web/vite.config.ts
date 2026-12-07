@@ -1,5 +1,7 @@
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -42,8 +44,48 @@ function serviceWorker(): Plugin {
   };
 }
 
+function git(...args: string[]): string {
+  try {
+    return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Writes build.json: the commit, the SHA-256 of every file and the digest, which is the SHA-256 of
+ * those hashes in `sha256sum` format, sorted by path. `scripts/verify-build.py` checks it.
+ */
+function buildInfo(): Plugin {
+  let outDir = '';
+  return {
+    name: 'kitepost-build-info',
+    apply: 'build',
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
+    closeBundle() {
+      const sha256 = (data: Buffer | string) => createHash('sha256').update(data).digest('hex');
+      const files: Record<string, string> = {};
+      const paths = readdirSync(outDir, { recursive: true, withFileTypes: true })
+        .filter(e => e.isFile())
+        .map(e => relative(outDir, join(e.parentPath, e.name)).split(sep).join('/'))
+        .filter(path => path !== 'build.json')
+        .sort();
+      for (const path of paths) files[path] = sha256(readFileSync(join(outDir, path)));
+      const digest = sha256(paths.map(path => `${files[path]}  ${path}\n`).join(''));
+      // Docker builds have no .git; CI passes the commit and the repository URL as build arguments.
+      const commit = process.env.KITEPOST_COMMIT || git('rev-parse', 'HEAD');
+      const modified = !process.env.KITEPOST_COMMIT && git('status', '--porcelain', '--untracked-files=no') !== '';
+      const repository = process.env.KITEPOST_REPOSITORY || undefined;
+      const info = { commit, modified, repository, digest, files };
+      writeFileSync(join(outDir, 'build.json'), JSON.stringify(info, null, 2) + '\n');
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
-  plugins: [serviceWorker()],
+  plugins: [serviceWorker(), buildInfo()],
   base: './',
   // Vue's runtime-only build: templates are JSX compiled ahead of time, so the CSP needs no 'unsafe-eval'.
   define: {

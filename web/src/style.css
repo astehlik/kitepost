@@ -1313,6 +1313,26 @@ small {
   margin-top: 0.6rem;
   font-size: 0.9rem;
 }
+.build-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+}
+.build-info strong {
+  font-size: 0.9rem;
+}
+.build-info code {
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.build-info code + strong {
+  margin-top: 0.4rem;
+}
+.build-info small {
+  margin-top: 0.4rem;
+}
 .settings {
   flex: 1;
   display: flex;

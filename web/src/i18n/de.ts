@@ -513,6 +513,16 @@ export const de: Record<keyof typeof en, string> = {
     'Über diese Adresse kommen dann keine Nachrichten mehr an, auch auf deinen anderen Geräten, und deine Kontakte erfahren, nur noch an die übrigen Relays zu schreiben.',
   'settings.devices': 'Backup und Geräte',
   'settings.browser': 'Dieser Browser',
+  'settings.version': 'Version',
+  'build.commit': 'Commit',
+  'build.digest': 'Build-Prüfsumme',
+  'build.unknown': 'unbekannt',
+  'build.modified': '(mit lokalen Änderungen)',
+  'build.hint':
+    'Die Prüfsumme umfasst alle Dateien dieser Web-App. Sie muss mit der in den Release Notes dieses Commits übereinstimmen; scripts/verify-build.py prüft die Dateien, die ein Server ausliefert.',
+  'build.releases': 'Releases auf GitHub',
+  'build.outdated': 'Der Server hat eine neuere Version als diese Seite. Lade die Seite neu, um ihre Angaben zu sehen.',
+  'build.unavailable': 'Die Versionsangaben können nicht geladen werden.',
   'export.title': 'Backup exportieren',
   'export.text':
     'Speichert dieses Profil als Datei für Delta Chat. Wähle auf dem Handy „Ich habe bereits ein Profil“ → „Aus Backup wiederherstellen“ und dann die Datei. Danach nutzen beide Geräte das Profil und empfangen alle Nachrichten.',

@@ -140,7 +140,14 @@ jobs:
 
       - name: Type-check and build
         working-directory: web
+        env:
+          KITEPOST_COMMIT: ${{ github.sha }}
+          KITEPOST_REPOSITORY: ${{ github.server_url }}/${{ github.repository }}
         run: pnpm run build
+
+      - name: Build digest
+        shell: bash # with pipefail
+        run: python3 -I scripts/verify-build.py web/dist | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -216,6 +223,9 @@ jobs:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
           push: false
+          build-args: |
+            KITEPOST_COMMIT=${{ github.sha }}
+            KITEPOST_REPOSITORY=${{ github.server_url }}/${{ github.repository }}
           cache-from: |
             type=registry,ref=${{ env.CACHE_REF }}
             type=gha,scope=${{ matrix.image }}
@@ -388,6 +398,9 @@ jobs:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
           push: true
+          build-args: |
+            KITEPOST_COMMIT=${{ github.sha }}
+            KITEPOST_REPOSITORY=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=registry,ref=ghcr.io/${{ github.repository }}-${{ matrix.image }}:buildcache
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

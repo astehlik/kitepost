@@ -488,6 +488,16 @@ export const en = {
     'Messages then no longer arrive through this address, on your other devices either, and your contacts are told to write only to the remaining relays.',
   'settings.devices': 'Backup and devices',
   'settings.browser': 'This browser',
+  'settings.version': 'Version',
+  'build.commit': 'Commit',
+  'build.digest': 'Build digest',
+  'build.unknown': 'unknown',
+  'build.modified': '(with local changes)',
+  'build.hint':
+    'The digest covers every file of this web app. It must match the one in the release notes of this commit; scripts/verify-build.py checks the files a server delivers.',
+  'build.releases': 'Releases on GitHub',
+  'build.outdated': 'The server has a newer version than this page. Reload the page to see its details.',
+  'build.unavailable': 'The version details cannot be loaded.',
   'export.title': 'Export backup',
   'export.text':
     'Saves this profile as a file for Delta Chat. On the phone, choose "I already have a profile" → "Restore from backup" and select the file. Afterwards both devices use the profile and receive all messages.',
