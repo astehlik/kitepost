@@ -295,8 +295,13 @@ def test_clearing_a_chat_syncs_between_devices(imported):
     profile.locator(".chathead :is(.back, .close):visible").click()
     expect(page.locator(".messages .msg")).to_have_count(0)
     expect(page.locator(".chatlist li[data-chat]", has_text="Bob")).to_have_count(1)
+    chat = imported.phone_bob
     deadline = time.monotonic() + EVENT_TIMEOUT
-    while any(m.get_snapshot().text in ("reply from bob", "hello from alice\nsecond line") for m in imported.phone_bob.get_messages()):
+    while True:
+        # The batch call reports a message deleted after get_messages() listed it instead of failing.
+        loaded = chat.account._rpc.get_messages(chat.account.id, [m.id for m in chat.get_messages()]).values()
+        if not {m["text"] for m in loaded if m["kind"] == "message"} & {"reply from bob", "hello from alice\nsecond line"}:
+            break
         assert time.monotonic() < deadline, "the phone kept the messages"
         time.sleep(0.2)
 
