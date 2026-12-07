@@ -7,9 +7,14 @@
   },
   "ignorePatterns": ["web/src/wasm/**", "**/dist/**", "work/**", "core/**", "tools/**"],
   "rules": {
-    "typescript/no-floating-promises": ["error", {
-      "allowForKnownSafeCalls": [{ "from": "package", "package": "node:test", "name": ["test", "describe", "it", "suite"] }]
-    }],
+    "typescript/no-floating-promises": [
+      "error",
+      {
+        "allowForKnownSafeCalls": [
+          { "from": "package", "package": "node:test", "name": ["test", "describe", "it", "suite"] }
+        ]
+      }
+    ],
     "typescript/no-meaningless-void-operator": "off",
     "unicorn/no-useless-spread": "off"
   },
