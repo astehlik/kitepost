@@ -6,12 +6,15 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "check": "tsc --noEmit",
-    "lint": "cd .. && OXLINT_TSGOLINT_PATH=web/node_modules/.bin/tsgolint web/node_modules/.bin/oxlint"
+    "lint": "cd .. && OXLINT_TSGOLINT_PATH=web/node_modules/.bin/tsgolint web/node_modules/.bin/oxlint",
+    "format": "cd .. && web/node_modules/.bin/prettier --write 'web/**/*.{ts,tsx,js}' 'invite/**/*.{mjs,js}' 'bridge/*.mjs'",
+    "format:check": "cd .. && web/node_modules/.bin/prettier --check 'web/**/*.{ts,tsx,js}' 'invite/**/*.{mjs,js}' 'bridge/*.mjs'"
   },
   "devDependencies": {
     "@types/sql.js": "^1.4.11",
     "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.0.2009",
+    "prettier": "3.10.2",
     "typescript": "7.0.2",
     "vite": "8.3.8"
   },
