@@ -7,8 +7,8 @@
     "build": "tsc --noEmit && vite build",
     "check": "tsc --noEmit",
     "lint": "cd .. && OXLINT_TSGOLINT_PATH=web/node_modules/.bin/tsgolint web/node_modules/.bin/oxlint",
-    "format": "cd .. && web/node_modules/.bin/prettier --write 'web/**/*.{ts,tsx,js}' 'invite/**/*.{mjs,js}' 'bridge/*.mjs'",
-    "format:check": "cd .. && web/node_modules/.bin/prettier --check 'web/**/*.{ts,tsx,js}' 'invite/**/*.{mjs,js}' 'bridge/*.mjs'"
+    "format": "cd .. && web/node_modules/.bin/prettier --write '**/*.{ts,tsx,js,mjs,css,html,json}'",
+    "format:check": "cd .. && web/node_modules/.bin/prettier --check '**/*.{ts,tsx,js,mjs,css,html,json}'"
   },
   "devDependencies": {
     "@types/sql.js": "^1.4.11",

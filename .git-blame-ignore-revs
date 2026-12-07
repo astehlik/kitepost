@@ -9,3 +9,6 @@ e7ed860ac2e842e9b4fca27d8e86437f7e32b7fb
 
 # style: format the TypeScript and JavaScript code with Prettier
 e5acbddf3ad997aecda49ef65f1a58b45ac501dc
+
+# style: format the CSS, HTML and JSON files with Prettier
+722402791a99d793496cc996fd316e386d61bfad
