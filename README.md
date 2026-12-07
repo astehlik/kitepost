@@ -184,6 +184,25 @@ docker compose --profile invite up -d   # set MAIL_DOMAIN, INVITE_ADMIN_TOKEN, C
 Not supported yet: encrypted backups, multi-device sync items (other than read state and sent
 messages), broadcast channels, webxdc, calls, read receipts to contacts, ephemeral messages.
 
+### Verifying the WebAssembly
+
+The WebAssembly is built reproducibly in `docker/app/Dockerfile`: the base image, the Rust
+toolchain and clang (from a dated Debian snapshot) are pinned, and `build-wasm.sh` writes source
+paths with fixed prefixes. CI builds it a second time in another directory and with another cargo
+home, and fails if the files differ from those in the `app` image. To check the files a server
+delivers, build the commit it runs (the `sha-<commit>` image tag) and compare the hashes:
+
+```sh
+git checkout <commit>
+docker buildx build -f docker/app/Dockerfile --target wasm-out --output work/wasm .
+sha256sum work/wasm/*.wasm
+```
+
+The served files are `assets/kitepost_core_bg-<hash>.wasm` and
+`assets/kitepost_transfer_bg-<hash>.wasm`; Vite only adds the hash to the name. A build outside this
+image gives different files, as rustc's output also depends on the host's system libraries and
+`ring` is compiled with the system's clang.
+
 ## Development
 
 ```sh
