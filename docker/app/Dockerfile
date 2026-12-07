@@ -1,19 +1,24 @@
 # syntax=docker/dockerfile:1
 
-FROM rust:1.99-slim AS wasm
-# ring (iroh, in kitepost-transfer) is compiled to wasm32 with clang.
-RUN apt-get update && apt-get install -y --no-install-recommends clang llvm && rm -rf /var/lib/apt/lists/*
+FROM rust:1.99-slim@sha256:f6c4a35d21dbb3c89d7a8d056c193e94fc09037f2b58dd858b09c39a47dd02d7 AS wasm-toolchain
+# ring (iroh, in kitepost-transfer) is compiled to wasm32 with clang; the snapshot pins its version.
+ARG DEBIAN_SNAPSHOT=20261201T000000Z
+RUN apt-get update --snapshot "$DEBIAN_SNAPSHOT" && apt-get install -y --no-install-recommends clang llvm && rm -rf /var/lib/apt/lists/*
 ENV CC_wasm32_unknown_unknown=clang AR_wasm32_unknown_unknown=llvm-ar
 WORKDIR /src
 COPY core/rust-toolchain.toml core/Cargo.toml core/
 COPY scripts/wasm-bindgen-version.sh scripts/
 RUN cd core && rustup toolchain install \
  && cargo install wasm-bindgen-cli --version "$(../scripts/wasm-bindgen-version.sh)" --locked
+
+FROM wasm-toolchain AS wasm
+COPY build-wasm.sh ./
 COPY core/ core/
-RUN cd core && cargo build --target wasm32-unknown-unknown --release -p kitepost-core -p kitepost-transfer && cd .. \
- && for crate in kitepost_core kitepost_transfer; do \
-      wasm-bindgen --target web --out-dir /out "core/target/wasm32-unknown-unknown/release/$crate.wasm"; \
-    done
+RUN ./build-wasm.sh
+
+# docker buildx build --target wasm-out --output <dir> exports the WebAssembly for comparison.
+FROM scratch AS wasm-out
+COPY --from=wasm /src/web/src/wasm /
 
 FROM node:24-alpine AS web
 RUN corepack enable
@@ -21,7 +26,7 @@ WORKDIR /src/web
 COPY web/package.json web/pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY web/ ./
-COPY --from=wasm /out src/wasm
+COPY --from=wasm /src/web/src/wasm src/wasm
 RUN pnpm run build
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine
