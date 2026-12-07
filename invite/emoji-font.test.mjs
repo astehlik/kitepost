@@ -7,7 +7,7 @@ const sheets = ['../web/src/style.css', './public/style.css', '../site/style.css
   readFileSync(new URL(path, import.meta.url), 'utf8'),
 ]);
 
-const emojiFontFace = css => css.match(/@font-face\s*{[^}]*"Color Emoji"[^}]*}/)?.[0];
+const emojiFontFace = css => css.match(/@font-face\s*{[^}]*["']Color Emoji["'][^}]*}/)?.[0];
 
 test('every stylesheet has the same emoji font alias', () => {
   const [[, web]] = sheets;
@@ -19,6 +19,6 @@ test('every stylesheet has the same emoji font alias', () => {
 
 test('every body font stack starts with the emoji font alias', () => {
   for (const [path, css] of sheets) {
-    assert.match(css, /body\s*{[^}]*font:[^;]*?\s"Color Emoji",/, path);
+    assert.match(css, /body\s*{[^}]*font:[^;]*?\s["']Color Emoji["'],/, path);
   }
 });

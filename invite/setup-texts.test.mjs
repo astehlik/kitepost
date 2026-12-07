@@ -6,7 +6,8 @@ import { en } from '../web/src/i18n/en.ts';
 import { LANGUAGES } from './i18n.mjs';
 
 // Markup and quotes differ by design: the invite page uses <em>, the web client and site „…“ / "…".
-const plain = text => text.replace(/<\/?em>|[„“"…]/g, '');
+// Prettier wraps the site's HTML, so line breaks count as spaces.
+const plain = text => text.replace(/<\/?em>|[„“"…]/g, '').replace(/\s+/g, ' ');
 const all = messages => Object.values(messages).map(plain).join('\n');
 const path = (...steps) => steps.join(' → ');
 
