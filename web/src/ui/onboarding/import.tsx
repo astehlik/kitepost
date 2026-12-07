@@ -59,7 +59,7 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
         onboarding.transfer = undefined;
         onboarding.setupStore = undefined;
         leaveSetupUrl();
-        startMain(client);
+        await startMain(client);
       }
     } catch (e) {
       error.value = message(e);
