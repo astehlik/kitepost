@@ -186,11 +186,12 @@ messages), broadcast channels, webxdc, calls, read receipts to contacts, ephemer
 
 ### Verifying the WebAssembly
 
-The WebAssembly is built reproducibly in `docker/app/Dockerfile`: the base image, the Rust
-toolchain and clang (from a dated Debian snapshot) are pinned, and `build-wasm.sh` writes source
-paths with fixed prefixes. CI builds it a second time in another directory and with another cargo
-home, and fails if the files differ from those in the `app` image. To check the files a server
-delivers, build the commit it runs (the `sha-<commit>` image tag) and compare the hashes:
+The WebAssembly is built reproducibly in `docker/app/Dockerfile`: the base image and the Rust
+toolchain are pinned, clang comes from the Debian snapshot the base image was built from, and
+`build-wasm.sh` writes source paths with fixed prefixes. CI builds it a second time in another
+directory and with another cargo home, and fails if the files differ from those in the `app` image.
+To check the files a server delivers, build the commit it runs (the `sha-<commit>` image tag) and
+compare the hashes:
 
 ```sh
 git checkout <commit>

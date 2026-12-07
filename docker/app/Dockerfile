@@ -1,9 +1,13 @@
 # syntax=docker/dockerfile:1
 
 FROM rust:1.99-slim@sha256:f6c4a35d21dbb3c89d7a8d056c193e94fc09037f2b58dd858b09c39a47dd02d7 AS wasm-toolchain
-# ring (iroh, in kitepost-transfer) is compiled to wasm32 with clang; the snapshot pins its version.
-ARG DEBIAN_SNAPSHOT=20261201T000000Z
-RUN apt-get update --snapshot "$DEBIAN_SNAPSHOT" && apt-get install -y --no-install-recommends clang llvm && rm -rf /var/lib/apt/lists/*
+# ring (iroh, in kitepost-transfer) is compiled to wasm32 with clang. Installing it from the Debian
+# snapshot the base image was built from (noted above each URIs line) pins it to the image digest.
+RUN sed -i -e '/^# http:\/\/snapshot.debian.org\//{s/^# /URIs: /;h;d}' -e '/^URIs: http:\/\/deb.debian.org\//g' \
+      /etc/apt/sources.list.d/debian.sources \
+ && ! grep -q deb.debian.org /etc/apt/sources.list.d/debian.sources \
+ && apt-get -o Acquire::Check-Valid-Until=false update \
+ && apt-get install -y --no-install-recommends clang llvm && rm -rf /var/lib/apt/lists/*
 ENV CC_wasm32_unknown_unknown=clang AR_wasm32_unknown_unknown=llvm-ar
 WORKDIR /src
 COPY core/rust-toolchain.toml core/Cargo.toml core/
