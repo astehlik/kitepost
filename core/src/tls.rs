@@ -195,7 +195,7 @@ mod tests {
 
     fn server() -> ServerConnection {
         let cert = rcgen::generate_simple_self_signed(vec![HOST.into()]).unwrap();
-        let key = PrivateKeyDer::try_from(cert.key_pair.serialize_der()).unwrap();
+        let key = PrivateKeyDer::try_from(cert.signing_key.serialize_der()).unwrap();
         let config =
             rustls::ServerConfig::builder_with_provider(Arc::new(rustls_rustcrypto::provider()))
                 .with_safe_default_protocol_versions()
