@@ -259,13 +259,19 @@ function git(...args: string[]): string {
  */
 function buildInfo(webxdc: ReturnType<typeof webxdcApps>): Plugin {
   let outDir = '';
+  let written = false;
   return {
     name: 'kitepost-build-info',
     apply: 'build',
     configResolved(config) {
       outDir = config.build.outDir;
     },
+    writeBundle() {
+      written = true;
+    },
+    // Rolldown also calls it after a failed build, without the error; reading dist then hides it.
     async closeBundle() {
+      if (!written) return;
       const sha256 = (data: Buffer | string) => createHash('sha256').update(data).digest('hex');
       const files: Record<string, string> = {};
       const paths = readdirSync(outDir, { recursive: true, withFileTypes: true })
