@@ -1416,6 +1416,11 @@ small {
 .build-info small {
   margin-top: 0.4rem;
 }
+.settings .licenses {
+  display: inline-block;
+  margin-top: 0.8rem;
+  color: var(--accent);
+}
 .settings {
   flex: 1;
   display: flex;

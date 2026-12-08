@@ -525,6 +525,7 @@ export const en = {
   'settings.devices': 'Backup and devices',
   'settings.browser': 'This browser',
   'settings.version': 'Version',
+  'settings.licenses': 'Licenses of included software',
   'build.commit': 'Commit',
   'build.digest': 'Build digest',
   'build.unknown': 'unknown',

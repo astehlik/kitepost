@@ -34,6 +34,18 @@ def test_settings_show_the_digest_of_the_served_files(web):
     expect(info).to_contain_text(commit)
 
 
+def test_settings_link_the_third_party_licenses(web):
+    page = web.page
+    page.get_by_role("button", name="Settings").first.click()
+    with page.context.expect_page() as opened:
+        page.get_by_role("link", name="Licenses of included software").click()
+    licenses = opened.value
+    text = licenses.locator("body").inner_text()
+    for package in ("@vue/runtime-core", "jsqr", "Rust standard library", "rustls", "poll 1.0.2"):
+        assert f"\n  {package} " in text, package
+    assert "Mozilla Public License Version 2.0" in text
+
+
 def test_settings_warn_when_the_server_has_a_newer_build(web):
     page = web.page
     build = json.loads((ROOT / "web" / "dist" / "build.json").read_text())

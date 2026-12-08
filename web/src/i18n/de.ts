@@ -551,6 +551,7 @@ export const de: Record<keyof typeof en, string> = {
   'settings.devices': 'Backup und Geräte',
   'settings.browser': 'Dieser Browser',
   'settings.version': 'Version',
+  'settings.licenses': 'Lizenzen der enthaltenen Software',
   'build.commit': 'Commit',
   'build.digest': 'Build-Prüfsumme',
   'build.unknown': 'unbekannt',

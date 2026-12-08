@@ -78,6 +78,14 @@ core. After updating `deltachat-rpc-server` in `e2e/requirements.txt`, regenerat
 work/venv/bin/python -I scripts/backup-schema.py
 ```
 
+## Third-party licences
+
+The build writes `dist/licenses.txt`, linked in the settings, with the licence texts of everything
+it ships: the npm packages in the bundle, the Rust crates and standard library in the WebAssembly
+(collected by `build-wasm.sh` into `web/src/wasm/licenses/`) and the webxdc apps. A package
+without its own licence file gets the text for its SPDX id from `web/licenses/`; the build fails
+if that is missing.
+
 ## Adding a webxdc app
 
 Kitepost runs only the webxdc apps in `web/webxdc/`. The build checks each archive against its
@@ -86,8 +94,8 @@ writes their CSP into `build.json` (`webxdcCsp`). The servers send that CSP for 
 
 To add an app or a new version:
 
-- Download the release, add its `.xdc` file and an entry with its SHA-256 and source to
-  `apps.json`. Keep the old version as long as chats may contain it: Kitepost recognises an
+- Download the release, add its `.xdc` file and an entry with its SHA-256, source and licence
+  (SPDX id) to `apps.json`. Keep the old version as long as chats may contain it: Kitepost recognises an
   instance by the exact files of a shipped version.
 - Review the code. It must not open network connections (including WebRTC) or turn data from
   status updates into code. The CSP only stops code that peers smuggle in.

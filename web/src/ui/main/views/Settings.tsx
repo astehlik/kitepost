@@ -283,6 +283,9 @@ export const SettingsView = defineComponent({
             </Section>
             <Section title={t('settings.version')}>
               <BuildInfo />
+              <a class="licenses" href="licenses.txt" target="_blank" rel="noopener noreferrer">
+                {t('settings.licenses')}
+              </a>
             </Section>
           </div>
         </div>

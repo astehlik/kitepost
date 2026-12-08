@@ -5,6 +5,7 @@ import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inflateRawSync } from 'node:zlib';
 import { defineConfig, type Plugin } from 'vite';
+import { thirdPartyLicenses } from './licenses';
 import type { WebxdcApp } from './src/dc/webxdc';
 import { zipEntries, zipRead } from './src/dc/zip';
 
@@ -293,7 +294,7 @@ const webxdc = webxdcApps();
 
 export default defineConfig(({ mode }) => ({
   // Both write in writeBundle: serviceWorker() reads the index.html that subresourceIntegrity() wrote.
-  plugins: [wasmIntegrity(), webxdc, subresourceIntegrity(), serviceWorker(), buildInfo(webxdc)],
+  plugins: [wasmIntegrity(), webxdc, thirdPartyLicenses(), subresourceIntegrity(), serviceWorker(), buildInfo(webxdc)],
   base: './',
   // Vue's runtime-only build: templates are JSX compiled ahead of time, so the CSP needs no 'unsafe-eval'.
   define: {
