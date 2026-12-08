@@ -49,17 +49,28 @@ export async function boot() {
   else renderUnlock();
 }
 
-export async function openStore(store: Store) {
+/** `onFailure` gets the error when the loading screen has already replaced the caller's form. */
+export async function openStore(store: Store, onFailure?: (e: unknown) => void) {
   const share = ref<number>();
+  let loading = false;
   // Short loads would only flash the screen.
-  const timer = setTimeout(() => renderLoading(share), 300);
-  const client = await initCore()
-    .then(() =>
+  const timer = setTimeout(() => {
+    loading = true;
+    renderLoading(share);
+  }, 300);
+  let client: DcClient | undefined;
+  try {
+    client = await initCore().then(() =>
       DcClient.load(store, s => {
         share.value = s;
       }),
-    )
-    .finally(() => clearTimeout(timer));
+    );
+  } catch (e) {
+    if (!loading || !onFailure) throw e;
+    return onFailure(e);
+  } finally {
+    clearTimeout(timer);
+  }
   if (!client) return renderAccountSetup(store);
   // The dialog belongs to the main view, which must be shown first.
   await startMain(client);

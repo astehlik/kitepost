@@ -12,9 +12,9 @@ export const bind = (r: Ref<string>) => ({
 export const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** Runs a form's job while its submit button is busy and shows what went wrong. */
-export function formJob() {
+export function formJob(initialError?: string) {
   const busy = ref(false);
-  const error = ref<string>();
+  const error = ref(initialError);
   const submit = (job: () => Promise<unknown>) => async (ev: Event) => {
     ev.preventDefault();
     const button = (ev.currentTarget as HTMLFormElement).querySelector<HTMLButtonElement>('button[type=submit]')!;

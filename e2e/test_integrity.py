@@ -45,10 +45,23 @@ def test_altered_chunk_is_not_run(web):
 
 def test_altered_webassembly_is_not_used(web):
     page = web.page
-    alter(page, "**/kitepost_core_bg-*.wasm", WASM_SECTION, "application/wasm")
+    loads, checks = [], []
+
+    def serve(route):
+        if loads:
+            checks.append(route)
+            return
+        loads.append(route)
+        route.fulfill(body=route.fetch().body() + WASM_SECTION, content_type="application/wasm")
+
+    page.route("**/kitepost_core_bg-*.wasm", serve)
     page.reload()
     page.locator('input[type="password"]').fill(PASSPHRASE)
     page.get_by_role("button", name="Unlock").click()
+    # The unlock shows its loading screen after 300 ms; a slower check must still end on the form.
+    page.wait_for_timeout(1000)
+    for route in checks:
+        route.fulfill(body=route.fetch().body() + WASM_SECTION, content_type="application/wasm")
     expect(page.locator("form").get_by_text(BLOCKED)).to_be_visible()
     expect(page.locator(".update-bar")).to_contain_text(BLOCKED)
     expect(page.locator(".chatlist")).to_have_count(0)

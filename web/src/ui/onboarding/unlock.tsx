@@ -3,7 +3,7 @@ import { t } from '../../i18n';
 import { Store } from '../../store';
 import { dialog } from '../overlays/dialog';
 import { screen } from './screen';
-import { formJob, passwordManagerUsername, bind, rememberField } from './form';
+import { formJob, passwordManagerUsername, bind, rememberField, message } from './form';
 import { openStore } from './boot';
 import { renderAccountSetup } from './setup';
 import { onboarding } from './state';
@@ -11,10 +11,10 @@ import { initCore } from '../../wasm';
 import { Field } from '../components/Field';
 import { pageOverlays } from '../overlays/host';
 
-export function renderUnlock() {
+export function renderUnlock(error?: string) {
   const pass = ref('');
   const remember = ref(false);
-  const form = formJob();
+  const form = formJob(error);
   const forgot = () => {
     const blocked = ref(false);
     dialog(
@@ -42,7 +42,7 @@ export function renderUnlock() {
       onSubmit={form.submit(async () => {
         const store = await Store.unlock(pass.value);
         if (remember.value) await store.remember();
-        await openStore(store);
+        await openStore(store, e => renderUnlock(message(e)));
       })}
     >
       {passwordManagerUsername()}
