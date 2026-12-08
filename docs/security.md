@@ -14,6 +14,13 @@
 - **Device transfer** runs end-to-end encrypted over iroh (QUIC). The QR code carries the key; the
   iroh relay forwards only ciphertext. An iroh relay on another origin must be listed in
   `CONNECT_SRC`.
+- **Webxdc apps:** Kitepost runs only the apps it ships, currently the poll, pinned by SHA-256 in
+  `web/webxdc/apps.json`. A received `.xdc` file only selects the shipped copy with the same files;
+  its own bytes never run. The app runs in a sandboxed frame with an opaque origin, so it cannot
+  reach Kitepost's storage. Its CSP lists the hashes of the app's inline scripts and handlers and
+  allows nothing else, so markup that a chat member puts into a poll cannot run code. Kitepost's
+  own CSP keeps the frame on Kitepost's origin. Browsers let every script open WebRTC connections,
+  which a CSP cannot prevent; only reviewed app code runs, and it does not use them.
 - **Subresource integrity:** `index.html` contains the hash of every script, style and
   WebAssembly file. The browser refuses any file that differs, so `index.html` alone decides which
   code runs.

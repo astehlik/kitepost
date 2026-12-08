@@ -78,6 +78,23 @@ core. After updating `deltachat-rpc-server` in `e2e/requirements.txt`, regenerat
 work/venv/bin/python -I scripts/backup-schema.py
 ```
 
+## Adding a webxdc app
+
+Kitepost runs only the webxdc apps in `web/webxdc/`. The build checks each archive against its
+SHA-256 in `apps.json`, unpacks it into `dist/webxdc/<name>/` with Kitepost's `webxdc.js`, and
+writes their CSP into `build.json` (`webxdcCsp`). The servers send that CSP for `webxdc/`.
+
+To add an app or a new version:
+
+- Download the release, add its `.xdc` file and an entry with its SHA-256 and source to
+  `apps.json`. Keep the old version as long as chats may contain it: Kitepost recognises an
+  instance by the exact files of a shipped version.
+- Review the code. It must not open network connections (including WebRTC) or turn data from
+  status updates into code. The CSP only stops code that peers smuggle in.
+- Inline handlers are allowed by their hashes; a handler with a character reference fails the
+  build, because the browser hashes the decoded value.
+- Add an e2e test that uses the app against Delta Chat core, like `e2e/test_webxdc.py`.
+
 ## Adding a language
 
 A new language needs:

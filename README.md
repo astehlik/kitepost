@@ -1,8 +1,8 @@
 # Kitepost
 
 End-to-end encrypted chat in the browser, for the Delta Chat network. Kitepost runs entirely in
-the browser and works with the official Delta Chat apps: chats, groups and invite links. It is an
-independent project, not affiliated with Delta Chat.
+the browser and works with the official Delta Chat apps: chats, groups, invite links and polls. It
+is an independent project, not affiliated with Delta Chat.
 
 Encryption, keys, MIME and TLS are Rust compiled to WebAssembly. They reuse code and crates from
 [chatmail/core](https://github.com/chatmail/core) (rPGP, mailparse, mail-builder, rustls).
@@ -30,7 +30,7 @@ Kitepost is available in English and German.
 Use the login credentials only for the first device. Two devices that log in separately get
 different keys and cannot read each other's messages.
 
-Not supported yet: encrypted backups, broadcast channels, webxdc, calls, read receipts to contacts,
+Not supported yet: encrypted backups, broadcast channels, webxdc apps other than the poll, calls, read receipts to contacts,
 ephemeral messages, and multi-device sync beyond read state and sent messages.
 
 ## Deploy
