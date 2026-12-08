@@ -15,6 +15,10 @@ async (pc, video) => {
   muted.onopen = () => muted.send(JSON.stringify({ audioEnabled: true, videoEnabled: video }));
   const media = await navigator.mediaDevices.getUserMedia({ audio: true, video });
   for (const t of media.getTracks()) pc.addTrack(t, media);
+  // Like Delta Chat Android, which keeps the video line sending without a camera.
+  const tx = pc.getTransceivers().find(t => t.receiver.track.kind === 'video');
+  if (tx) tx.direction = 'sendrecv';
+  else pc.addTransceiver('video', { direction: 'sendrecv' });
 }
 """
 
@@ -52,6 +56,13 @@ async kind => {
     if (s.type === 'inbound-rtp' && s.kind === kind) bytes += s.bytesReceived;
   });
   return bytes;
+}
+"""
+
+PLAYING = """
+() => {
+  const a = document.querySelector('.call-screen audio');
+  return !!a && !a.paused && a.readyState >= 2 && a.currentTime > 0.5;
 }
 """
 
@@ -99,6 +110,7 @@ def test_video_call_from_delta_chat(dora, web):
     poll(page, "() => document.querySelector('.call-screen video.remote').videoWidth")
     poll(page, RECEIVED, "audio")
     poll(page, RECEIVED, "video")
+    poll(page, PLAYING)
 
     screen.get_by_role("button", name="Hang up").click()
     wait_event(dora.acc, EventType.CALL_ENDED, lambda e: e.msg_id == call.id)
@@ -119,6 +131,7 @@ def test_call_to_delta_chat(dora, web):
 
     expect(screen.locator(".call-status")).to_have_text(DURATION)
     poll(page, RECEIVED, "audio")
+    poll(page, PLAYING)
     screen.get_by_role("button", name="Mute").click()
     expect(screen.get_by_role("button", name="Unmute")).to_be_visible()
 

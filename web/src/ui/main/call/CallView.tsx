@@ -13,13 +13,23 @@ function duration(ms: number): string {
   return s >= 3600 ? `${Math.floor(s / 3600)}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
-/** Gives a video element its stream again when tracks were added, which not every browser picks up itself. */
-function play(stream: MediaStream | undefined, tracks: number) {
+const sources = new WeakMap<HTMLMediaElement, MediaStream>();
+
+/**
+ * Gives a media element the stream's tracks of one kind, again when tracks were added, which not every
+ * browser picks up itself. Sound gets its own element: a video element waits for a first frame, and
+ * Delta Chat Android sends a video track without frames while its camera is off.
+ */
+function play(stream: MediaStream | undefined, tracks: number, kind: 'audio' | 'video') {
   return (el: unknown) => {
-    if (!(el instanceof HTMLVideoElement)) return;
-    if (el.srcObject === (stream ?? null) && el.dataset.tracks === String(tracks)) return;
-    el.srcObject = stream ?? null;
+    if (!(el instanceof HTMLMediaElement)) return;
+    if (sources.get(el) === stream && el.dataset.tracks === String(tracks)) return;
+    if (stream) sources.set(el, stream);
+    else sources.delete(el);
     el.dataset.tracks = String(tracks);
+    el.srcObject = stream
+      ? new MediaStream(kind === 'audio' ? stream.getAudioTracks() : stream.getVideoTracks())
+      : null;
   };
 }
 
@@ -109,7 +119,8 @@ export const CallView = defineComponent({
           aria-label={name}
           data-phase={c.phase}
         >
-          <video class="remote" autoplay playsinline ref={play(c.remote, c.remoteTracks)} />
+          <audio autoplay ref={play(c.remote, c.remoteTracks, 'audio')} />
+          <video class="remote" autoplay playsinline ref={play(c.remote, c.remoteTracks, 'video')} />
           <div class="peer">
             {!video && chat ? chatAvatar(client, chat) : null}
             <strong>{name}</strong>
@@ -118,7 +129,13 @@ export const CallView = defineComponent({
             </span>
           </div>
           {c.camera && c.phase !== 'ended' ? (
-            <video class="self" autoplay playsinline muted ref={play(c.local, c.local?.getTracks().length ?? 0)} />
+            <video
+              class="self"
+              autoplay
+              playsinline
+              muted
+              ref={play(c.local, c.local?.getTracks().length ?? 0, 'video')}
+            />
           ) : null}
           {c.error && c.phase !== 'ended' ? <p class="call-notice">{c.error}</p> : null}
           <div class="call-controls">{controls(c)}</div>
