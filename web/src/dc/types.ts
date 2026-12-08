@@ -176,6 +176,19 @@ export interface Message {
   webxdc?: { summary?: string; summaryAt?: number; document?: string; documentAt?: number };
   /** An info message a webxdc update added; `replyTo` is its instance. */
   webxdcInfo?: boolean;
+  /** Of a call, like core's Viewtype::Call. */
+  call?: CallInfo;
+}
+
+/** A call and its progress, like core's Param::Arg* timestamps (here ms). */
+export interface CallInfo {
+  video: boolean;
+  /** The caller's SDP offer, kept while an incoming call can still be accepted. */
+  offer?: string;
+  acceptedAt?: number;
+  endedAt?: number;
+  /** Ended by the caller before it was accepted, like core's CALL_CANCELED_TIMESTAMP. */
+  canceled?: boolean;
 }
 
 /** The status updates of a webxdc instance, stored as `webxdc/<instance id>`. */

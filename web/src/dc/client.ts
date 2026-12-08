@@ -57,8 +57,19 @@ import {
   type WebxdcApp,
 } from './webxdc';
 import { inflateStream } from './zip';
+import {
+  bEncode,
+  FALLBACK_ICE_SERVERS,
+  iceServersFromMetadata,
+  isCall,
+  isStale,
+  type CallMessage,
+  type IceServer,
+} from './calls';
 
 const RESEND_AVATAR_MS = 14 * 86_400_000;
+/** Core's body text of a call, for clients without calls. */
+const CALL_PLACEHOLDER = "[This is a 'Call'. The sender uses an experiment not supported on your version yet]";
 
 export function createId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(18));
@@ -87,7 +98,7 @@ function cleanName(name: string): string {
 
 /** Like core's save_copy_in_self_talk(), which refuses copies; notes to self already are in "Saved messages". */
 export function savable(m: Message): boolean {
-  return !m.info && !m.savedFrom && m.chatId !== SELF_CHAT && m.id.includes('@');
+  return !m.info && !m.call && !m.savedFrom && m.chatId !== SELF_CHAT && m.id.includes('@');
 }
 
 /** Like Android's handleDeleteMessages(): own sent messages in a chat that can send, but not in "Saved messages". */
@@ -102,7 +113,7 @@ export function canDeleteForAll(chat: Chat, msgs: Message[]): boolean {
 
 /** Like core's resend_msgs(): own messages that are not info messages, in a chat that can send. */
 export function canResend(chat: Chat, msgs: Message[]): boolean {
-  return !chat.left && !chat.isRequest && msgs.length > 0 && msgs.every(m => m.from === 'self' && !m.info);
+  return !chat.left && !chat.isRequest && msgs.length > 0 && msgs.every(m => m.from === 'self' && !m.info && !m.call);
 }
 
 /** Like core's send_edit_request(): own text messages only. */
@@ -112,7 +123,7 @@ export function canEdit(chat: Chat, m: Message): boolean {
 
 /** Like core's is_pinnable(): a failed message did not reach everyone, pinning it raises wrong expectations. */
 export function pinnable(m: Message): boolean {
-  return !m.info && m.state !== 'failed' && m.state !== 'pending' && m.id.includes('@');
+  return !m.info && !m.call && m.state !== 'failed' && m.state !== 'pending' && m.id.includes('@');
 }
 
 function ephemeralTimer(p: ParsedMessage): number {
@@ -207,6 +218,8 @@ export class DcClient extends EventTarget {
   private webxdcSending = new Map<string, Promise<void>>();
   /** Instances with own updates that still have to be sent. */
   private webxdcQueue = new Set<string>();
+  /** TURN servers per relay address from IMAP METADATA, like core's ServerMetadata.ice_servers. */
+  private turn = new Map<string, { expires: number; servers: IceServer[] }>();
   status = 'offline';
 
   private constructor(
@@ -2553,10 +2566,11 @@ export class DcClient extends EventTarget {
       if (!p.text && !p.attachments.length) return;
     }
     const own = from === 'self';
+    const content = p.headers['chat-content'];
+    if (content === 'call-accepted' || content === 'call-ended') return this.applyCallChange(p, chat, from);
     const info = this.systemInfo(p, from);
     if (info !== undefined) {
       if (info === null) return;
-      const content = p.headers['chat-content'];
       const pin =
         content === 'message-pinned' || content === 'message-unpinned'
           ? this.messageById(stripMid(p.headers['in-reply-to']))
@@ -2582,15 +2596,23 @@ export class DcClient extends EventTarget {
       return;
     }
     if (!p.text && !p.attachments.length) return;
+    // Like core's parse_videochat_headers(); place_outgoing_call() refuses groups.
+    const room = content === 'call' ? p.headers['chat-webrtc-room'] : undefined;
+    const call =
+      room === undefined
+        ? undefined
+        : { video: Number(p.headers['chat-webrtc-has-video-initially']) > 0, offer: own ? undefined : room };
+    if (call && chat.type !== 'single') return;
 
     await this.saveMessage({
       id: mid,
       chatId: chat.id,
       from,
-      text: p.text,
+      text: call ? '' : p.text,
       timestamp: this.timestamp(p),
-      quote: p.quote ?? undefined,
-      replyTo: p.quote !== null ? stripMid(p.headers['in-reply-to']) || undefined : undefined,
+      quote: call ? undefined : (p.quote ?? undefined),
+      replyTo: !call && p.quote !== null ? stripMid(p.headers['in-reply-to']) || undefined : undefined,
+      call,
       state: own ? 'sent' : 'received',
       attachments: await Promise.all(p.attachments.map(a => storeAttachment(this.store, a))),
       reactions: {},
@@ -2606,7 +2628,129 @@ export class DcClient extends EventTarget {
     if (!own) chat.unread += 1;
     this.unarchive(chat);
     await this.saveChat(chat);
-    if (!own) this.dispatchEvent(new CustomEvent('incoming', { detail: { chatId: chat.id, from, msgId: mid } }));
+    if (own) return;
+    const ringing = call && !isStale({ timestamp: this.timestamp(p) } as CallMessage);
+    if (ringing) this.dispatchEvent(new CustomEvent('call', { detail: { kind: 'incoming', msgId: mid } }));
+    else this.dispatchEvent(new CustomEvent('incoming', { detail: { chatId: chat.id, from, msgId: mid } }));
+  }
+
+  /** Like core's handle_call_msg() for "call-accepted" and "call-ended", which refer to the call by In-Reply-To. */
+  private async applyCallChange(p: ParsedMessage, chat: Chat, from: string) {
+    const m = this.callById(stripMid(p.headers['in-reply-to']));
+    if (!m || m.chatId !== chat.id) return;
+    const c = { ...m.call };
+    const incoming = m.from !== 'self';
+    const now = Date.now();
+    if (p.headers['chat-content'] === 'call-accepted') {
+      if (c.acceptedAt || c.endedAt) return;
+      c.acceptedAt = now;
+      delete c.offer;
+      await this.saveMessage({ ...m, call: c });
+      const answer = incoming ? undefined : p.headers['chat-webrtc-accepted'];
+      this.dispatchEvent(new CustomEvent('call', { detail: { kind: 'accepted', msgId: m.id, answer } }));
+      return;
+    }
+    if (c.endedAt) return;
+    c.endedAt = now;
+    // Before it was accepted, an end from the caller's side cancels the call, from the callee's side declines it.
+    if (!c.acceptedAt && incoming !== (from === 'self')) c.canceled = true;
+    delete c.offer;
+    await this.saveMessage({ ...m, call: c });
+    this.dispatchEvent(new CustomEvent('call', { detail: { kind: 'ended', msgId: m.id } }));
+  }
+
+  callById(id: string): CallMessage | undefined {
+    const m = this.messageById(id);
+    return m && isCall(m) ? m : undefined;
+  }
+
+  /** Like core's ice_servers(): the TURN servers of the relays, or core's fallback. */
+  iceServers(): IceServer[] {
+    const now = Date.now();
+    const servers = [...this.turn.values()].filter(e => e.expires > now).flatMap(e => e.servers);
+    return servers.length ? servers : FALLBACK_ICE_SERVERS;
+  }
+
+  /** Like core's update_metadata(): new TURN credentials when the known ones expire within 12 hours. */
+  private async loadTurn(imap: ImapClient, addr: string) {
+    if ((this.turn.get(addr)?.expires ?? 0) > Date.now() + 12 * 3_600_000) return;
+    const value = await imap.serverMetadata('/shared/vendor/deltachat/turn').catch(() => undefined);
+    const parsed = value ? iceServersFromMetadata(value) : undefined;
+    if (parsed) this.turn.set(addr, parsed);
+  }
+
+  /** Like core's place_outgoing_call(): the SDP offer goes in a message, returns the call's id. */
+  async placeCall(chatId: string, offer: string, video: boolean): Promise<string> {
+    const chat = this.chats.get(chatId);
+    if (!chat || chat.type !== 'single') throw new Error('unknown chat');
+    const members = this.memberContacts(chat);
+    if (!members.length) throw new Error(t('error.noKey'));
+    const last = [...(this.messages.get(chatId) ?? [])].reverse().find(m => !m.info && m.state !== 'failed');
+    const headers: OutgoingMessage['headers'] = [
+      ...this.chatHeaders(chat, members, last?.id),
+      { name: 'Chat-Content', value: 'call', kind: 'raw' },
+      { name: 'Chat-Webrtc-Room', value: bEncode(offer), kind: 'raw' },
+      { name: 'Chat-Webrtc-Has-Video-Initially', value: bEncode(video ? '1' : '0'), kind: 'raw' },
+    ];
+    if (chat.isRequest) await this.acceptChat(chatId);
+    const timestamp = Date.now();
+    const mid = await this.sendToChat(chat, members, { text: CALL_PLACEHOLDER, headers });
+    await this.saveMessage({
+      id: mid,
+      chatId,
+      from: 'self',
+      text: '',
+      timestamp,
+      addedAt: Date.now(),
+      state: 'sent',
+      attachments: [],
+      reactions: {},
+      call: { video },
+    });
+    chat.lastActivity = Date.now();
+    this.unarchive(chat);
+    await this.saveChat(chat);
+    return mid;
+  }
+
+  /** Like core's accept_incoming_call(): the SDP answer goes to the caller and the own devices. */
+  async acceptCall(msgId: string, answer: string) {
+    const m = this.callById(msgId);
+    if (!m || m.from === 'self' || m.call.acceptedAt || m.call.endedAt) return;
+    const chat = this.chats.get(m.chatId)!;
+    if (chat.isRequest) await this.acceptChat(chat.id);
+    await this.saveMessage({ ...m, call: { ...m.call, acceptedAt: Date.now(), offer: undefined } });
+    await this.markRead(chat.id, msgId);
+    await this.sendCallChange(chat, msgId, '[Call accepted]', [
+      { name: 'Chat-Content', value: 'call-accepted', kind: 'raw' },
+      { name: 'Chat-Webrtc-Accepted', value: bEncode(answer), kind: 'raw' },
+    ]);
+  }
+
+  /** Like core's end_call(): cancels, declines or hangs up. */
+  async endCall(msgId: string) {
+    const m = this.callById(msgId);
+    if (!m || m.call.endedAt) return;
+    const c = { ...m.call, endedAt: Date.now(), offer: undefined };
+    if (!c.acceptedAt && m.from === 'self') c.canceled = true;
+    await this.saveMessage({ ...m, call: c });
+    const chat = this.chats.get(m.chatId)!;
+    if (m.from !== 'self' && !c.acceptedAt) await this.markRead(chat.id, msgId);
+    await this.sendCallChange(chat, msgId, '[Call ended]', [
+      { name: 'Chat-Content', value: 'call-ended', kind: 'raw' },
+    ]);
+  }
+
+  private async sendCallChange(chat: Chat, callId: string, text: string, headers: OutgoingMessage['headers']) {
+    const members = this.memberContacts(chat);
+    await this.sendToChat(chat, members, {
+      text,
+      headers: [
+        { name: 'Chat-Version', value: '1.0', kind: 'raw' },
+        { name: 'In-Reply-To', value: callId, kind: 'messageid' },
+        ...headers,
+      ],
+    });
   }
 
   /** Like core's parse_system_message_headers(); undefined: not a system message, null: nothing to show. */
@@ -3121,6 +3265,7 @@ export class DcClient extends EventTarget {
         if (main()) this.setStatus('connecting');
         imap = await ImapClient.connect(this.config.bridgeUrl, box.host);
         await imap.login(box.addr, box.password);
+        await this.loadTurn(imap, box.addr);
         const sel = await imap.select('INBOX');
         if (sel.uidValidity !== box.uidValidity) {
           box.uidValidity = sel.uidValidity;
