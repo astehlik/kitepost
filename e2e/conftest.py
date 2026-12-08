@@ -4,6 +4,7 @@ Needs a built `web/dist`, the bridge dependencies, the venv from e2e/requirement
 default, the local relay: docker compose -f e2e/relay/compose.yaml up -d --build --wait
 """
 
+import json
 import os
 import socket
 import subprocess
@@ -21,6 +22,24 @@ from playwright.sync_api import expect
 from helpers import INVITE, PORT, RELAY, RELAY_IP, ROOT, TIMEOUT, configure, create_profile, new_chat, wait_event
 
 expect.set_options(timeout=TIMEOUT)
+
+
+# The local relay announces its TURN server under its domain, which has no DNS. Chromium resolves
+# WebRTC's TURN names with the system resolver, which --host-resolver-rules does not reach, so the
+# tests replace the name in the ICE servers of every peer connection.
+TURN_DNS = """
+(([host, ip]) => {
+  const Native = window.RTCPeerConnection;
+  if (!Native) return;
+  const map = url => url.replace(/^(turns?:)([^:?]+)/, (m, scheme, name) => (name === host ? scheme + ip : m));
+  window.RTCPeerConnection = class extends Native {
+    constructor(config, ...rest) {
+      const iceServers = config?.iceServers?.map(s => ({ ...s, urls: [s.urls].flat().map(map) }));
+      super(iceServers ? { ...config, iceServers } : config, ...rest);
+    }
+  };
+})(%s);
+"""
 
 
 def parallel(config):
@@ -94,6 +113,8 @@ def context(context):
     context.set_default_timeout(TIMEOUT)
     context.on("console", lambda m: m.type in ("error", "warning") and print(f"browser {m.type}: {m.text}"))
     context.on("weberror", lambda e: print(f"page error: {e.error}"))
+    if RELAY_IP:
+        context.add_init_script(TURN_DNS % json.dumps([RELAY, RELAY_IP]))
     return context
 
 

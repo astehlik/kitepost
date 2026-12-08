@@ -1,7 +1,9 @@
 import base64
+import imaplib
 import os
 import re
 import secrets
+import ssl
 import struct
 import subprocess
 import time
@@ -139,6 +141,20 @@ def transport(addr, password):
         "smtpSecurity": "ssl",
         "certificateChecks": "acceptInvalidCertificates",
     }
+
+
+def turn_server(acc):
+    """The TURN server the relay announces to `acc` in IMAP METADATA, as an RTCIceServer."""
+    login = acc.list_transports()[0]
+    tls = ssl.create_default_context()
+    tls.check_hostname = False
+    tls.verify_mode = ssl.CERT_NONE
+    with imaplib.IMAP4_SSL(RELAY_IP or RELAY, 993, ssl_context=tls) as imap:
+        imap.login(login["addr"], login["password"])
+        imap.xatom("GETMETADATA", '""', "/shared/vendor/deltachat/turn")
+        value = imap.untagged_responses["METADATA"][0][1].decode()
+    host, port, username, credential = value.split(":", 3)
+    return {"urls": [f"turn:{host}:{port}"], "username": username, "credential": credential}
 
 
 def configure(acc, name):

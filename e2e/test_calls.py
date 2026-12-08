@@ -3,10 +3,11 @@
 import re
 import time
 
+import pytest
 from deltachat_rpc_client import DeltaChat, EventType
 from playwright.sync_api import expect
 
-from helpers import RELAY_IP, transport, wait_event
+from helpers import RELAY_IP, transport, turn_server, wait_event
 
 PEER_SETUP = """
 async (pc, video) => {
@@ -35,8 +36,8 @@ async video => {{
 """
 
 ANSWER = f"""
-async offer => {{
-  const pc = (window.testPeer = new RTCPeerConnection());
+async ([offer, config]) => {{
+  const pc = (window.testPeer = new RTCPeerConnection(config));
   await pc.setRemoteDescription({{ type: 'offer', sdp: offer }});
   await ({PEER_SETUP})(pc, false);
   await pc.setLocalDescription(await pc.createAnswer());
@@ -51,6 +52,18 @@ async kind => {
     if (s.type === 'inbound-rtp' && s.kind === kind) bytes += s.bytesReceived;
   });
   return bytes;
+}
+"""
+
+SELECTED_CANDIDATE = """
+async () => {
+  const stats = await window.testPeer.getStats();
+  let type;
+  stats.forEach(s => {
+    if (s.type === 'candidate-pair' && s.state === 'succeeded' && (s.nominated || s.selected))
+      type = stats.get(s.localCandidateId)?.candidateType;
+  });
+  return type;
 }
 """
 
@@ -101,7 +114,7 @@ def test_call_to_delta_chat(dora, web):
     assert not incoming.has_video
     screen = page.locator(".call-screen")
     expect(screen.locator(".call-status")).to_have_text("Calling…")
-    answer = page.evaluate(ANSWER, incoming.place_call_info)
+    answer = page.evaluate(ANSWER, [incoming.place_call_info, {}])
     dora.acc.get_message_by_id(incoming.msg_id).accept_incoming_call(answer)
 
     expect(screen.locator(".call-status")).to_have_text(DURATION)
@@ -113,6 +126,26 @@ def test_call_to_delta_chat(dora, web):
     expect(screen.locator(".call-status")).to_have_text("Call ended")
     expect(screen).to_be_hidden()
     expect(page.locator(".msg .call-entry").last).to_have_text("Outgoing call, less than a minute")
+
+
+@pytest.mark.local_relay
+def test_call_through_the_relays_turn_server(dora, web):
+    page = web.page
+    page.locator(".chathead").get_by_role("button", name="Call", exact=True).click()
+    incoming = wait_event(dora.acc, EventType.INCOMING_CALL)
+    assert " typ relay " in incoming.place_call_info, incoming.place_call_info
+
+    relay_only = {"iceServers": [turn_server(dora.acc)], "iceTransportPolicy": "relay"}
+    answer = page.evaluate(ANSWER, [incoming.place_call_info, relay_only])
+    assert " typ relay " in answer and " typ host " not in answer, answer
+    dora.acc.get_message_by_id(incoming.msg_id).accept_incoming_call(answer)
+
+    screen = page.locator(".call-screen")
+    expect(screen.locator(".call-status")).to_have_text(DURATION)
+    poll(page, RECEIVED, "audio")
+    assert poll(page, SELECTED_CANDIDATE) == "relay"
+    screen.get_by_role("button", name="Hang up").click()
+    wait_event(dora.acc, EventType.CALL_ENDED, lambda e: e.msg_id == incoming.msg_id)
 
 
 def test_declined_and_missed_calls(dora, web):
