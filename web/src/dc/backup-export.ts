@@ -14,6 +14,7 @@ import {
   type Relay,
 } from './types';
 import { fromBase64 } from './base64';
+import { isWebxdc, type StatusUpdate } from './webxdc';
 
 // Writes a backup that Delta Chat imports with "Restore from backup" (see core src/imex.rs).
 // The schema is a fresh profile of core; core migrates it to its own version on import.
@@ -41,9 +42,12 @@ export interface BackupSource {
   messages: Message[];
   tokens: AuthToken[];
   readFile(a: Attachment): Promise<Uint8Array | undefined>;
+  /** The status updates of a webxdc instance. */
+  webxdcUpdates(m: Message): Promise<StatusUpdate[]>;
 }
 
-function viewtype(mime: string): number {
+function viewtype(mime: string, filename: string): number {
+  if (isWebxdc(filename)) return 80;
   if (mime === 'image/gif') return 21;
   if (mime.startsWith('image/')) return 20;
   if (mime.startsWith('audio/')) return 40;
@@ -315,7 +319,8 @@ export async function buildBackup(src: BackupSource): Promise<Blob> {
       const incoming = msgs.filter(m => m.from !== 'self' && !m.info);
       const fresh = new Set(incoming.slice(Math.max(0, incoming.length - chat.unread)).map(m => m.id));
       for (const m of msgs) {
-        const from = m.info ? CONTACT_INFO : contactIds.get(m.from);
+        // Like core, a webxdc info message comes from the contact whose update added it.
+        const from = m.info && !m.webxdcInfo ? CONTACT_INFO : contactIds.get(m.from);
         if (!from) continue;
         const out = from === CONTACT_SELF;
         const att = m.attachments[0];
@@ -347,7 +352,7 @@ export async function buildBackup(src: BackupSource): Promise<Blob> {
             from,
             m.info ? CONTACT_INFO : out ? (single ?? (chat.type === 'self' ? CONTACT_SELF : 0)) : CONTACT_SELF,
             ts,
-            att && file ? viewtype(att.mime) : 10,
+            att && file ? viewtype(att.mime, att.filename) : 10,
             state,
             att && file ? att.size : m.text.length,
             m.text,
@@ -359,6 +364,11 @@ export async function buildBackup(src: BackupSource): Promise<Blob> {
               ['h', att?.height],
               ['c', m.info ? undefined : 1],
               ['q', m.quote],
+              ['S', m.webxdcInfo ? 32 : undefined],
+              ['N', m.webxdc?.summary],
+              ['Q', m.webxdc?.summaryAt && Math.floor(m.webxdc.summaryAt / 1000)],
+              ['R', m.webxdc?.document],
+              ['W', m.webxdc?.documentAt && Math.floor(m.webxdc.documentAt / 1000)],
             ]),
             ts,
             !out && m.addedAt ? Math.floor(m.addedAt / 1000) : ts,
@@ -369,6 +379,13 @@ export async function buildBackup(src: BackupSource): Promise<Blob> {
             m.ephemeralAt ? Math.ceil(m.ephemeralAt / 1000) : 0,
           ],
         );
+        if (att && isWebxdc(att.filename))
+          for (const u of await src.webxdcUpdates(m))
+            run('INSERT OR IGNORE INTO msgs_status_updates (msg_id, update_item, uid) VALUES (?, ?, ?)', [
+              id,
+              JSON.stringify(u),
+              u.uid ?? null,
+            ]);
         for (const [fp, readAt] of Object.entries(m.readBy ?? {})) {
           const contact = contactIds.get(fp);
           if (contact)

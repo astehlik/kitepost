@@ -281,6 +281,8 @@ export class DcClient extends EventTarget {
     for (const m of b.messages) messages.push(await storeAttachments(store, m));
     await MessageStore.empty(store).putAll(messages);
     for (const t of b.tokens) await store.put(`token/${t.token}`, t);
+    for (const [id, updates] of Object.entries(b.webxdc))
+      await store.put(`webxdc/${id}`, { updates, unsent: [] } satisfies WebxdcRecord);
     await store.put('seen', b.seen);
     await store.put('config', config);
     return (await DcClient.load(store))!;
@@ -986,6 +988,7 @@ export class DcClient extends EventTarget {
       messages: [...this.messages.values()].flat().filter(m => !m.id.startsWith('pending-')),
       tokens: [...this.tokens.values()],
       readFile: a => readFile(this.store, a),
+      webxdcUpdates: async m => (await this.webxdcRecord(m.id)).updates,
     });
     if (!this.config.bccSelf) {
       this.config.bccSelf = true;

@@ -4,14 +4,16 @@ import time
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from deltachat_rpc_client import EventType
+from deltachat_rpc_client import DeltaChat, EventType
 from playwright.sync_api import expect
 
 from helpers import (
     EVENT_TIMEOUT,
     ROOT,
+    import_backup,
     open_chat,
     reload_and_unlock,
+    set_passphrase,
     wait_event,
     web_send,
 )
@@ -190,3 +192,51 @@ def test_updates_reach_the_chat_after_reload(web, dora):
     app = open_app(page, "Tea or coffee?")
     app.get_by_role("link", name="View Results").click()
     expect(app.locator("#resultsDiv")).to_contain_text("Coffee - 1 vote (100%)")
+
+
+def test_poll_in_exported_backup(web, dora, rpc, tmp_path):
+    page = web.page
+    poll = dora.chat.send_message(file=str(POLL))
+    configure_poll(poll, "Exported?", ["Yes", "No"])
+    app = open_app(page, "Exported?")
+    app.get_by_text("Yes").click()
+    app.get_by_role("link", name="Vote").click()
+    wait_updates(poll, 2)
+    page.get_by_role("button", name="Close").click()
+
+    page.get_by_role("button", name="Settings").click()
+    page.get_by_role("button", name="Export backup").click()
+    with page.expect_download() as download:
+        page.get_by_role("button", name="Download").click()
+    backup = tmp_path / download.value.suggested_filename
+    download.value.save_as(backup)
+
+    restored = DeltaChat(rpc).add_account()
+    try:
+        restored.import_backup(backup)
+        chat = next(c for c in restored.get_chatlist() if c.get_basic_snapshot().name == "Dora")
+        instance = next(m for m in chat.get_messages() if m.get_snapshot().view_type == "Webxdc")
+        assert [u["payload"]["action"] for u in instance.get_webxdc_status_updates()] == ["configure", "vote"]
+        assert instance.get_webxdc_info()["summary"].endswith('voted in "Exported?"')
+    finally:
+        restored.remove()
+
+
+def test_poll_in_imported_backup(page, make_account, tmp_path):
+    phone = make_account("Alice Phone")
+    saved = phone.get_contact_by_id(1).create_chat()
+    poll = saved.send_message(file=str(POLL))
+    configure_poll(poll, "Imported?", ["Yes", "No"])
+    vote(poll, "alice", 1)
+    wait_updates(poll, 2)
+    phone.stop_io()
+    phone.export_backup(str(tmp_path), "")
+    phone.start_io()
+
+    set_passphrase(page)
+    import_backup(page, str(next(tmp_path.glob("*.tar"))))
+    open_chat(page, "Saved messages")
+    expect(page.locator(".info", has_text="alice voted")).to_be_visible()
+    app = open_app(page, "Imported?")
+    app.get_by_role("link", name="View Results").click()
+    expect(app.locator("#resultsDiv")).to_contain_text("No - 1 vote (100%)")

@@ -5,6 +5,7 @@ import type { BackupAttachment, NewMessage } from './files';
 import { avatarDataUrl } from './avatar';
 import { SELF_CHAT, type AuthToken, type Chat, type Contact, type MessageState, type Relay } from './types';
 import { toBase64 } from './base64';
+import { isWebxdc, statusUpdate, type StatusUpdate } from './webxdc';
 
 // Reads an unencrypted Delta Chat backup (`delta-chat-backup-*.tar`, see core src/imex.rs).
 
@@ -47,6 +48,8 @@ export interface BackupProfile {
   messages: NewMessage[];
   tokens: AuthToken[];
   seen: string[];
+  /** Status updates of webxdc instances, by message id. */
+  webxdc: Record<string, StatusUpdate[]>;
 }
 
 export type Progress = (text: string) => void;
@@ -368,6 +371,7 @@ export async function readBackup(
     }
 
     const messages: NewMessage[] = [];
+    const idByDc = new Map<number, string>();
     const chatById = new Map(chats.map(c => [c.id, c]));
     // Backups of older core versions have no pinned column.
     const pinned = rows(db, "SELECT 1 FROM pragma_table_info('msgs') WHERE name = 'pinned'").length
@@ -406,8 +410,13 @@ export async function readBackup(
         const timestamp = num(r.timestamp) * 1000;
         const incoming = from !== 'self';
         const quote = p.get('q');
+        const id = str(r.rfc724_mid) || `backup-${num(r.id)}`;
+        idByDc.set(num(r.id), id);
+        // Core's webxdc info messages (S=32) lead to their instance, like pin info messages.
+        const webxdcInfo = p.get('S') === '32';
+        const instance = attachments.some(a => isWebxdc(a.filename));
         messages.push({
-          id: str(r.rfc724_mid) || `backup-${num(r.id)}`,
+          id,
           chatId,
           from,
           text,
@@ -415,9 +424,18 @@ export async function readBackup(
           // Pin info messages (S=71, 72) lead to the pinned message, like quotes.
           quote,
           replyTo:
-            (quote !== undefined && !p.has('a')) || p.get('S') === '71' || p.get('S') === '72'
+            (quote !== undefined && !p.has('a')) || p.get('S') === '71' || p.get('S') === '72' || webxdcInfo
               ? messageId(r.mime_in_reply_to)
               : undefined,
+          webxdcInfo: webxdcInfo || undefined,
+          webxdc: instance
+            ? {
+                summary: p.get('N'),
+                summaryAt: Number(p.get('Q')) * 1000 || undefined,
+                document: p.get('R'),
+                documentAt: Number(p.get('W')) * 1000 || undefined,
+              }
+            : undefined,
           state: info ? 'received' : messageState(num(r.state), incoming),
           info: info || undefined,
           attachments,
@@ -433,6 +451,20 @@ export async function readBackup(
         if (incoming && !info && num(r.state) === STATE_IN_FRESH) chat.unread += 1;
       }
       if (!chat.lastActivity) chat.lastActivity = Date.now();
+    }
+
+    const webxdc: Record<string, StatusUpdate[]> = {};
+    if (rows(db, "SELECT 1 FROM sqlite_master WHERE name = 'msgs_status_updates'").length) {
+      for (const r of rows(db, 'SELECT msg_id, update_item FROM msgs_status_updates ORDER BY id')) {
+        const id = idByDc.get(num(r.msg_id));
+        let update: StatusUpdate | undefined;
+        try {
+          update = statusUpdate(JSON.parse(str(r.update_item)));
+        } catch {
+          update = undefined;
+        }
+        if (id && update) (webxdc[id] ??= []).push(update);
+      }
     }
 
     const selfAvatar = blobs.get((config.get('selfavatar') ?? '').split('/').pop()!);
@@ -477,6 +509,7 @@ export async function readBackup(
       seen: rows(db, "SELECT rfc724_mid FROM msgs WHERE rfc724_mid != '' ORDER BY id DESC LIMIT 2000").map(r =>
         str(r.rfc724_mid),
       ),
+      webxdc,
     };
   } finally {
     db.free();
