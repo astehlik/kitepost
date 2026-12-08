@@ -32,8 +32,24 @@ Kitepost is available in English and German.
 Use the login credentials only for the first device. Two devices that log in separately get
 different keys and cannot read each other's messages.
 
-Not supported yet: encrypted backups, broadcast channels, webxdc apps other than the poll, read receipts to contacts,
-ephemeral messages, and multi-device sync beyond read state and sent messages.
+Not supported yet: encrypted backups, broadcast channels and webxdc apps other than the poll.
+
+## Compared to slothfulchat
+
+[slothfulchat](https://github.com/experintellia/slothfulchat-web) also brings Delta Chat to the
+browser. As of December 2026:
+
+|                     | Kitepost                                                     | slothfulchat                                                  |
+| ------------------- | ------------------------------------------------------------ | ------------------------------------------------------------- |
+| Approach            | Own implementation of the protocol, reusing core's crates    | The whole Delta Chat core in WebAssembly, with a patch stack  |
+| Interface           | Written for the browser and phones                           | Delta Chat Desktop's interface                                |
+| Features            | Chats, groups, invite links, polls; missing ones listed above | Delta Chat core's full set                                    |
+| Calls               | Audio and video, one-to-one                                  | Audio and video, one-to-one                                   |
+| Connection to relay | Bridge from WebSocket to TCP, TLS ends in the browser        | Bridge from WebSocket to TCP, TLS ends in the browser         |
+| Local data          | Encrypted with a passphrase                                  | Not encrypted; opt-in encryption is proposed                  |
+| Code integrity      | Reproducible build, subresource integrity, strict CSP        | None documented                                               |
+| Further devices     | Transfer between browsers, handoff to the phone, backups     | Backups; the transfer is hidden in the browser                |
+| License             | MPL-2.0                                                      | GPL-3.0                                                       |
 
 ## Deploy
 
