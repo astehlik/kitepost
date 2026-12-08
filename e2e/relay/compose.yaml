@@ -68,6 +68,21 @@ services:
     depends_on:
       chatmail: { condition: service_healthy }
 
+  # WebKit needs Ubuntu's libraries. Its minor version must match playwright in e2e/requirements.txt,
+  # whose Python-only patch releases have no image.
+  playwright:
+    image: mcr.microsoft.com/playwright:v1.65.2-noble
+    profiles: [webkit]
+    container_name: kitepost-pw-server
+    init: true
+    user: pwuser
+    network_mode: host
+    command: ["npx", "-y", "playwright@1.65.2", "run-server", "--port", "3901", "--host", "127.0.0.1"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('net').connect(3901, '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))"]
+      interval: 2s
+      retries: 60
+
 volumes:
   mail:
   chatmail_config:
