@@ -151,16 +151,32 @@ const MIME = {
   '.json': 'application/json',
   '.ico': 'image/x-icon',
   '.webmanifest': 'application/manifest+json',
+  '.jpg': 'image/jpeg',
+  '.xdc': 'application/webxdc+zip',
 };
+
+async function buildInfo() {
+  try {
+    return JSON.parse(await readFile(join(STATIC_DIR, 'build.json'), 'utf8'));
+  } catch {
+    return {};
+  }
+}
 
 /** The CSP sources that allow the inline scripts of the served build (see build.json). */
 async function inlineScriptHashes() {
-  try {
-    const { inlineScriptHashes = [] } = JSON.parse(await readFile(join(STATIC_DIR, 'build.json'), 'utf8'));
-    return inlineScriptHashes.map(hash => ` '${hash}'`).join('');
-  } catch {
-    return '';
-  }
+  const { inlineScriptHashes = [] } = await buildInfo();
+  return inlineScriptHashes.map(hash => ` '${hash}'`).join('');
+}
+
+/** Like the app image: the webxdc apps get their own CSP and run in frames with an opaque origin. */
+async function webxdcHeaders() {
+  return {
+    'Content-Security-Policy': (await buildInfo()).webxdcCsp ?? "default-src 'none'; sandbox",
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+    'Cross-Origin-Resource-Policy': 'cross-origin',
+  };
 }
 
 const server = createServer(async (req, res) => {
@@ -183,8 +199,12 @@ const server = createServer(async (req, res) => {
     if (!file.startsWith(STATIC_DIR + '/')) throw new Error('bad path');
     const info = await stat(file);
     if (!info.isFile()) throw new Error('not a file');
-    const headers = { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream', ...SECURITY_HEADERS };
-    if (extname(file) === '.html') headers['Content-Security-Policy'] = csp(await inlineScriptHashes());
+    const type = { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream' };
+    const headers = path.startsWith('/webxdc/')
+      ? { ...type, ...(await webxdcHeaders()) }
+      : { ...type, ...SECURITY_HEADERS };
+    if (extname(file) === '.html' && !path.startsWith('/webxdc/'))
+      headers['Content-Security-Policy'] = csp(await inlineScriptHashes());
     res.writeHead(200, headers);
     res.end(await readFile(file));
   } catch {

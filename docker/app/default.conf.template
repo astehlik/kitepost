@@ -19,6 +19,16 @@ server {
         return 200 '{"bridgeUrl":"${BRIDGE_URL}","defaultRelay":"${DEFAULT_RELAY}","handoffUrl":"${HANDOFF_URL}"}';
     }
 
+    # The webxdc apps run in sandboxed frames with an opaque origin and a CSP that allows only their own code.
+    location /webxdc/ {
+        add_header Content-Security-Policy "__WEBXDC_CSP__" always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy no-referrer always;
+        add_header Cross-Origin-Resource-Policy cross-origin always;
+        expires -1;
+        try_files $uri =404;
+    }
+
     location /assets/ {
         expires 1y;
         try_files $uri =404;

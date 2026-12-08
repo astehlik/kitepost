@@ -30,11 +30,13 @@ COPY --from=wasm /src/web/src/wasm src/wasm
 # For build.json; the context has no .git.
 ARG KITEPOST_COMMIT KITEPOST_REPOSITORY
 RUN pnpm run build
-# The CSP allows the inline scripts of index.html by their hashes.
+# The CSP allows the inline scripts of index.html by their hashes; the webxdc apps get their own.
 COPY docker/app/default.conf.template /src/
 RUN node -e "const fs = require('fs'); const f = '/src/default.conf.template'; \
-  const hashes = require('./dist/build.json').inlineScriptHashes; if (!hashes?.length) process.exit(1); \
-  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('__INLINE_SCRIPT_HASHES__', hashes.map(h => \"'\" + h + \"'\").join(' ')))"
+  const { inlineScriptHashes: hashes, webxdcCsp } = require('./dist/build.json'); \
+  if (!hashes?.length || !webxdcCsp || webxdcCsp.includes('\"')) process.exit(1); \
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('__INLINE_SCRIPT_HASHES__', hashes.map(h => \"'\" + h + \"'\").join(' ')) \
+    .replace('__WEBXDC_CSP__', webxdcCsp))"
 
 # docker buildx build --target web-out --output <dir> exports the web client for comparison.
 FROM scratch AS web-out

@@ -59,6 +59,8 @@ self.addEventListener('fetch', event => {
   // The page asks with no-store to see what the server delivers, e.g. after a failed integrity check.
   if (request.method !== 'GET' || request.cache === 'no-store' || !request.url.startsWith(scope)) return;
   const path = request.url.slice(scope.length).split(/[?#]/)[0];
+  // The webxdc apps run in sandboxed frames with their own CSP from the server.
+  if (path.startsWith('webxdc/')) return;
   // The index.html of this build, which matches the assets in its cache.
   if (request.mode === 'navigate') event.respondWith(networkFirst(request, local('index.html')));
   else if (path === 'config.json') event.respondWith(networkFirst(request));
