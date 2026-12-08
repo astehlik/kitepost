@@ -101,7 +101,9 @@ function crateComponents(): Component[] {
     .filter(Boolean)
     .map(line => {
       const [name = '', version = '', license = '', repository = ''] = line.split('\t');
-      const texts = noticeFiles(join(WASM_LICENSES, 'crates', `${name}-${version}`));
+      // actions/upload-artifact drops the empty directories of crates without licence files.
+      const dir = join(WASM_LICENSES, 'crates', `${name}-${version}`);
+      const texts = existsSync(dir) ? noticeFiles(dir) : [];
       return { name, version, license, source: sourceUrl(repository || `https://crates.io/crates/${name}`), texts };
     });
 }
