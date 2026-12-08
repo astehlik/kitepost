@@ -65,7 +65,7 @@ services:
 
   # Optional all-in-one TLS frontend: `docker compose --profile caddy up -d`.
   caddy:
-    image: caddy:2.10-alpine
+    image: caddy:2.11-alpine
     profiles: [caddy]
     restart: unless-stopped
     cap_drop: [ALL]

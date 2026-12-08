@@ -43,7 +43,7 @@ RUN node -e "const fs = require('fs'); const f = '/src/default.conf.template'; \
 FROM scratch AS web-out
 COPY --from=web /src/web/dist /
 
-FROM nginxinc/nginx-unprivileged:1.29-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 ENV BRIDGE_URL=../bridge \
     DEFAULT_RELAY= \
     HANDOFF_URL=../join/ \
