@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import type { Plugin } from 'vite';
 
 interface Component {
@@ -44,8 +45,27 @@ function noticeFiles(dir: string): string[] {
     .map(f => readFileSync(join(dir, f), 'utf8'));
 }
 
+/** The directory of an installed package, resolved like an import from `from`. */
+function packageDir(name: string, from: string): string {
+  let dir = dirname(createRequire(join(from, 'package.json')).resolve(name));
+  while (!existsSync(join(dir, 'package.json')) || !dir.endsWith(`/node_modules/${name}`)) {
+    if (dir === dirname(dir)) throw new Error(`cannot find the package directory of ${name}`);
+    dir = dirname(dir);
+  }
+  return dir;
+}
+
+/** Vite's helpers and Rolldown's runtime, which the bundle contains as virtual modules. */
+function toolPackage(id: string): string | undefined {
+  const vite = packageDir('vite', WEB);
+  if (id.startsWith('\0vite/')) return vite;
+  if (id.startsWith('\0rolldown/')) return packageDir('rolldown', vite);
+}
+
 /** The npm package of a bundled module, e.g. `@vue/shared` for `…/node_modules/@vue/shared/dist/x.js`. */
 function npmPackage(id: string): string | undefined {
+  const tool = toolPackage(id);
+  if (tool) return tool;
   const path = id.replace(/^\0/, '').split('?')[0] ?? '';
   const at = path.lastIndexOf('/node_modules/');
   if (at < 0) return;

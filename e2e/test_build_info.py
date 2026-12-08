@@ -41,7 +41,7 @@ def test_settings_link_the_third_party_licenses(web):
         page.get_by_role("link", name="Licenses of included software").click()
     licenses = opened.value
     text = licenses.locator("body").inner_text()
-    for package in ("@vue/runtime-core", "jsqr", "Rust standard library", "rustls", "poll 1.0.2"):
+    for package in ("@vue/runtime-core", "jsqr", "vite", "rolldown", "Rust standard library", "rustls", "poll 1.0.2"):
         assert f"\n  {package} " in text, package
     assert "Mozilla Public License Version 2.0" in text
 
