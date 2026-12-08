@@ -56,6 +56,9 @@ def imported(page, make_account, tmp_path):
         time.sleep(0.2)
     phone._rpc.set_pinned_message_state(phone.id, reply.id, True)
     phone._rpc.save_msgs(phone.id, [hello_sent.id])
+    call = phone_bob.place_outgoing_call("v=0\r\n", True)
+    bob.get_message_by_id(wait_event(bob, EventType.INCOMING_CALL).msg_id).end_call()
+    wait_event(phone, EventType.CALL_ENDED, lambda e: e.msg_id == call.id)
     png = tmp_path / "pic.png"
     png.write_bytes(PNG)
     phone_bob.send_file(str(png))
@@ -102,6 +105,7 @@ def test_history_is_imported(imported):
     expect(reply.locator(".quote span")).to_have_text("hello from alice\nsecond line")
     expect(reply.locator(".text")).to_have_text("reply from bob")
     expect(page.locator(".msg.out .attachment img")).to_be_visible()
+    expect(page.locator(".msg.out .call-entry")).to_have_text("Declined call")
     expect(page.locator(".chathead small")).to_contain_text("Last seen")
     expect(page.locator(".chathead")).not_to_contain_text(addr_of(imported.bob))
     open_chat(page, "Backup group")

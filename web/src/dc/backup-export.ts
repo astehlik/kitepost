@@ -9,10 +9,13 @@ import {
   type Chat,
   type Config,
   type Attachment,
+  type CallInfo,
   type Contact,
   type Message,
   type Relay,
 } from './types';
+import { callText } from './call-text';
+import { isCall } from './calls';
 import { fromBase64 } from './base64';
 import { isWebxdc, type StatusUpdate } from './webxdc';
 
@@ -53,6 +56,20 @@ function viewtype(mime: string, filename: string): number {
   if (mime.startsWith('audio/')) return 40;
   if (mime.startsWith('video/')) return 50;
   return 60;
+}
+
+/** Core's Viewtype::Call and the params of calls.rs: accepted (E), canceled (F) and ended (H) in seconds, video (z). */
+const VIEWTYPE_CALL = 71;
+
+function callParams(c: CallInfo | undefined): [string, number | undefined][] {
+  if (!c) return [];
+  const s = (ms: number | undefined) => (ms ? Math.floor(ms / 1000) : undefined);
+  return [
+    ['E', s(c.acceptedAt)],
+    ['F', c.canceled ? s(c.endedAt) : undefined],
+    ['H', s(c.endedAt)],
+    ['z', c.video ? 1 : 0],
+  ];
 }
 
 function params(entries: [string, string | number | undefined][]): string {
@@ -352,10 +369,10 @@ export async function buildBackup(src: BackupSource): Promise<Blob> {
             from,
             m.info ? CONTACT_INFO : out ? (single ?? (chat.type === 'self' ? CONTACT_SELF : 0)) : CONTACT_SELF,
             ts,
-            att && file ? viewtype(att.mime, att.filename) : 10,
+            m.call ? VIEWTYPE_CALL : att && file ? viewtype(att.mime, att.filename) : 10,
             state,
             att && file ? att.size : m.text.length,
-            m.text,
+            isCall(m) ? callText(m) : m.text,
             params([
               ['f', file && `$BLOBDIR/${file}`],
               ['m', att?.mime],
@@ -369,6 +386,7 @@ export async function buildBackup(src: BackupSource): Promise<Blob> {
               ['Q', m.webxdc?.summaryAt && Math.floor(m.webxdc.summaryAt / 1000)],
               ['R', m.webxdc?.document],
               ['W', m.webxdc?.documentAt && Math.floor(m.webxdc.documentAt / 1000)],
+              ...callParams(m.call),
             ]),
             ts,
             !out && m.addedAt ? Math.floor(m.addedAt / 1000) : ts,

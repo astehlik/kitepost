@@ -381,7 +381,7 @@ export async function readBackup(
       const chat = chatById.get(chatId)!;
       const msgRows = rows(
         db,
-        `SELECT id, rfc724_mid, from_id, timestamp, timestamp_rcvd, state, txt, param, mime_in_reply_to, ${pinned}, ephemeral_timer, ephemeral_timestamp,
+        `SELECT id, rfc724_mid, from_id, timestamp, timestamp_rcvd, state, type, txt, param, mime_in_reply_to, ${pinned}, ephemeral_timer, ephemeral_timestamp,
         (SELECT o.rfc724_mid FROM msgs o WHERE o.id = msgs.starred AND msgs.starred > 0) AS saved_from FROM msgs
         WHERE chat_id = ? AND hidden = 0 AND state != ? ORDER BY timestamp DESC, id DESC LIMIT ?`,
         [dcId, STATE_OUT_DRAFT, MAX_MESSAGES_PER_CHAT],
@@ -414,12 +414,24 @@ export async function readBackup(
         idByDc.set(num(r.id), id);
         // Core's webxdc info messages (S=32) lead to their instance, like pin info messages.
         const webxdcInfo = p.get('S') === '32';
+        // Core's Viewtype::Call, its text is made from the state.
+        const secs = (k: string) => Number(p.get(k)) * 1000 || undefined;
+        const call =
+          num(r.type) === 71
+            ? {
+                video: p.get('z') === '1',
+                acceptedAt: secs('E'),
+                endedAt: secs('H'),
+                canceled: p.has('F') || undefined,
+              }
+            : undefined;
         const instance = attachments.some(a => isWebxdc(a.filename));
         messages.push({
           id,
           chatId,
           from,
-          text,
+          text: call ? '' : text,
+          call,
           timestamp,
           // Pin info messages (S=71, 72) lead to the pinned message, like quotes.
           quote,

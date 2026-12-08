@@ -3,10 +3,10 @@
 import re
 import time
 
-from deltachat_rpc_client import EventType
+from deltachat_rpc_client import DeltaChat, EventType
 from playwright.sync_api import expect
 
-from helpers import wait_event
+from helpers import RELAY_IP, transport, wait_event
 
 PEER_SETUP = """
 async (pc, video) => {
@@ -131,3 +131,34 @@ def test_declined_and_missed_calls(dora, web):
     expect(screen).to_be_hidden()
     expect(page.locator(".msg .call-entry").last).to_have_text("Missed call")
     expect(page.locator(".chatlist li", has_text="Dora").first).to_contain_text("Missed call")
+
+
+def test_calls_in_backups_restore_in_core(dora, web, rpc, tmp_path):
+    page = web.page
+    page.locator(".chathead").get_by_role("button", name="Video call").click()
+    incoming = wait_event(dora.acc, EventType.INCOMING_CALL)
+    expect(page.locator(".call-screen .call-status")).to_have_text("Calling…")
+    page.locator(".call-screen").get_by_role("button", name="Hang up").click()
+    wait_event(dora.acc, EventType.CALL_ENDED, lambda e: e.msg_id == incoming.msg_id)
+    expect(page.locator(".msg .call-entry").last).to_have_text("Canceled call")
+
+    page.get_by_role("button", name="Settings").click()
+    page.get_by_role("button", name="Export backup").click()
+    with page.expect_download() as download:
+        page.get_by_role("button", name="Download").click()
+    backup = tmp_path / download.value.suggested_filename
+    download.value.save_as(backup)
+
+    restored = DeltaChat(rpc).add_account()
+    try:
+        restored.import_backup(backup)
+        if RELAY_IP:
+            login = restored.list_transports()[0]
+            restored.add_or_update_transport(transport(web.addr, login["password"]))
+        chat = next(c for c in restored.get_chatlist() if c.get_basic_snapshot().name == "Dora")
+        calls = [m for m in chat.get_messages() if m.get_snapshot().view_type == "Call"]
+        assert len(calls) == 1
+        info = calls[0].get_call_info()
+        assert info.has_video and info.state.kind == "Canceled", info
+    finally:
+        restored.remove()
