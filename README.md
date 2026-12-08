@@ -70,4 +70,5 @@ and the invite service.
 
 ## License
 
-MPL-2.0. Parts of `core/` are ported from chatmail/core (MPL-2.0).
+[MPL-2.0](LICENSE). Parts of `core/` are ported from chatmail/core (MPL-2.0). The bundled poll
+app is [webxdc/poll](https://codeberg.org/webxdc/poll) (MPL-2.0).
