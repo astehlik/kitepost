@@ -131,6 +131,8 @@ export interface Attachment {
   height?: number;
   /** A vCard's contact, so that lists show it without reading the file. */
   card?: VcardContact;
+  /** Of a webxdc archive: its name like core's, and the directory of the shipped app it is. */
+  webxdc?: { name: string; app?: string };
 }
 
 /** An attachment before it is stored; backups bring core's width and height along. */

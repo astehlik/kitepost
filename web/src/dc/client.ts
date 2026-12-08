@@ -24,6 +24,7 @@ import {
   deleteOrphans,
   deleteUnused,
   isNew,
+  describeWebxdc,
   readFile,
   storeAttachment,
   storeAttachments,
@@ -314,6 +315,16 @@ export class DcClient extends EventTarget {
       c.seen.add(m.id);
     }
     for (const list of c.messages.values()) list.sort(byChatOrder);
+    // Archives stored before attachments kept their webxdc name.
+    const unnamed = [...c.messages.values()]
+      .flat()
+      .filter(m => m.attachments.some(a => isWebxdc(a.filename) && !a.webxdc));
+    for (const m of unnamed)
+      for (const a of m.attachments) {
+        const data = isWebxdc(a.filename) && !a.webxdc ? await readFile(store, a) : undefined;
+        if (data) a.webxdc = await describeWebxdc(data, a.filename);
+      }
+    if (unnamed.length) await msgStore.putAll(unnamed);
     await deleteOrphans(store, c.messages.values());
     for (const key of await store.keys('webxdc/'))
       if (!c.messageById(key.slice('webxdc/'.length))) await store.delete(key);
@@ -1775,6 +1786,7 @@ export class DcClient extends EventTarget {
   /** The app Kitepost ships that `a` contains, recognised by the files in it. */
   webxdcApp(a: Attachment): Promise<WebxdcApp | undefined> {
     if (!isWebxdc(a.filename)) return Promise.resolve(undefined);
+    if (a.webxdc) return Promise.resolve(webxdcApps.find(app => app.dir === a.webxdc!.app));
     let app = this.webxdcMatches.get(a.file);
     if (!app) {
       app = readFile(this.store, a).then(data => data && matchApp(data, webxdcApps, inflateStream));

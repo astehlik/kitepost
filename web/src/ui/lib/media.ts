@@ -11,10 +11,16 @@ const playableVideo = (mime: string) =>
 export const mediaKind = (mime: string) =>
   INLINE_IMAGE_TYPES.has(mime) ? 'image' : playableVideo(mime) ? 'video' : undefined;
 
-/** Like core's summary of a vCard: the contact's name. */
+/** The name of a webxdc app in the UI's language. */
+export function webxdcTitle(webxdc: NonNullable<Attachment['webxdc']>): string {
+  return webxdc.app?.startsWith('webxdc/poll-') ? t('webxdc.poll') : webxdc.name;
+}
+
+/** Like core's summary of a vCard and a webxdc app: the contact's or the app's name. */
 export function attachmentSummary(a: Attachment | undefined): string {
   if (!a) return '';
-  return a.card ? `👤 ${a.card.name || a.card.addr}` : a.filename;
+  if (a.card) return `👤 ${a.card.name || a.card.addr}`;
+  return a.webxdc ? `📱 ${webxdcTitle(a.webxdc)}` : a.filename;
 }
 
 export function attachmentKind(mime: string): string {

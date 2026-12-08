@@ -68,6 +68,20 @@ export async function matchApp(zip: Uint8Array, apps: WebxdcApp[], inflate: Infl
   return undefined;
 }
 
+/** The name core shows for an archive: the manifest's `name`, else the file name. */
+export async function webxdcName(zip: Uint8Array, filename: string, inflate: Inflate): Promise<string> {
+  try {
+    const manifest = zipEntries(zip).find(e => e.name === 'manifest.toml');
+    if (!manifest || manifest.size > 64 * 1024) return filename;
+    const toml = new TextDecoder().decode(await zipRead(zip, manifest, inflate));
+    const m = /^name\s*=\s*(?:"((?:[^"\\\n]|\\.)*)"|'([^'\n]*)')/m.exec(toml);
+    const name = m?.[1]?.replace(/\\(.)/g, '$1') ?? m?.[2];
+    return name?.trim() || filename;
+  } catch {
+    return filename;
+  }
+}
+
 const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
 
 /** One update from the wire or an app, with only the fields core knows; undefined if it is not an object. */

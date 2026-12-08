@@ -4,6 +4,9 @@ import { fromBase64, toBase64 } from './base64';
 import { mediaSize } from './media-size';
 import type { Attachment, Message, NewAttachment } from './types';
 import { isVcard, parseVcard } from './vcard';
+import webxdcApps from 'virtual:webxdc-apps';
+import { isWebxdc, matchApp, webxdcName } from './webxdc';
+import { inflateStream } from './zip';
 
 const FILES = 'file/';
 
@@ -37,7 +40,14 @@ export async function storeAttachment(store: Store, a: Unstored, measure = true)
     size: data.length,
     ...size,
     card: isVcard(a) ? cardOf(data) : undefined,
+    webxdc: isWebxdc(a.filename) ? await describeWebxdc(data, a.filename) : undefined,
   };
+}
+
+/** What lists show of a webxdc archive, so that they need not read it. */
+export async function describeWebxdc(data: Uint8Array, filename: string): Promise<Attachment['webxdc']> {
+  const app = await matchApp(data, webxdcApps, inflateStream);
+  return { name: await webxdcName(data, filename, inflateStream), app: app?.dir };
 }
 
 /** `measure` false leaves sizes to the chat, which records them when it shows the media. */

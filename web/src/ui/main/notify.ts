@@ -1,7 +1,7 @@
 import type { Chat } from '../../dc/types';
 import { t } from '../../i18n';
 import { avatarImage, chatAvatarKey, chatImage } from '../lib/avatar';
-import { attachmentKind } from '../lib/media';
+import { attachmentKind, webxdcTitle } from '../lib/media';
 import type { Main } from './state';
 
 export type Incoming = { chatId: string; from: string; msgId: string; reaction?: string };
@@ -15,9 +15,11 @@ export function notify(main: Main, chat: Chat, d: Incoming) {
   const group = chat.type === 'group';
   let body = t('chat.newMessage');
   if (details === 'all' && d.reaction) body = t('notify.reacted', { name: sender, reaction: d.reaction });
-  else if (details === 'all' && m)
-    body = `${group ? `${sender}: ` : ''}${m.text || attachmentKind(m.attachments[0]?.mime ?? '')}`;
-  else if (details === 'sender' && group) body = `${sender}: ${body}`;
+  else if (details === 'all' && m) {
+    const a = m.attachments[0];
+    const kind = a?.webxdc ? webxdcTitle(a.webxdc) : attachmentKind(a?.mime ?? '');
+    body = `${group ? `${sender}: ` : ''}${m.text || kind}`;
+  } else if (details === 'sender' && group) body = `${sender}: ${body}`;
   const title = details === 'none' ? 'Kitepost' : client.chatTitle(chat);
   const n = new Notification(title, {
     body: body.length > 200 ? `${body.slice(0, 199)}…` : body,

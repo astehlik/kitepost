@@ -9,11 +9,9 @@ import { IconButton } from '../../components/IconButton';
 import { errorDialog, showModal } from '../../overlays/dialog';
 import { useOverlays, type Overlays } from '../../overlays/host';
 import { useMain } from '../state';
+import { webxdcTitle } from '../../lib/media';
 
-/** The name of an app in the UI's language. */
-export function appTitle(app: WebxdcApp): string {
-  return app.dir.startsWith('webxdc/poll-') ? t('webxdc.poll') : app.name;
-}
+export const appTitle = (app: WebxdcApp) => webxdcTitle({ name: app.name, app: app.dir });
 
 /** Sends the original archive of `app` to a chat, which starts a new instance there. */
 export async function startApp(client: DcClient, chatId: string, app: WebxdcApp) {

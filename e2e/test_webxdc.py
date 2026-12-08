@@ -97,6 +97,7 @@ def test_start_poll_in_kitepost(web, dora):
     poll = received_instance(dora)
     assert poll.get_snapshot().view_type == "Webxdc"
     assert poll.get_webxdc_info()["name"] == "Poll"
+    expect(page.locator(".chatlist li", has_text="Dora").first).to_contain_text("📱 Poll")
 
     app = open_app(page, "Poll")
     app.locator("#configureQuestion").fill("Lunch?")
@@ -129,6 +130,7 @@ def test_unknown_app_stays_a_file(web, dora, tmp_path):
         "Kitepost runs only selected apps. Open this one in Delta Chat."
     )
     expect(msg.locator("button.webxdc")).to_have_count(0)
+    expect(web.page.locator(".chatlist li", has_text="Dora").first).to_contain_text("📱 Other")
 
 
 LEAK_HITS = []
