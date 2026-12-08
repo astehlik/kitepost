@@ -14,6 +14,12 @@
 - **Device transfer** runs end-to-end encrypted over iroh (QUIC). The QR code carries the key; the
   iroh relay forwards only ciphertext. An iroh relay on another origin must be listed in
   `CONNECT_SRC`.
+- **Calls** are WebRTC like in the Delta Chat apps: the offer and answer travel in end-to-end
+  encrypted messages, and the media go peer to peer with DTLS-SRTP, whose keys the signed SDP
+  carries. If no direct path works, the media go through the TURN server that the relay announces
+  (IMAP METADATA), or, like core, through `turn.delta.chat` for relays without one. A TURN server
+  only forwards ciphertext but sees both IP addresses, as does the other side of a direct
+  connection.
 - **Webxdc apps:** Kitepost runs only the apps it ships, currently the poll, pinned by SHA-256 in
   `web/webxdc/apps.json`. A received `.xdc` file only selects the shipped copy with the same files;
   its own bytes never run. The app runs in a sandboxed frame with an opaque origin, so it cannot

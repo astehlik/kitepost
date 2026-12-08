@@ -55,8 +55,25 @@ def pytest_report_header(config):
 
 @pytest.fixture(scope="session")
 def browser_type_launch_args(browser_type_launch_args, browser_name):
-    path = os.environ.get("CHROMIUM_PATH") if browser_name == "chromium" else None
-    return {**browser_type_launch_args, "executable_path": path} if path else browser_type_launch_args
+    """Fake camera and microphone without permission prompts, and host candidates without mDNS, for the call tests."""
+    args = dict(browser_type_launch_args)
+    if browser_name == "chromium":
+        args["args"] = [
+            *args.get("args", []),
+            "--use-fake-device-for-media-stream",
+            "--use-fake-ui-for-media-stream",
+            "--disable-features=WebRtcHideLocalIpsWithMdns",
+        ]
+        if path := os.environ.get("CHROMIUM_PATH"):
+            args["executable_path"] = path
+    if browser_name == "firefox":
+        args["firefox_user_prefs"] = {
+            **args.get("firefox_user_prefs", {}),
+            "media.navigator.streams.fake": True,
+            "media.navigator.permission.disabled": True,
+            "media.peerconnection.ice.obfuscate_host_addresses": False,
+        }
+    return args
 
 
 @pytest.fixture(scope="session")

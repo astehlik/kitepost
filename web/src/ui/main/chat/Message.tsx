@@ -24,6 +24,9 @@ import { mediaFiles, mediaKind } from '../../lib/media';
 import { useOverlays, type Overlays } from '../../overlays/host';
 import { isWebxdc } from '../../../dc/webxdc';
 import { WebxdcCard } from './Webxdc';
+import { callText } from '../../../dc/call-text';
+import { isCall } from '../../../dc/calls';
+import { useCalls } from '../call/calls';
 
 type Loaded = { url: string; blob: Blob } | null;
 
@@ -158,6 +161,7 @@ export const MessageItem = defineComponent({
     const { client } = useMain();
     const actions = useChatActions();
     const media = useMediaFiles(client);
+    const calls = useCalls();
 
     function attachment(m: Message, a: Attachment) {
       const card = a.card;
@@ -294,6 +298,18 @@ export const MessageItem = defineComponent({
             </blockquote>
           ) : null}
           {m.attachments.map(a => attachment(m, a))}
+          {isCall(m) ? (
+            <button
+              type="button"
+              class="call-entry"
+              title={t(m.call.video ? 'call.video' : 'call.audio')}
+              disabled={chat.isRequest || (!!calls.state.call && calls.state.call.phase !== 'ended')}
+              onClick={() => void calls.start(chat.id, m.call.video)}
+            >
+              <Icon d={m.call.video ? ICONS.video : ICONS.phone} />
+              <span>{callText(m)}</span>
+            </button>
+          ) : null}
           {m.text ? <Text ov={ov} text={m.text} openAddress={actions.openAddress} /> : null}
           <div class="meta">
             {m.ephemeralTimer ? <MetaMark d={ICONS.timer} label={t('mark.ephemeral')} /> : null}

@@ -3,6 +3,8 @@ import { t } from '../../i18n';
 import { avatarImage, chatAvatarKey, chatImage } from '../lib/avatar';
 import { attachmentKind, webxdcTitle } from '../lib/media';
 import type { Main } from './state';
+import { callText } from '../../dc/call-text';
+import { isCall } from '../../dc/calls';
 
 export type Incoming = { chatId: string; from: string; msgId: string; reaction?: string };
 
@@ -15,6 +17,7 @@ export function notify(main: Main, chat: Chat, d: Incoming) {
   const group = chat.type === 'group';
   let body = t('chat.newMessage');
   if (details === 'all' && d.reaction) body = t('notify.reacted', { name: sender, reaction: d.reaction });
+  else if (details !== 'none' && m && isCall(m)) body = callText(m);
   else if (details === 'all' && m) {
     const a = m.attachments[0];
     const kind = a?.webxdc ? webxdcTitle(a.webxdc) : attachmentKind(a?.mime ?? '');

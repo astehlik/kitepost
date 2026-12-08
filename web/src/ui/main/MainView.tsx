@@ -6,6 +6,8 @@ import { showPage } from '../page';
 import { OverlayHost } from '../overlays/host';
 import { handoffBase, setCanHandoff } from '../lib/config';
 import { checkForUpdate } from '../update';
+import { CallView } from './call/CallView';
+import { createCalls, provideCalls } from './call/calls';
 import { ChatPane } from './chat/ChatPane';
 import { syncHistory } from './history';
 import { notify, type Incoming } from './notify';
@@ -87,6 +89,9 @@ const MainView = defineComponent({
     const { client } = props;
     const main = createMain(client);
     provideMain(main);
+    const calls = createCalls(main);
+    provideCalls(calls);
+    onBeforeUnmount(calls.listen());
     onBeforeUnmount(listen(main));
     onBeforeUnmount(syncHistory(main));
     const { nav } = main;
@@ -160,7 +165,7 @@ const MainView = defineComponent({
       // Below provideMain(), so that dialogs and menus of the main view can use useMain().
       return (
         <OverlayHost>
-          <div class={['layout', { 'chat-open': !!nav.chat || !!nav.view }]}>
+          <div class={['layout', { 'chat-open': !!nav.chat || !!nav.view }]} inert={!!calls.state.call}>
             <aside class="sidebar">
               <Sidebar />
             </aside>
@@ -184,6 +189,7 @@ const MainView = defineComponent({
               {pane()}
             </section>
           </div>
+          <CallView />
         </OverlayHost>
       );
     };

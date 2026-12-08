@@ -9,6 +9,8 @@ import { StepActions } from '../../components/StepActions';
 import { Avatar, chatAvatar } from '../../components/Avatar';
 import { askNotifications, notifyAsk, setNotifyLater } from '../../lib/notifications';
 import { attachmentSummary } from '../../lib/media';
+import { callText } from '../../../dc/call-text';
+import { isCall } from '../../../dc/calls';
 import { busyClick, errorDialog } from '../../overlays/dialog';
 import { listenForItemMenu, showMenu } from '../../overlays/menu';
 import { canHandoff } from '../../lib/config';
@@ -150,11 +152,13 @@ export const Sidebar = defineComponent({
       const last = msgs[msgs.length - 1];
       const preview = chat.isRequest
         ? t('list.request')
-        : last
-          ? `${last.from === 'self' && !last.info ? t('list.mePrefix') : ''}${last.text || attachmentSummary(last.attachments[0])}`
-          : chat.type === 'self'
-            ? t('chat.savedSubtitle')
-            : '';
+        : last && isCall(last)
+          ? callText(last)
+          : last
+            ? `${last.from === 'self' && !last.info ? t('list.mePrefix') : ''}${last.text || attachmentSummary(last.attachments[0])}`
+            : chat.type === 'self'
+              ? t('chat.savedSubtitle')
+              : '';
       return (
         <li
           key={chat.id}

@@ -1,0 +1,133 @@
+"""Calls with Delta Chat core: core carries the SDP like for its apps, a peer connection in the page answers it."""
+
+import re
+import time
+
+from deltachat_rpc_client import EventType
+from playwright.sync_api import expect
+
+from helpers import wait_event
+
+PEER_SETUP = """
+async (pc, video) => {
+  const muted = pc.createDataChannel('mutedState', { negotiated: true, id: 3 });
+  muted.onopen = () => muted.send(JSON.stringify({ audioEnabled: true, videoEnabled: video }));
+  const media = await navigator.mediaDevices.getUserMedia({ audio: true, video });
+  for (const t of media.getTracks()) pc.addTrack(t, media);
+}
+"""
+
+GATHERED = """
+pc => new Promise(resolve => {
+  const done = () => pc.iceGatheringState === 'complete' && resolve(pc.localDescription.sdp);
+  pc.addEventListener('icegatheringstatechange', done);
+  done();
+})
+"""
+
+OFFER = f"""
+async video => {{
+  const pc = (window.testPeer = new RTCPeerConnection());
+  await ({PEER_SETUP})(pc, video);
+  await pc.setLocalDescription(await pc.createOffer());
+  return ({GATHERED})(pc);
+}}
+"""
+
+ANSWER = f"""
+async offer => {{
+  const pc = (window.testPeer = new RTCPeerConnection());
+  await pc.setRemoteDescription({{ type: 'offer', sdp: offer }});
+  await ({PEER_SETUP})(pc, false);
+  await pc.setLocalDescription(await pc.createAnswer());
+  return ({GATHERED})(pc);
+}}
+"""
+
+RECEIVED = """
+async kind => {
+  let bytes = 0;
+  (await window.testPeer.getStats()).forEach(s => {
+    if (s.type === 'inbound-rtp' && s.kind === kind) bytes += s.bytesReceived;
+  });
+  return bytes;
+}
+"""
+
+DURATION = re.compile(r"^\d\d:\d\d$")
+
+
+def poll(page, fn, arg=None, timeout=30):
+    deadline = time.monotonic() + timeout
+    while not (value := page.evaluate(fn, arg)):
+        assert time.monotonic() < deadline, f"{fn} stayed {value!r}"
+        page.wait_for_timeout(250)
+    return value
+
+
+def test_video_call_from_delta_chat(dora, web):
+    page = web.page
+    offer = page.evaluate(OFFER, True)
+    call = dora.chat.place_outgoing_call(offer, True)
+
+    screen = page.locator(".call-screen")
+    expect(screen.locator(".peer")).to_contain_text("Dora")
+    expect(screen.locator(".call-status")).to_have_text("Incoming video call")
+    screen.get_by_role("button", name="Accept with video").click()
+
+    accepted = wait_event(dora.acc, EventType.OUTGOING_CALL_ACCEPTED, lambda e: e.msg_id == call.id)
+    assert accepted.accept_call_info.startswith("v=0")
+    page.evaluate(
+        "answer => window.testPeer.setRemoteDescription({ type: 'answer', sdp: answer })", accepted.accept_call_info
+    )
+
+    expect(screen.locator(".call-status")).to_have_text(DURATION)
+    expect(screen).to_have_class(re.compile(r"\bremote-video\b"))
+    poll(page, "() => document.querySelector('.call-screen video.remote').videoWidth")
+    poll(page, RECEIVED, "audio")
+    poll(page, RECEIVED, "video")
+
+    screen.get_by_role("button", name="Hang up").click()
+    wait_event(dora.acc, EventType.CALL_ENDED, lambda e: e.msg_id == call.id)
+    expect(screen).to_be_hidden()
+    expect(page.locator(".msg .call-entry").last).to_have_text("Incoming video call, less than a minute")
+
+
+def test_call_to_delta_chat(dora, web):
+    page = web.page
+    page.locator(".chathead").get_by_role("button", name="Call", exact=True).click()
+
+    incoming = wait_event(dora.acc, EventType.INCOMING_CALL)
+    assert not incoming.has_video
+    screen = page.locator(".call-screen")
+    expect(screen.locator(".call-status")).to_have_text("Calling…")
+    answer = page.evaluate(ANSWER, incoming.place_call_info)
+    dora.acc.get_message_by_id(incoming.msg_id).accept_incoming_call(answer)
+
+    expect(screen.locator(".call-status")).to_have_text(DURATION)
+    poll(page, RECEIVED, "audio")
+    screen.get_by_role("button", name="Mute").click()
+    expect(screen.get_by_role("button", name="Unmute")).to_be_visible()
+
+    dora.acc.get_message_by_id(incoming.msg_id).end_call()
+    expect(screen.locator(".call-status")).to_have_text("Call ended")
+    expect(screen).to_be_hidden()
+    expect(page.locator(".msg .call-entry").last).to_have_text("Outgoing call, less than a minute")
+
+
+def test_declined_and_missed_calls(dora, web):
+    page = web.page
+    screen = page.locator(".call-screen")
+    call = dora.chat.place_outgoing_call(page.evaluate(OFFER, False), False)
+    expect(screen.locator(".call-status")).to_have_text("Incoming call")
+    screen.get_by_role("button", name="Decline").click()
+    wait_event(dora.acc, EventType.CALL_ENDED, lambda e: e.msg_id == call.id)
+    expect(screen).to_be_hidden()
+    expect(page.locator(".msg .call-entry").last).to_have_text("Declined call")
+
+    call = dora.chat.place_outgoing_call(page.evaluate(OFFER, False), False)
+    expect(screen.locator(".call-status")).to_have_text("Incoming call")
+    call.end_call()
+    expect(screen).to_be_hidden()
+    expect(page.locator(".msg .call-entry").last).to_have_text("Missed call")
+    expect(page.locator(".chatlist li", has_text="Dora").first).to_contain_text("Missed call")

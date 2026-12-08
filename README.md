@@ -14,6 +14,8 @@ browser ── TLS inside WebSocket ──▶ bridge ── TCP ──▶ chatma
 Browsers cannot open TCP connections, so a small bridge forwards the bytes. TLS ends in the
 browser, so the bridge sees only ciphertext.
 
+Audio and video calls work with the Delta Chat apps in one-to-one chats.
+
 Kitepost is available in English and German.
 
 ## Devices
@@ -30,7 +32,7 @@ Kitepost is available in English and German.
 Use the login credentials only for the first device. Two devices that log in separately get
 different keys and cannot read each other's messages.
 
-Not supported yet: encrypted backups, broadcast channels, webxdc apps other than the poll, calls, read receipts to contacts,
+Not supported yet: encrypted backups, broadcast channels, webxdc apps other than the poll, read receipts to contacts,
 ephemeral messages, and multi-device sync beyond read state and sent messages.
 
 ## Deploy

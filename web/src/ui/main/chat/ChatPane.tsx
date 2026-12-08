@@ -27,6 +27,7 @@ import { busyClick } from '../../overlays/dialog';
 import { savedInfo, timerDialog } from '../../dialogs/chat';
 import { showInvite } from '../../dialogs/invite';
 import { useOverlays } from '../../overlays/host';
+import { useCalls } from '../call/calls';
 
 /** Like Delta Chat's "N new messages" marker: before the oldest of the chat's unread messages. */
 function unreadDivider(chat: Chat, msgs: Message[]) {
@@ -120,6 +121,7 @@ export const ChatPane = defineComponent({
   props: { chatId: { type: String, required: true } },
   setup(props) {
     const ov = useOverlays();
+    const calls = useCalls();
     const { chatId } = props;
     const main = useMain();
     const { client } = main;
@@ -343,6 +345,8 @@ export const ChatPane = defineComponent({
         ? t('timer.current', { duration: formatDuration(chat.ephemeralTimer) })
         : '';
       const settings = () => main.openChatSettings(chat);
+      const callable = chat.type === 'single' && !chat.isRequest && !!contact?.publicKey;
+      const inCall = !!calls.state.call && calls.state.call.phase !== 'ended';
       return (
         <header class="chathead">
           <button class="back" onClick={main.closeChat}>
@@ -366,6 +370,28 @@ export const ChatPane = defineComponent({
           {chat.type === 'group' ? (
             <button onClick={busyClick(ov, () => showInvite(ov, client, chat.id))}>{t('invite.link')}</button>
           ) : null}
+          {callable
+            ? [
+                <button
+                  class="icon-button start-call"
+                  title={t('call.audio')}
+                  aria-label={t('call.audio')}
+                  disabled={inCall}
+                  onClick={() => void calls.start(chat.id, false)}
+                >
+                  <Icon d={ICONS.phone} />
+                </button>,
+                <button
+                  class="icon-button start-call"
+                  title={t('call.video')}
+                  aria-label={t('call.video')}
+                  disabled={inCall}
+                  onClick={() => void calls.start(chat.id, true)}
+                >
+                  <Icon d={ICONS.video} />
+                </button>,
+              ]
+            : null}
           {chat.type === 'self' ? (
             <button
               class="icon-button"
