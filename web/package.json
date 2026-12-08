@@ -11,11 +11,12 @@
     "format:check": "cd .. && web/node_modules/.bin/prettier --check '**/*.{ts,tsx,js,mjs,css,html,json}'"
   },
   "devDependencies": {
+    "@types/node": "26.6.11",
     "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.0.2009",
     "prettier": "3.10.2",
     "typescript": "7.0.2",
-    "vite": "8.3.8"
+    "vite": "8.4.1"
   },
   "packageManager": "pnpm@12.26.0",
   "dependencies": {
