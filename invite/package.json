@@ -9,5 +9,5 @@
   "dependencies": {
     "qrcode": "1.5.4"
   },
-  "packageManager": "pnpm@12.19.0"
+  "packageManager": "pnpm@12.26.0"
 }
