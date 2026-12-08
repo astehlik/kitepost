@@ -203,6 +203,8 @@ pub fn issuer_fingerprints(msg: &Message) -> Vec<String> {
     match msg {
         Message::Signed { reader, .. } => reader
             .signature(0)
+            .ok()
+            .flatten()
             .map(|sig| {
                 sig.issuer_fingerprint()
                     .into_iter()

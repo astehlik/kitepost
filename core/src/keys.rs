@@ -236,8 +236,7 @@ pub fn addresses_from_public_key(public_key: &SignedPublicKey) -> Option<Vec<Str
 
 /// Selects the encryption subkey following draft-autocrypt-openpgp-v2-cert section 4.3.
 pub fn select_pk_for_encryption(now: u32, key: &SignedPublicKey) -> Option<&SignedPublicSubKey> {
-    let expiry =
-        |sig: &pgp::packet::Signature| sig.key_expiration_time().filter(|d| d.as_secs() != 0);
+    let expiry = |sig: &pgp::packet::Signature| sig.key_expiration_time().and_then(|d| d.as_secs());
     key.public_subkeys
         .iter()
         .filter(|subkey| subkey.algorithm().can_encrypt())
@@ -247,7 +246,7 @@ pub fn select_pk_for_encryption(now: u32, key: &SignedPublicKey) -> Option<&Sign
                 return None;
             }
             if let Some(exp) = expiry(signature)
-                && now > subkey.created_at().as_secs().saturating_add(exp.as_secs())
+                && now > subkey.created_at().as_secs().saturating_add(exp)
             {
                 return None;
             }
@@ -257,8 +256,8 @@ pub fn select_pk_for_encryption(now: u32, key: &SignedPublicKey) -> Option<&Sign
             (None, None) => Ordering::Equal,
             (None, Some(_)) => Ordering::Greater,
             (Some(_), None) => Ordering::Less,
-            (Some(e1), Some(e2)) => (k1.created_at().as_secs().saturating_add(e1.as_secs()))
-                .cmp(&(k2.created_at().as_secs().saturating_add(e2.as_secs()))),
+            (Some(e1), Some(e2)) => (k1.created_at().as_secs().saturating_add(e1))
+                .cmp(&(k2.created_at().as_secs().saturating_add(e2))),
         })
         .map(|(subkey, _)| subkey)
 }
