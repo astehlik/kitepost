@@ -1,10 +1,11 @@
-FROM node:24-alpine AS deps
-RUN corepack enable
+FROM node:26-alpine AS deps
+# Node.js 25 and later no longer ship corepack.
+RUN npm install -g corepack@0.37.0 && corepack enable
 WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile --prod
 
-FROM node:24-alpine
+FROM node:26-alpine
 # Must match the vmail user of the chatmail container, which owns the mailboxes.
 ARG VMAIL_UID=996
 ARG VMAIL_GID=996

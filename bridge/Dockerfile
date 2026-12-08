@@ -1,10 +1,11 @@
-FROM node:24-alpine AS deps
-RUN corepack enable
+FROM node:26-alpine AS deps
+# Node.js 25 and later no longer ship corepack.
+RUN npm install -g corepack@0.37.0 && corepack enable
 WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile --prod
 
-FROM node:24-alpine
+FROM node:26-alpine
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=8080 STATIC_DIR="" TRUST_PROXY=1
 WORKDIR /app
 COPY --from=deps /app/node_modules node_modules
