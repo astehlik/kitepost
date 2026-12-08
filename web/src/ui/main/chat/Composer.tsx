@@ -13,6 +13,10 @@ import { useMain } from '../state';
 import { authorName } from '../../lib/chat';
 import { canEdit } from '../../../dc/client';
 import { useOverlays } from '../../overlays/host';
+import { showMenu, type MenuItem } from '../../overlays/menu';
+import { ICONS } from '../../icons';
+import webxdcApps from 'virtual:webxdc-apps';
+import { appTitle, startApp } from './Webxdc';
 
 const MAX_UPLOAD = 10 * 1024 * 1024;
 
@@ -230,7 +234,21 @@ export const Composer = defineComponent({
             title={t('chat.attach')}
             aria-label={t('chat.attach')}
             disabled={left}
-            onClick={() => file.value!.click()}
+            onClick={(ev: MouseEvent) =>
+              showMenu(
+                ov,
+                ev.currentTarget as HTMLElement,
+                [
+                  [t('attach.file'), ICONS.file, () => file.value!.click()],
+                  ...webxdcApps.map((app): MenuItem => [
+                    appTitle(app),
+                    ICONS.poll,
+                    () => void startApp(client, props.chatId, app).catch(e => errorDialog(ov, e)),
+                  ]),
+                ],
+                { focus: ev.detail === 0 },
+              )
+            }
           >
             📎
           </button>

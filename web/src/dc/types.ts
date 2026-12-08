@@ -170,6 +170,17 @@ export interface Message {
   unseenUid?: ServerUid;
   /** The sender asked for a read receipt (Chat-Disposition-Notification-To). */
   wantsMdn?: boolean;
+  /** Of a webxdc instance: the newest summary and document name its updates set, with their times. */
+  webxdc?: { summary?: string; summaryAt?: number; document?: string; documentAt?: number };
+  /** An info message a webxdc update added; `replyTo` is its instance. */
+  webxdcInfo?: boolean;
+}
+
+/** The status updates of a webxdc instance, stored as `webxdc/<instance id>`. */
+export interface WebxdcRecord {
+  updates: import('./webxdc').StatusUpdate[];
+  /** Uids of own updates that still have to be sent. */
+  unsent: string[];
 }
 
 export interface AuthToken {

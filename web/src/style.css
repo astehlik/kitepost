@@ -1031,6 +1031,73 @@ small {
   color: var(--muted);
   overflow-wrap: anywhere;
 }
+.attachment .webxdc {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  max-width: 100%;
+  min-width: 12rem;
+  padding: 0.5rem 0.9rem 0.5rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.attachment .webxdc img {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  max-width: none;
+  border-radius: 8px;
+}
+.webxdc .names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.webxdc small,
+.webxdc-unsupported {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.webxdc-unsupported {
+  display: block;
+}
+.dialog.webxdc-app {
+  display: flex;
+  flex-direction: column;
+  width: min(36rem, calc(100% - 2rem));
+  height: min(48rem, calc(100% - 2rem));
+  padding: 0;
+  overflow: hidden;
+}
+.dialog.webxdc-app:not([open]) {
+  display: none;
+}
+.webxdc-app header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.6rem 0.6rem 1rem;
+}
+.webxdc-app header img {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 6px;
+}
+.webxdc-app h2 {
+  flex: 1;
+  margin: 0;
+}
+.webxdc-app iframe {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: #fff;
+}
 .info {
   align-self: center;
   font-size: 0.82rem;
@@ -1426,6 +1493,13 @@ small {
 }
 
 @media (max-width: 720px) {
+  .dialog.webxdc-app {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+  }
   .layout {
     grid-template-columns: minmax(0, 1fr);
   }

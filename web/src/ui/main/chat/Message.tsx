@@ -22,6 +22,8 @@ import { confirmLink } from '../../dialogs/chat';
 import { lightbox } from '../../overlays/lightbox';
 import { mediaFiles, mediaKind } from '../../lib/media';
 import { useOverlays, type Overlays } from '../../overlays/host';
+import { isWebxdc } from '../../../dc/webxdc';
+import { WebxdcCard } from './Webxdc';
 
 type Loaded = { url: string; blob: Blob } | null;
 
@@ -193,6 +195,7 @@ export const MessageItem = defineComponent({
           }}
         >{`📎 ${a.filename}`}</a>
       );
+      if (isWebxdc(a.filename)) return <WebxdcCard m={m} a={a} file={() => link} />;
       if (!kind) return <div class="attachment">{link}</div>;
       const file = media.get(a);
       const sized = a.width && a.height ? { '--w': a.width, '--h': a.height } : undefined;

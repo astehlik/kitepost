@@ -520,7 +520,7 @@ def test_composer_order_like_android(web, dora):
     order = web.page.locator(".composer").evaluate(
         "c => [...c.children].filter(e => e.checkVisibility()).map(e => e.getAttribute('aria-label') || (e.querySelector('textarea') ? 'input' : e.textContent))"
     )
-    assert order == ["Insert emoji", "input", "Attach file", "Send"], order
+    assert order == ["Insert emoji", "input", "Attach", "Send"], order
 
 
 def test_composer_grows_up_to_a_limit(web, dora):

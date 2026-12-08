@@ -42,7 +42,20 @@ import {
   type Message,
   type Relay,
   type ServerUid,
+  type WebxdcRecord,
 } from './types';
+import webxdcApps from 'virtual:webxdc-apps';
+import {
+  isWebxdc,
+  matchApp,
+  MAX_UPDATE_SIZE,
+  parseStatusUpdates,
+  statusUpdate,
+  webxdcSelfAddr,
+  type StatusUpdate,
+  type WebxdcApp,
+} from './webxdc';
+import { inflateStream } from './zip';
 
 const RESEND_AVATAR_MS = 14 * 86_400_000;
 
@@ -119,6 +132,11 @@ export function formatDuration(seconds: number): string {
   return new Intl.NumberFormat(getLanguage(), { style: 'unit', unit, unitDisplay: 'long' }).format(seconds / size);
 }
 
+/** Like core's sanitize_bidi_characters(): no direction overrides in texts that apps set. */
+function withoutBidi(text: string): string {
+  return text.replace(/[\u202a-\u202e\u2066-\u2069]/g, '');
+}
+
 function addrEq(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
 }
@@ -182,6 +200,12 @@ export class DcClient extends EventTarget {
   private abort: AbortController | undefined;
   private loops = new Map<string, AbortController>();
   private wakers = new Set<() => void>();
+  private webxdcRecords = new Map<string, Promise<WebxdcRecord>>();
+  private webxdcWrites: Promise<unknown> = Promise.resolve();
+  private webxdcMatches = new Map<string, Promise<WebxdcApp | undefined>>();
+  private webxdcSending = new Map<string, Promise<void>>();
+  /** Instances with own updates that still have to be sent. */
+  private webxdcQueue = new Set<string>();
   status = 'offline';
 
   private constructor(
@@ -289,6 +313,9 @@ export class DcClient extends EventTarget {
     }
     for (const list of c.messages.values()) list.sort(byChatOrder);
     await deleteOrphans(store, c.messages.values());
+    for (const key of await store.keys('webxdc/'))
+      if (!c.messageById(key.slice('webxdc/'.length))) await store.delete(key);
+    c.webxdcQueue = new Set((await store.get<string[]>('webxdcQueue')) ?? []);
     for (const id of (await store.get<string[]>('seen')) ?? []) c.seen.add(id);
     for (const key of ['seenQueue', 'deleteQueue'] as const) {
       // Before several relays, the queue was a list for the own address.
@@ -440,12 +467,13 @@ export class DcClient extends EventTarget {
     });
   }
 
-  private deleteFiles(dropped: Message[]) {
-    return deleteUnused(
+  private async deleteFiles(dropped: Message[]) {
+    await deleteUnused(
       this.store,
       dropped.flatMap(m => m.attachments),
       this.messages.values(),
     );
+    for (const m of dropped.filter(m => m.attachments.some(a => isWebxdc(a.filename)))) await this.dropWebxdc(m);
   }
 
   private messageById(id: string): Message | undefined {
@@ -1739,6 +1767,196 @@ export class DcClient extends EventTarget {
     await this.saveChat(chat);
   }
 
+  // ---------------------------------------------------------------- webxdc
+
+  /** The app Kitepost ships that `a` contains, recognised by the files in it. */
+  webxdcApp(a: Attachment): Promise<WebxdcApp | undefined> {
+    if (!isWebxdc(a.filename)) return Promise.resolve(undefined);
+    let app = this.webxdcMatches.get(a.file);
+    if (!app) {
+      app = readFile(this.store, a).then(data => data && matchApp(data, webxdcApps, inflateStream));
+      this.webxdcMatches.set(a.file, app);
+    }
+    return app;
+  }
+
+  private webxdcInstance(id: string): Message | undefined {
+    const m = this.messageById(id);
+    return m?.attachments.some(a => isWebxdc(a.filename)) ? m : undefined;
+  }
+
+  /** `window.webxdc.selfAddr` and `selfName` in an instance. */
+  async webxdcSelf(id: string): Promise<{ addr: string; name: string }> {
+    return {
+      addr: await webxdcSelfAddr(this.config.fingerprint, id),
+      name: this.config.displayName || this.config.addr,
+    };
+  }
+
+  private webxdcRecord(id: string): Promise<WebxdcRecord> {
+    let record = this.webxdcRecords.get(id);
+    if (!record) {
+      record = this.store.get<WebxdcRecord>(`webxdc/${id}`).then(r => r ?? { updates: [], unsent: [] });
+      this.webxdcRecords.set(id, record);
+    }
+    return record;
+  }
+
+  /** Writes in order, so that the newest state of a record is written last. */
+  private saveWebxdc(id: string, record: WebxdcRecord): Promise<void> {
+    const write = this.webxdcWrites.then(() => this.store.put(`webxdc/${id}`, record));
+    this.webxdcWrites = write.catch(() => undefined);
+    return write;
+  }
+
+  private async saveWebxdcQueue() {
+    await this.store.put('webxdcQueue', [...this.webxdcQueue]);
+  }
+
+  /** Updates after `serial` as apps get them, like core's get_webxdc_status_updates(). */
+  async webxdcUpdates(id: string, serial: number): Promise<(StatusUpdate & { serial: number; max_serial: number })[]> {
+    const { updates } = await this.webxdcRecord(id);
+    return updates.slice(serial).map((u, i) => {
+      const item = { ...u, serial: serial + i + 1, max_serial: updates.length };
+      delete item.uid;
+      return item;
+    });
+  }
+
+  /** Like core's create_status_update_record(): stores new updates and applies their info, summary and document. */
+  private async applyWebxdcUpdates(
+    instance: Message,
+    updates: StatusUpdate[],
+    from: string,
+    timestamp: number,
+    info: boolean,
+    unsent = false,
+  ) {
+    const record = await this.webxdcRecord(instance.id);
+    const known = new Set(record.updates.map(u => u.uid));
+    let state = instance.webxdc ?? {};
+    let added = 0;
+    for (const u of updates) {
+      if (u.uid !== undefined && known.has(u.uid)) continue;
+      known.add(u.uid);
+      record.updates.push(u);
+      added++;
+      if (unsent && u.uid) record.unsent.push(u.uid);
+      if (u.summary !== undefined && timestamp >= (state.summaryAt ?? 0))
+        state = { ...state, summary: withoutBidi(u.summary), summaryAt: timestamp };
+      if (u.document !== undefined && timestamp >= (state.documentAt ?? 0))
+        state = { ...state, document: withoutBidi(u.document), documentAt: timestamp };
+      if (info && u.info) await this.addWebxdcInfo(instance, from, u, timestamp);
+    }
+    if (!added) return;
+    await this.saveWebxdc(instance.id, record);
+    if (state !== instance.webxdc)
+      await this.saveMessage({ ...(this.messageById(instance.id) ?? instance), webxdc: state });
+    this.changed(`webxdc:${instance.id}`);
+  }
+
+  /** Like core: a sender's next info for the same instance replaces the last message of the chat if it is their info. */
+  private async addWebxdcInfo(instance: Message, from: string, u: StatusUpdate, timestamp: number) {
+    const id = `${u.uid ?? createId()}@webxdc.localhost`;
+    if (this.messageById(id)) return;
+    const text = withoutBidi(u.info!).slice(0, 1000);
+    const last = this.messages.get(instance.chatId)?.at(-1);
+    if (last?.webxdcInfo && last.from === from && last.replyTo === instance.id && u.href === undefined) {
+      await this.saveMessage({ ...last, text, timestamp });
+      return;
+    }
+    await this.saveMessage({
+      id,
+      chatId: instance.chatId,
+      from,
+      text,
+      timestamp,
+      state: from === 'self' ? 'sent' : 'received',
+      info: true,
+      webxdcInfo: true,
+      replyTo: instance.id,
+      attachments: [],
+      reactions: {},
+    });
+  }
+
+  /** Like core's send_webxdc_status_update(): stores the update, shows its info and sends it to the chat. */
+  async sendWebxdcUpdate(id: string, value: unknown) {
+    const instance = this.webxdcInstance(id);
+    const chat = instance && this.chats.get(instance.chatId);
+    if (!instance || !chat || !id.includes('@')) throw new Error('unknown webxdc instance');
+    if (chat.left) throw new Error(t('error.notMember'));
+    const update = statusUpdate(value);
+    if (!update) throw new Error('invalid webxdc update');
+    if (JSON.stringify(update).length > MAX_UPDATE_SIZE) throw new Error('webxdc update too large');
+    update.uid = createId();
+    await this.applyWebxdcUpdates(instance, [update], 'self', Date.now(), true, true);
+    this.webxdcQueue.add(id);
+    await this.saveWebxdcQueue();
+    await this.flushWebxdc(id);
+  }
+
+  /** Sends the own updates not sent yet, several in one message like core's flush_status_updates(). */
+  private flushWebxdc(id: string): Promise<void> {
+    const run = (this.webxdcSending.get(id) ?? Promise.resolve())
+      .catch(() => undefined)
+      .then(() => this.sendUnsent(id));
+    this.webxdcSending.set(id, run);
+    return run;
+  }
+
+  private async sendUnsent(id: string) {
+    const record = await this.webxdcRecord(id);
+    const instance = this.webxdcInstance(id);
+    const chat = instance && this.chats.get(instance.chatId);
+    if (!record.unsent.length || !chat || chat.left) {
+      this.webxdcQueue.delete(id);
+      return this.saveWebxdcQueue();
+    }
+    const members = chat.type === 'self' ? [] : this.memberContacts(chat);
+    if (chat.type === 'single' && !members.length) throw new Error(t('error.noKey'));
+    const unsent = new Set(record.unsent);
+    const pending = record.updates.filter(u => u.uid !== undefined && unsent.has(u.uid));
+    while (pending.length) {
+      const batch = [pending.shift()!];
+      while (pending.length && JSON.stringify([...batch, pending[0]]).length < MAX_UPDATE_SIZE)
+        batch.push(pending.shift()!);
+      const headers: OutgoingMessage['headers'] = [
+        { name: 'Chat-Version', value: '1.0', kind: 'raw' },
+        { name: 'In-Reply-To', value: id, kind: 'messageid' },
+        // Like core: no automatic replies to an update, should it go out unencrypted.
+        { name: 'Auto-Submitted', value: 'auto-generated', kind: 'raw' },
+      ];
+      if (chat.type === 'group') headers.push(...this.groupHeaders(chat, members));
+      await this.sendToChat(chat, members, {
+        text: 'Webxdc Status Update',
+        headers,
+        status_update: JSON.stringify({ updates: batch }),
+      });
+      const sent = new Set(batch.map(u => u.uid));
+      record.unsent = record.unsent.filter(uid => !sent.has(uid));
+      await this.saveWebxdc(id, record);
+    }
+    this.webxdcQueue.delete(id);
+    await this.saveWebxdcQueue();
+  }
+
+  /** Deletes the updates of a deleted instance and, like core, its info messages. */
+  private async dropWebxdc(instance: Message) {
+    this.webxdcRecords.delete(instance.id);
+    await this.webxdcWrites;
+    await this.store.delete(`webxdc/${instance.id}`);
+    const list = this.messages.get(instance.chatId) ?? [];
+    const infos = list.filter(m => m.webxdcInfo && m.replyTo === instance.id);
+    if (!infos.length) return;
+    this.messages.set(
+      instance.chatId,
+      list.filter(m => !infos.includes(m)),
+    );
+    for (const m of infos) await this.msgStore.delete(instance.chatId, m.id);
+    this.changed(`messages:${instance.chatId}`);
+  }
+
   // ---------------------------------------------------------------- receiving
 
   private parseContext() {
@@ -2311,6 +2529,14 @@ export class DcClient extends EventTarget {
       }
       return;
     }
+    const xdc = p.attachments.some(a => isWebxdc(a.filename));
+    if (p.status_update !== null && !xdc) {
+      const instance = this.webxdcInstance(stripMid(p.headers['in-reply-to']));
+      const member = from === 'self' || !!this.chats.get(instance?.chatId ?? '')?.members.includes(from);
+      if (instance && member)
+        await this.applyWebxdcUpdates(instance, parseStatusUpdates(p.status_update), from, this.timestamp(p), true);
+      if (!p.text && !p.attachments.length) return;
+    }
     const own = from === 'self';
     const info = this.systemInfo(p, from);
     if (info !== undefined) {
@@ -2357,6 +2583,10 @@ export class DcClient extends EventTarget {
       wantsMdn: (!own && p.encrypted && !!p.headers['chat-disposition-notification-to']) || undefined,
       ...this.ephemeralFields(p, own),
     });
+    // Like core, the updates an instance brings along add no info messages.
+    const instance = xdc && p.status_update !== null ? this.webxdcInstance(mid) : undefined;
+    if (instance)
+      await this.applyWebxdcUpdates(instance, parseStatusUpdates(p.status_update!), from, this.timestamp(p), false);
     chat.lastActivity = Date.now();
     if (!own) chat.unread += 1;
     this.unarchive(chat);
@@ -2648,6 +2878,7 @@ export class DcClient extends EventTarget {
     this.abort = new AbortController();
     this.startLoops();
     this.scheduleEphemeral();
+    for (const id of this.webxdcQueue) void this.flushWebxdc(id).catch(e => console.warn('webxdc update not sent', e));
   }
 
   /** Deletes this profile from the browser; `blocked` as in Store.destroy(). */

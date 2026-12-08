@@ -23,6 +23,8 @@ export const ICONS = {
   resend: 'M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5',
   download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
   close: 'M6 6l12 12M18 6 6 18',
+  file: 'M14 3H6v18h12V7zM14 3v4h4',
+  poll: 'M5 20v-8M12 20V5M19 20v-11M3 20h18',
   play: 'M8 5.5v13l10.5-6.5z',
   newChat: 'M8.41 19.7A8.5 8.5 0 1 0 4.3 15.59L3 21zM12 8.5v7M8.5 12h7',
   group:
