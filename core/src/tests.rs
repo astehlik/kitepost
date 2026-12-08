@@ -50,6 +50,7 @@ fn message(from: &Account, encryption: Encryption, sign: bool) -> OutgoingMessag
         attachment: None,
         mdn_for: vec![],
         sync_json: None,
+        status_update: None,
         keyupdate: false,
         timestamp: 1_800_000_000,
     }
@@ -329,6 +330,43 @@ fn sync_roundtrip() {
     let parsed = bob_parses(msg, &alice);
     assert!(parsed.is_sync);
     assert_eq!(parsed.sync_json.as_deref(), Some(json));
+}
+
+#[test]
+fn status_update_roundtrip() {
+    let alice = account("alice@example.org");
+    let bob = account("bob@example.net");
+    let mut msg = message(
+        &alice,
+        Encryption::Asymmetric {
+            keys: vec![bob.public.clone()],
+        },
+        true,
+    );
+    let json = r#"{"updates":[{"payload":{"action":"vote","vote":[1]},"info":"Alice voted"}]}"#;
+    msg.text = "Webxdc Status Update".into();
+    msg.status_update = Some(json.into());
+    let parsed = bob_parses(msg, &bob);
+    assert_eq!(parsed.status_update.as_deref(), Some(json));
+    assert!(parsed.attachments.is_empty());
+}
+
+#[test]
+fn status_update_file_of_an_instance() {
+    let raw = "From: alice@example.org\r\nMessage-ID: <i@localhost>\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n\
+        --b\r\nContent-Type: text/plain\r\n\r\nhi\r\n\
+        --b\r\nContent-Type: application/webxdc+zip\r\nContent-Disposition: attachment; filename=poll.xdc\r\n\r\nPK\r\n\
+        --b\r\nContent-Type: application/json\r\nContent-Disposition: attachment; filename=status-update.json\r\n\r\n{\"updates\":[]}\r\n\
+        --b--\r\n";
+    let bob = account("bob@example.net");
+    let parsed = parse(raw.as_bytes(), ctx(&bob, vec![])).unwrap();
+    assert_eq!(parsed.status_update.as_deref(), Some("{\"updates\":[]}"));
+    let names: Vec<_> = parsed
+        .attachments
+        .iter()
+        .map(|a| a.filename.as_str())
+        .collect();
+    assert_eq!(names, ["poll.xdc"]);
 }
 
 #[test]

@@ -81,6 +81,8 @@ pub struct ParsedMessage {
     pub is_sync: bool,
     /// Its `multi-device-sync.json`, see core src/sync.rs.
     pub sync_json: Option<String>,
+    /// `status-update.json` of a webxdc status update or instance, see core src/webxdc.rs.
+    pub status_update: Option<String>,
 }
 
 fn key_info(addr: &str, key: &SignedPublicKey) -> KeyInfo {
@@ -202,6 +204,7 @@ struct Content {
     mdn_for: Vec<String>,
     is_sync: bool,
     sync_json: Option<String>,
+    status_update: Option<String>,
 }
 
 fn collect_content(part: &ParsedMail, out: &mut Content, budget: &mut usize) -> Result<()> {
@@ -215,6 +218,12 @@ fn collect_content(part: &ParsedMail, out: &mut Content, budget: &mut usize) -> 
                 .find(|p| p.ctype.mimetype.eq_ignore_ascii_case("application/json"))
                 .map(|p| p.get_body())
                 .transpose()?;
+            return Ok(());
+        }
+        if part.ctype.params.get("report-type").map(String::as_str) == Some("status-update") {
+            if let Some(json) = part.subparts.get(1) {
+                out.status_update = Some(json.get_body()?);
+            }
             return Ok(());
         }
         if part.ctype.params.get("report-type").map(String::as_str)
@@ -266,6 +275,12 @@ fn collect_content(part: &ParsedMail, out: &mut Content, budget: &mut usize) -> 
             out.is_reaction = true;
         }
         out.text = Some(text.replace("\r\n", "\n"));
+        return Ok(());
+    }
+
+    // Like core's mimeparser: an instance sent after its first updates carries them as this file.
+    if filename.as_deref() == Some("status-update.json") {
+        out.status_update = Some(part.get_body()?);
         return Ok(());
     }
 
@@ -461,6 +476,7 @@ pub fn parse(raw: &[u8], ctx: ParseContext) -> Result<ParsedMessage> {
         mdn_for: vec![],
         is_sync: false,
         sync_json: None,
+        status_update: None,
     };
     let mut budget = MAX_ATTACHMENT_BYTES;
     if let Some(inner) = &inner_mail {
@@ -489,5 +505,6 @@ pub fn parse(raw: &[u8], ctx: ParseContext) -> Result<ParsedMessage> {
         mdn_for: content.mdn_for,
         is_sync: content.is_sync,
         sync_json: content.sync_json,
+        status_update: content.status_update,
     })
 }

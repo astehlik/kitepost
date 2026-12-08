@@ -70,6 +70,7 @@ export interface ParsedMessage {
   mdn_for: string[];
   is_sync: boolean;
   sync_json: string | null;
+  status_update: string | null;
 }
 
 export interface ParseContext {
@@ -93,6 +94,7 @@ export interface OutgoingMessage {
   text: string;
   quote?: string;
   sync_json?: string;
+  status_update?: string;
   content_disposition?: string;
   headers: { name: string; value: string; kind: HeaderKind }[];
   gossip: { addr: string; key: string }[];

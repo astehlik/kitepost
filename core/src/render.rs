@@ -94,6 +94,9 @@ pub struct OutgoingMessage {
     /// Renders a multi-device sync message with this `multi-device-sync.json`, like core's sync.rs.
     #[serde(default)]
     pub sync_json: Option<String>,
+    /// Renders a webxdc status update with this `status-update.json`, like core's webxdc.rs.
+    #[serde(default)]
+    pub status_update: Option<String>,
     /// Renders core's keyupdate body, which only carries the attached key to contacts.
     #[serde(default)]
     pub keyupdate: bool,
@@ -266,7 +269,17 @@ pub fn render(req: OutgoingMessage) -> Result<RenderedEmail> {
                     .attachment("multi-device-sync.json"),
             ],
         ),
-        (None, None) => MimePart::new("text/plain", body_text(&req)),
+        (None, None) => match &req.status_update {
+            Some(json) => MimePart::new(
+                "multipart/report; report-type=status-update",
+                vec![
+                    MimePart::new("text/plain", body_text(&req)),
+                    MimePart::new("application/json", json.clone())
+                        .attachment("status-update.json"),
+                ],
+            ),
+            None => MimePart::new("text/plain", body_text(&req)),
+        },
     };
     if let Some(disposition) = &req.content_disposition {
         main_part = main_part.header("Content-Disposition", Raw::new(disposition.clone()));
