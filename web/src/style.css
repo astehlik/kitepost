@@ -2422,3 +2422,26 @@ button.emoji.more {
 .call-button:hover {
   filter: brightness(1.15);
 }
+.local-bridge .steps li + li {
+  margin-top: 0.6rem;
+}
+.local-bridge code.command {
+  display: block;
+  margin: 0.4rem 0;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.local-bridge .hint {
+  margin: 0.4rem 0 0;
+}
+.local-bridge-status p {
+  margin: 0.5rem 0;
+}
+.local-bridge-note {
+  margin: -0.4rem 0 0;
+}

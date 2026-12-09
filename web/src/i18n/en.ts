@@ -49,6 +49,8 @@ export const en = {
   'setup.relayHintAuto': 'Leave empty to have one chosen automatically.',
   'setup.relayAutoPlaceholder': 'chosen automatically',
   'setup.relayList': 'List of chatmail relays',
+  'setup.newViaLocal':
+    'This server creates new addresses only with an invite. Your address is created on another chatmail relay, connected through a bridge on this computer.',
   'setup.relayAuto': 'The server for your address is picked automatically. To choose one yourself, open “Advanced”.',
   'setup.newText':
     'Enter the name your contacts should see. Your address is created for you; you do not need a password.',
@@ -92,6 +94,8 @@ export const en = {
   'backup.unsecured':
     'This profile exists only in this browser so far. Export a backup or set up your phone, so that your chats are not lost if the browser data is deleted.',
   'way.new': 'Create a new profile',
+  'way.newInviteLocal':
+    'A new address on this server needs an invite link; ask the person who runs it. Without one, your profile is created on another relay through a bridge on this computer.',
   'way.newInvite': 'To create a new profile on this server, you need an invite link. Ask the person who runs it.',
   'way.newShort': 'Get a new address of your own. It is created for you; you only enter a name.',
   'way.deltaChatShort':
@@ -532,6 +536,35 @@ export const en = {
   'net.bridgeBlocked':
     'This page may not connect to the bridge at {origin}. Only this server’s own bridge can be used, unless its operator allows another one.',
   'relays.notAllowed': 'This server does not connect to this relay.',
+  'net.localBridgeDown': 'The bridge on this computer does not answer. Is it running?',
+  'relays.viaLocal': 'Through the bridge on this computer.',
+  'localBridge.title': 'Bridge on this computer',
+  'localBridge.use': 'Use a bridge on this computer',
+  'localBridge.intro':
+    'This server only connects to certain relays. A small program on your computer can connect Postmännche to the others: the connection then runs over your own internet access. The program only passes on encrypted data.',
+  'localBridge.system': 'Your system',
+  'localBridge.download': 'Download the bridge:',
+  'localBridge.runTerminal': 'Open a terminal and start it:',
+  'localBridge.runPowershell': 'Open PowerShell and start it:',
+  'localBridge.runDocker': 'Start it with Docker:',
+  'localBridge.copy': 'Copy command',
+  'localBridge.windowsWarning':
+    'Windows may warn that the program is unknown. Choose “More info” and then “Run anyway”.',
+  'localBridge.keepOpen':
+    'Keep the window open while you use Postmännche. If your browser asks whether this page may access devices on your local network, allow it.',
+  'localBridge.address': 'Address of the bridge',
+  'localBridge.check': 'Check and use',
+  'localBridge.notReachable':
+    'The bridge does not answer at {url}. Is it running, and was it started with the address of this page?',
+  'localBridge.more': 'More about the bridge on your computer',
+  'localBridge.otherRelays': 'Address on another relay? That works through a bridge on this computer.',
+  'localBridge.setUp': 'Set it up',
+  'localBridge.inUse': 'Other relays go through the bridge on this computer ({url}).',
+  'localBridge.required': 'Set up the bridge on this computer first.',
+  'localBridge.current': 'Relays that this server does not connect to go through the bridge on this computer ({url}).',
+  'localBridge.change': 'Change bridge',
+  'localBridge.unused': 'No relay needs the bridge on this computer ({url}) any more.',
+  'localBridge.remove': 'Stop using it',
   'relays.loginFailed': 'The relay rejected the address or the password.',
   'relays.remove': 'Remove relay',
   'relays.removeAsk': 'Remove relay "{addr}"?',

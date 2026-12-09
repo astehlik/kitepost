@@ -19,7 +19,20 @@ import pytest
 from deltachat_rpc_client import DeltaChat, EventType, Rpc
 from playwright.sync_api import expect
 
-from helpers import INVITE, PORT, RELAY, RELAY_IP, ROOT, TIMEOUT, configure, create_profile, new_chat, wait_event
+from helpers import (
+    INVITE,
+    LOCAL_BRIDGE_PORT,
+    PORT,
+    RELAY,
+    RELAY_IP,
+    ROOT,
+    TIMEOUT,
+    URL,
+    configure,
+    create_profile,
+    new_chat,
+    wait_event,
+)
 
 expect.set_options(timeout=TIMEOUT)
 
@@ -125,7 +138,8 @@ def bridge():
         **os.environ,
         "PORT": str(PORT),
         "HOST_MAP": f"{RELAY}={RELAY_IP}" if RELAY_IP else "",
-        "CONNECT_SRC": f"ws://127.0.0.1:3340 http://127.0.0.1:3340 {INVITE.rstrip('/')}",
+        # The local bridge sources of LOCAL_BRIDGE=1, without the config.json that the setting adds.
+        "CONNECT_SRC": f"ws://127.0.0.1:3340 http://127.0.0.1:3340 {INVITE.rstrip('/')} ws://127.0.0.1:* http://127.0.0.1:*",
     }
     with socket.socket() as probe:
         if probe.connect_ex(("127.0.0.1", PORT)) == 0:
@@ -144,6 +158,30 @@ def bridge():
                 raise RuntimeError("bridge did not start")
             time.sleep(0.2)
     yield proc
+    proc.terminate()
+    proc.wait()
+
+
+@pytest.fixture(scope="session")
+def local_bridge():
+    """A bridge started like on a user's computer, for this worker's web client; yields its address."""
+    port = LOCAL_BRIDGE_PORT
+    env = {**os.environ, "HOST_MAP": f"{RELAY}={RELAY_IP}" if RELAY_IP else ""}
+    proc = subprocess.Popen(
+        ["node", str(ROOT / "bridge/server.mjs"), "--origin", URL, "--port", str(port)],
+        env=env,
+    )
+    deadline = time.time() + 20
+    while True:
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/healthz", timeout=1)
+            break
+        except OSError:
+            if time.time() > deadline or proc.poll() is not None:
+                proc.terminate()
+                raise RuntimeError("local bridge did not start")
+            time.sleep(0.2)
+    yield f"ws://127.0.0.1:{port}/"
     proc.terminate()
     proc.wait()
 

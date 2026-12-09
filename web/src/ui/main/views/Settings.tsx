@@ -1,7 +1,8 @@
 import { defineComponent, ref, watch } from 'vue';
 import { MAX_RELAYS } from '../../../dc/client';
 import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../../../i18n';
-import { canHandoff } from '../../lib/config';
+import { canHandoff, LOCAL_BRIDGE } from '../../lib/config';
+import { localBridgeDialog } from '../../dialogs/local-bridge';
 import { bridgePolicy, relayAllowed, type BridgePolicy } from '../../../net/policy';
 import { addRelayDialog, editRelayDialog } from '../../dialogs/relays';
 import { blockedDialog } from '../../dialogs/contacts';
@@ -47,7 +48,7 @@ export const SettingsView = defineComponent({
     };
     const name = ref(client.config.displayName);
     const policy = ref<BridgePolicy>();
-    void bridgePolicy(client.config.bridgeUrl).then(p => {
+    void bridgePolicy(client.config.bridges.server).then(p => {
       policy.value = p;
     });
     watch(
@@ -103,6 +104,9 @@ export const SettingsView = defineComponent({
 
     function relays() {
       const addrs = client.selfAddrs();
+      const local = client.config.bridges.local;
+      const viaServer = (a: string) => relayAllowed(policy.value, client.relayHost(a) ?? a.split('@')[1]);
+      const setUpLocal = () => localBridgeDialog(ov, local, url => client.setLocalBridge(url));
       const remove = (a: string) =>
         textDialog(ov, t('relays.removeAsk', { addr: a }), t('relays.removeText'), [
           { label: t('cancel') },
@@ -116,7 +120,9 @@ export const SettingsView = defineComponent({
               <li key={a}>
                 <span>
                   {a}
-                  {relayAllowed(policy.value, client.relayHost(a) ?? a.split('@')[1]) ? null : (
+                  {viaServer(a) ? null : local ? (
+                    <small class="hint">{t('relays.viaLocal')}</small>
+                  ) : (
                     <small class="error">{t('relays.notAllowed')}</small>
                   )}
                 </span>
@@ -139,6 +145,31 @@ export const SettingsView = defineComponent({
               </li>
             ))}
           </ul>
+          {LOCAL_BRIDGE && local && addrs.every(viaServer) ? (
+            <div class="local-bridge-status">
+              <p>{t('localBridge.unused', { url: local })}</p>
+              <div class="row">
+                <button type="button" onClick={() => save(() => client.setLocalBridge(undefined))}>
+                  {t('localBridge.remove')}
+                </button>
+              </div>
+            </div>
+          ) : LOCAL_BRIDGE && local ? (
+            <div class="local-bridge-status">
+              <p>{t('localBridge.current', { url: local })}</p>
+              <div class="row">
+                <button type="button" onClick={setUpLocal}>
+                  {t('localBridge.change')}
+                </button>
+              </div>
+            </div>
+          ) : LOCAL_BRIDGE && !addrs.every(viaServer) ? (
+            <div class="row">
+              <button type="button" onClick={setUpLocal}>
+                {t('localBridge.use')}
+              </button>
+            </div>
+          ) : null}
           {addrs.length < MAX_RELAYS ? (
             <div class="row">
               <button type="button" onClick={() => void addRelayDialog(ov, client)}>

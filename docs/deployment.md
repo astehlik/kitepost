@@ -24,6 +24,11 @@ Delta Chat: a profile with several relays connects to each of them. The bridge p
 `<bridge>/policy`; the client offers only those relays for new addresses, names them on the login
 form and marks the profile's other relays in the settings.
 
+With `LOCAL_BRIDGE=1`, users reach the other relays through a bridge on their own computer
+([local bridge](local-bridge.md)): their traffic to those relays leaves from their own address, not
+from your server's. The setting adds `127.0.0.1` and `localhost` to the CSP's `connect-src`, and the
+client then offers the setup where a relay is refused.
+
 ### Images
 
 CI publishes `ghcr.io/<owner>/postmaennche-{app,bridge,invite}` after all jobs on `main` passed:
@@ -73,7 +78,9 @@ The relay's nginx owns port 443. Add Postmännche's locations to its HTTPS serve
 When open registration is closed (`/etc/chatmail-nocreate`), the invite service hands out one-time
 links that create accounts. It runs on the relay host as the relay's `vmail` user and writes
 accounts into its mailbox directory. Set `SIGNUP=invite` for the app, so the client creates no new
-addresses on `DEFAULT_RELAY` and tells people to ask for an invite link instead.
+addresses on `DEFAULT_RELAY` and tells people to ask for an invite link instead. With
+`LOCAL_BRIDGE=1` it still offers new profiles, on another chatmail relay through the bridge on the
+user's computer.
 
 ```sh
 docker compose --profile invite up -d   # set MAIL_DOMAIN, INVITE_ADMIN_TOKEN, CHATMAIL_MAILBOXES_DIR

@@ -6,6 +6,8 @@ import { parseTransfer, transferRelayHost } from '../../dc/transfer-link';
 import { t } from '../../i18n';
 import { blockedByCsp, whenBlockedByCsp } from '../../net/csp';
 import { BridgeBlocked, RelayNotAllowed } from '../../net/tlssocket';
+import { LocalBridgeDown } from '../../net/route';
+import { localBridgeNote, localBridgeOffer, needsLocalBridge, setupLocalBridge } from './local-bridge-offer';
 import { Store } from '../../store';
 import { importKeypair, publicKeyInfo } from '../../wasm';
 import { startMain } from '../main/MainView';
@@ -27,14 +29,18 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
   const backup = ref<HTMLInputElement>();
   const takeButton = ref<HTMLButtonElement>();
   const importButton = ref<HTMLButtonElement>();
+  const localBridge = ref(false);
+  /** Repeats the last import once the bridge on this computer is set up. */
+  let retry: (() => unknown) | undefined;
 
   const importFrom = async (blob: Blob) => {
     const profile = await readBackup(fileReader(blob), blob.size, importKeypair, publicKeyInfo, text => {
       status.value = text;
     });
     status.value = t('import.signingIn', { addr: profile.addr });
-    return DcClient.importBackup(store, profile, advanced.url()).catch(e => {
-      if (e instanceof RelayNotAllowed || e instanceof BridgeBlocked) throw e;
+    const bridges = { server: advanced.url(), local: setupLocalBridge.value };
+    return DcClient.importBackup(store, profile, bridges).catch(e => {
+      if (e instanceof RelayNotAllowed || e instanceof BridgeBlocked || e instanceof LocalBridgeDown) throw e;
       throw new Error(t('import.loginFailed', { host: profile.host, error: message(e) }));
     });
   };
@@ -67,6 +73,7 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
   };
   const run = async (button: HTMLButtonElement, job: () => Promise<DcClient | undefined>) => {
     error.value = undefined;
+    localBridge.value = false;
     status.value = '';
     busy.value = true;
     try {
@@ -79,6 +86,7 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
       }
     } catch (e) {
       error.value = message(e);
+      localBridge.value = needsLocalBridge(e);
     } finally {
       status.value = undefined;
       busy.value = false;
@@ -86,6 +94,7 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
   };
   const scan = (ev: MouseEvent) =>
     run(ev.currentTarget as HTMLButtonElement, async () => {
+      retry = undefined;
       const qr =
         way === 'deltaChat'
           ? await scanQr(pageOverlays(), t('import.scanTitle'), t('import.scanHint'), text => !!parseTransfer(text))
@@ -100,10 +109,13 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
   const onFile = () => {
     const file = backup.value!.files?.[0];
     backup.value!.value = '';
-    if (file) void run(importButton.value!, () => importFrom(file));
+    if (!file) return;
+    retry = () => run(importButton.value!, () => importFrom(file));
+    void retry();
   };
   const take = () =>
     run(takeButton.value!, async () => {
+      retry = take;
       const parsed = parseTransfer(code.value);
       if (!parsed) throw new Error(t('transfer.invalid'));
       return receiveFrom(parsed);
@@ -131,6 +143,7 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
         <p class="error" hidden={!error.value}>
           {error.value}
         </p>
+        {localBridge.value ? localBridgeOffer(() => retry?.()) : null}
       </div>
     );
     const importButtonEl = (
@@ -165,7 +178,7 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
             <p class="hint">{t('import.scanNote')}</p>
             <div class="row">{scanButton}</div>
           </details>
-          {advanced.render()}
+          {advanced.render(localBridgeNote())}
           <StepActions back={back}>{importButtonEl}</StepActions>
         </div>
       );
@@ -196,7 +209,7 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
           <div class="row">{importButtonEl}</div>
           {fileInput}
         </details>
-        {advanced.render()}
+        {advanced.render(localBridgeNote())}
         <StepActions back={back}>
           <button type="button" class="primary" ref={takeButton} onClick={() => void take()}>
             {t('transfer.take')}

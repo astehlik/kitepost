@@ -62,15 +62,17 @@ const STATIC_DIR =
     ? ''
     : resolve(process.env.STATIC_DIR ?? new URL('../web/dist', import.meta.url).pathname);
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
+// Like docker/app/16-local-bridge.envsh.
+const LOCAL_BRIDGE_SRC = 'ws://127.0.0.1:* http://127.0.0.1:* ws://localhost:* http://localhost:*';
 // Like the app image's config.json, for running the client from the bridge in development.
-const APP_CONFIG =
-  process.env.DEFAULT_RELAY !== undefined || process.env.HANDOFF_URL !== undefined || process.env.SIGNUP !== undefined
-    ? JSON.stringify({
-        defaultRelay: process.env.DEFAULT_RELAY ?? '',
-        handoffUrl: process.env.HANDOFF_URL ?? '',
-        signup: process.env.SIGNUP ?? 'open',
-      })
-    : '';
+const APP_CONFIG = ['DEFAULT_RELAY', 'HANDOFF_URL', 'SIGNUP', 'LOCAL_BRIDGE'].some(k => process.env[k] !== undefined)
+  ? JSON.stringify({
+      defaultRelay: process.env.DEFAULT_RELAY ?? '',
+      handoffUrl: process.env.HANDOFF_URL ?? '',
+      signup: process.env.SIGNUP ?? 'open',
+      localBridge: process.env.LOCAL_BRIDGE === '1',
+    })
+  : '';
 const ALLOWED_PORTS = new Set((process.env.ALLOWED_PORTS ?? '993,465').split(',').map(Number));
 const ALLOWED_HOSTS = (process.env.ALLOWED_HOSTS ?? '')
   .split(',')
@@ -174,7 +176,9 @@ const csp = (scriptHashes = '') =>
     "style-src 'self'",
     "img-src 'self' blob: data:",
     "media-src 'self' blob:",
-    `connect-src 'self' ${process.env.CONNECT_SRC ?? ''}`.trim(),
+    `connect-src 'self' ${process.env.CONNECT_SRC ?? ''} ${process.env.LOCAL_BRIDGE === '1' ? LOCAL_BRIDGE_SRC : ''}`
+      .replace(/\s+/g, ' ')
+      .trim(),
     "worker-src 'self'",
     "object-src 'none'",
     "base-uri 'none'",

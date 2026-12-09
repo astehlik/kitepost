@@ -20,6 +20,9 @@ export class BridgeBlocked extends Error {
   }
 }
 
+/** The bridge did not accept the WebSocket connection. */
+export class BridgeUnreachable extends Error {}
+
 /** A TLS stream to `host:port`, tunnelled through the WebSocket bridge. */
 export class TlsSocket {
   private buf = new Uint8Array(64 * 1024);
@@ -74,7 +77,7 @@ export class TlsSocket {
       };
       const failed = async () => {
         if (await blockedByCsp(url.host)) sock.fail(new BridgeBlocked(url.origin));
-        else sock.fail(new Error(`bridge connection to ${host}:${port} failed`));
+        else sock.fail(new BridgeUnreachable(`bridge connection to ${host}:${port} failed`));
       };
       ws.onerror = () => void failed();
       ws.onclose = ev => {

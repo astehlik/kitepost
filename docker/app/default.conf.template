@@ -6,7 +6,7 @@ server {
     charset utf-8;
 
     # 'wasm-unsafe-eval' only permits compiling WebAssembly, not JavaScript eval.
-    add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' __INLINE_SCRIPT_HASHES__; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' ${CONNECT_SRC}; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' __INLINE_SCRIPT_HASHES__; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' ${CONNECT_SRC} ${LOCAL_BRIDGE_SRC}; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
     add_header X-Content-Type-Options nosniff always;
     add_header Referrer-Policy no-referrer always;
     add_header Cross-Origin-Opener-Policy same-origin always;
@@ -16,7 +16,7 @@ server {
     location = /config.json {
         default_type application/json;
         expires -1;
-        return 200 '{"bridgeUrl":"${BRIDGE_URL}","defaultRelay":"${DEFAULT_RELAY}","handoffUrl":"${HANDOFF_URL}","signup":"${SIGNUP}"}';
+        return 200 '{"bridgeUrl":"${BRIDGE_URL}","defaultRelay":"${DEFAULT_RELAY}","handoffUrl":"${HANDOFF_URL}","signup":"${SIGNUP}","localBridge":${LOCAL_BRIDGE_JSON}}';
     }
 
     # The webxdc apps run in sandboxed frames with an opaque origin and a CSP that allows only their own code.

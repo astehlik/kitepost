@@ -4,6 +4,7 @@ import type { DcClient } from '../../dc/client';
 import { t } from '../../i18n';
 import { ImapClient } from '../../net/imap';
 import { bridgePolicy } from '../../net/policy';
+import { viaBridge, type Bridges } from '../../net/route';
 import { autoRelayCandidates, newAddressDefault, newAddressRelays } from '../lib/config';
 import { dialog } from '../overlays/dialog';
 import { randomAlnum } from '../lib/encoding';
@@ -13,9 +14,9 @@ import { RelayChoice } from '../components/RelayChoice';
 import type { Overlays } from '../overlays/host';
 
 /** A new random address on the first candidate relay that answers through the bridge. */
-export function createOnAnyRelay<T>(bridgeUrl: string, hosts: readonly string[], use: (host: string) => Promise<T>) {
+export function createOnAnyRelay<T>(bridges: Bridges, hosts: readonly string[], use: (host: string) => Promise<T>) {
   const probe = async (host: string) => {
-    (await ImapClient.connect(bridgeUrl, host, 993, 10_000)).close();
+    (await viaBridge(bridges, host, url => ImapClient.connect(url, host, 993, 10_000))).close();
   };
   return onFirstWorkingRelay(hosts, probe, use).catch(e => {
     throw e instanceof NoRelayReachable ? new Error(t('setup.noRelay')) : e;
@@ -55,7 +56,8 @@ export function editRelayDialog(ov: Overlays, client: DcClient, addr: string) {
 
 /** Like the setup: a new random address on a chatmail relay, or the login of an existing address. */
 export async function addRelayDialog(ov: Overlays, client: DcClient) {
-  const policy = await bridgePolicy(client.config.bridgeUrl);
+  // With a bridge on this computer, every relay can be reached.
+  const policy = client.config.bridges.local ? { hosts: [] } : await bridgePolicy(client.config.bridges.server);
   const used = new Set(client.selfAddrs().map(a => a.split('@')[1]));
   const fixed = newAddressRelays(policy)?.filter(h => !used.has(h));
   const suggested = fixed ? '' : newAddressDefault(policy);
@@ -147,5 +149,5 @@ export async function addRelayDialog(ov: Overlays, client: DcClient) {
 
 function addNewRelay(client: DcClient, host: string, candidates: string[]) {
   const add = (h: string) => client.addRelay(`${randomAlnum(9)}@${h}`, randomAlnum(22));
-  return host ? add(host) : createOnAnyRelay(client.config.bridgeUrl, candidates, add);
+  return host ? add(host) : createOnAnyRelay(client.config.bridges, candidates, add);
 }

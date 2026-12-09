@@ -7,6 +7,8 @@ import {
   autoRelayCandidates,
   BRIDGE_POLICY,
   canCreateAddress,
+  LOCAL_BRIDGE,
+  newAddressViaLocalBridge,
   DEFAULT_BRIDGE,
   handoffBase,
   newAddressDefault,
@@ -24,6 +26,13 @@ import { ActionCard } from '../components/ActionCard';
 import { Field } from '../components/Field';
 import { StepActions } from '../components/StepActions';
 import { RelayChoice } from '../components/RelayChoice';
+import {
+  LocalBridgeRequired,
+  localBridgeNote,
+  localBridgeOffer,
+  needsLocalBridge,
+  setupLocalBridge,
+} from './local-bridge-offer';
 
 type Way = keyof typeof WAY_ICONS;
 
@@ -68,7 +77,9 @@ export function renderAccountSetup(store: Store) {
           />
         ))}
       </div>
-      {canCreateAddress() ? null : <p class="hint">{t('way.newInvite')}</p>}
+      {newAddressRelays()?.length === 0 ? (
+        <p class="hint">{t(LOCAL_BRIDGE ? 'way.newInviteLocal' : 'way.newInvite')}</p>
+      ) : null}
     </nav>
   ));
 }
@@ -124,24 +135,34 @@ function profileForm(store: Store, way: 'new' | 'login', back?: () => void) {
   const name = ref('');
   const addr = ref(onboarding.login?.addr ?? '');
   const password = ref(onboarding.login?.password ?? '');
-  const fixedRelays = newAddressRelays();
+  const viaLocal = way === 'new' && newAddressViaLocalBridge();
+  const fixedRelays = viaLocal ? undefined : newAddressRelays();
   const relay = ref(newAddressDefault());
   const autoRelay = !fixedRelays && !relay.value && autoRelayCandidates().length > 0;
   const status = ref<string>();
   const advanced = bridgeSettings();
+  const bridges = () => ({ server: advanced.url(), local: setupLocalBridge.value });
   const form = formJob();
   const setup = (params: { addr: string; password: string }) =>
-    DcClient.setup(store, { ...params, displayName: name.value, bridgeUrl: advanced.url() });
+    DcClient.setup(store, {
+      ...params,
+      displayName: name.value,
+      bridges: bridges(),
+    });
   const createOn = (host: string) => {
     status.value = t('setup.creatingOn', { host });
     return setup({ addr: `${randomAlnum(9)}@${host}`, password: randomAlnum(22) });
   };
   const createAutomatically = () => {
     status.value = t('setup.searchingRelay');
-    return createOnAnyRelay(advanced.url(), autoRelayCandidates(), createOn);
+    return createOnAnyRelay(bridges(), autoRelayCandidates(), createOn);
   };
+  const formEl = ref<HTMLFormElement>();
+  const localBridge = ref(false);
   const submit = form.submit(async () => {
+    localBridge.value = false;
     try {
+      if (viaLocal && !setupLocalBridge.value) throw new LocalBridgeRequired();
       const host = relay.value.trim().toLowerCase();
       const client =
         way === 'login'
@@ -150,6 +171,9 @@ function profileForm(store: Store, way: 'new' | 'login', back?: () => void) {
             ? await createOn(host)
             : await createAutomatically();
       await finishSetup(client);
+    } catch (e) {
+      localBridge.value = needsLocalBridge(e);
+      throw e;
     } finally {
       status.value = undefined;
     }
@@ -180,7 +204,7 @@ function profileForm(store: Store, way: 'new' | 'login', back?: () => void) {
       </label>
     );
     return (
-      <form class={form.busy.value ? 'busy' : ''} onSubmit={submit}>
+      <form class={form.busy.value ? 'busy' : ''} onSubmit={submit} ref={formEl}>
         {way === 'new' ? <p>{t('setup.newText')}</p> : fromInvite ? null : <p>{t('setup.existingHint')}</p>}
         {way === 'login'
           ? [
@@ -202,6 +226,7 @@ function profileForm(store: Store, way: 'new' | 'login', back?: () => void) {
                   {...bind(addr)}
                 />
               </Field>,
+              !fromInvite && BRIDGE_POLICY?.hosts.length ? localBridgeNote() : null,
               <Field label={t('setup.password')}>
                 <input type="password" autocomplete="current-password" required {...bind(password)} />
               </Field>,
@@ -217,6 +242,8 @@ function profileForm(store: Store, way: 'new' | 'login', back?: () => void) {
                     relay.value = h;
                   }}
                 />
+              ) : viaLocal ? (
+                localBridgeNote(t('setup.newViaLocal'))
               ) : autoRelay ? (
                 <p class="hint">{t('setup.relayAuto')}</p>
               ) : (
@@ -228,6 +255,7 @@ function profileForm(store: Store, way: 'new' | 'login', back?: () => void) {
           {status.value}
         </p>
         {form.errorLine()}
+        {localBridge.value ? localBridgeOffer(() => formEl.value?.requestSubmit()) : null}
         <StepActions back={back}>
           <button class="primary" type="submit">
             {t(way === 'new' ? 'setup.create' : 'setup.login')}

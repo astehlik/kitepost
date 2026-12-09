@@ -54,6 +54,8 @@ export const de: Record<keyof typeof en, string> = {
   'setup.relayHintAuto': 'Leer lassen, um eines automatisch wählen zu lassen.',
   'setup.relayAutoPlaceholder': 'automatisch gewählt',
   'setup.relayList': 'Liste der Chatmail-Relays',
+  'setup.newViaLocal':
+    'Dieser Server legt neue Adressen nur mit Einladung an. Deine Adresse wird auf einem anderen Chatmail-Relay angelegt, verbunden über eine Bridge auf diesem Computer.',
   'setup.relayAuto':
     'Der Server für deine Adresse wird automatisch gewählt. Um selbst einen zu wählen, öffne „Erweitert“.',
   'setup.newText':
@@ -99,6 +101,8 @@ export const de: Record<keyof typeof en, string> = {
   'backup.unsecured':
     'Dieses Profil gibt es bisher nur in diesem Browser. Exportiere ein Backup oder richte dein Handy ein, damit deine Chats nicht verloren gehen, wenn die Browserdaten gelöscht werden.',
   'way.new': 'Neues Profil erstellen',
+  'way.newInviteLocal':
+    'Eine neue Adresse auf diesem Server braucht einen Einladungslink; frag die Person, die ihn betreibt. Ohne Einladung wird dein Profil auf einem anderen Relay angelegt, über eine Bridge auf diesem Computer.',
   'way.newInvite':
     'Für ein neues Profil auf diesem Server brauchst du einen Einladungslink. Frag die Person, die ihn betreibt.',
   'way.newShort': 'Du bekommst eine neue, eigene Adresse. Sie wird für dich angelegt, du gibst nur einen Namen ein.',
@@ -559,6 +563,36 @@ export const de: Record<keyof typeof en, string> = {
   'net.bridgeBlocked':
     'Diese Seite darf sich nicht mit der Bridge unter {origin} verbinden. Nur die Bridge dieses Servers ist nutzbar, außer sein Betreiber lässt eine andere zu.',
   'relays.notAllowed': 'Dieser Server verbindet sich nicht mit diesem Relay.',
+  'net.localBridgeDown': 'Die Bridge auf diesem Computer antwortet nicht. Läuft sie?',
+  'relays.viaLocal': 'Über die Bridge auf diesem Computer.',
+  'localBridge.title': 'Bridge auf diesem Computer',
+  'localBridge.use': 'Bridge auf diesem Computer verwenden',
+  'localBridge.intro':
+    'Dieser Server verbindet sich nur mit bestimmten Relays. Ein kleines Programm auf deinem Computer kann Postmännche mit den anderen verbinden: Die Verbindung läuft dann über deinen eigenen Internetzugang. Das Programm reicht nur verschlüsselte Daten weiter.',
+  'localBridge.system': 'Dein System',
+  'localBridge.download': 'Lade die Bridge herunter:',
+  'localBridge.runTerminal': 'Öffne ein Terminal und starte sie:',
+  'localBridge.runPowershell': 'Öffne die PowerShell und starte sie:',
+  'localBridge.runDocker': 'Starte sie mit Docker:',
+  'localBridge.copy': 'Befehl kopieren',
+  'localBridge.windowsWarning':
+    'Windows warnt vielleicht, dass das Programm unbekannt ist. Wähle „Weitere Informationen“ und dann „Trotzdem ausführen“.',
+  'localBridge.keepOpen':
+    'Lass das Fenster offen, solange du Postmännche nutzt. Wenn dein Browser fragt, ob diese Seite auf Geräte in deinem lokalen Netzwerk zugreifen darf, erlaube es.',
+  'localBridge.address': 'Adresse der Bridge',
+  'localBridge.check': 'Prüfen und verwenden',
+  'localBridge.notReachable':
+    'Die Bridge antwortet nicht unter {url}. Läuft sie, und wurde sie mit der Adresse dieser Seite gestartet?',
+  'localBridge.more': 'Mehr über die Bridge auf deinem Computer',
+  'localBridge.otherRelays': 'Adresse auf einem anderen Relay? Das geht über eine Bridge auf diesem Computer.',
+  'localBridge.setUp': 'Einrichten',
+  'localBridge.inUse': 'Andere Relays laufen über die Bridge auf diesem Computer ({url}).',
+  'localBridge.required': 'Richte zuerst die Bridge auf diesem Computer ein.',
+  'localBridge.current':
+    'Relays, mit denen sich dieser Server nicht verbindet, laufen über die Bridge auf diesem Computer ({url}).',
+  'localBridge.change': 'Bridge ändern',
+  'localBridge.unused': 'Kein Relay braucht die Bridge auf diesem Computer ({url}) noch.',
+  'localBridge.remove': 'Nicht mehr verwenden',
   'relays.loginFailed': 'Das Relay hat die Adresse oder das Passwort abgelehnt.',
   'relays.remove': 'Relay entfernen',
   'relays.removeAsk': 'Relay „{addr}“ entfernen?',

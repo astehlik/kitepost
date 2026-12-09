@@ -1,3 +1,4 @@
+import type { Bridges } from '../net/route';
 import type { AttachmentData } from '../wasm';
 import type { MediaInfo } from './media-headers';
 import type { VcardContact } from './vcard';
@@ -38,7 +39,7 @@ export interface Config {
   inviteNumber: string;
   uidValidity: number;
   lastUid: number;
-  bridgeUrl: string;
+  bridges: Bridges;
   /** Another device uses this profile: copy sent messages to self, as core's bcc_self does. */
   bccSelf?: boolean;
   /** Request and send read receipts, on unless turned off, like core's mdns_enabled. */

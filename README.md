@@ -66,6 +66,7 @@ and the invite service.
 
 - [Deployment](docs/deployment.md)
 - [Security model and build verification](docs/security.md)
+- [Bridge on your computer](docs/local-bridge.md)
 - [Development and tests](docs/development.md)
 - [Patches proposed upstream](docs/upstream/README.md)
 

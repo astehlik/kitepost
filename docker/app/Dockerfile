@@ -48,7 +48,9 @@ ENV BRIDGE_URL=../bridge \
     DEFAULT_RELAY= \
     HANDOFF_URL=../join/ \
     SIGNUP=open \
+    LOCAL_BRIDGE=0 \
     CONNECT_SRC=""
 COPY --from=web /src/default.conf.template /etc/nginx/templates/default.conf.template
+COPY --chmod=0755 docker/app/16-local-bridge.envsh /docker-entrypoint.d/
 COPY --from=web /src/web/dist /usr/share/nginx/html
 EXPOSE 8080

@@ -1,0 +1,140 @@
+import { ref } from 'vue';
+import { t } from '../../i18n';
+import { bridgePolicy } from '../../net/policy';
+import { CopyButton } from '../components/CopyButton';
+import { Field } from '../components/Field';
+import { LOCAL_BRIDGE_DEFAULT } from '../lib/config';
+import { inputValue } from '../lib/dom';
+import { dialog } from '../overlays/dialog';
+import type { Overlays } from '../overlays/host';
+
+const RELEASES = 'https://github.com/astehlik/postmaennche/releases/latest/download/';
+const IMAGE = 'ghcr.io/astehlik/postmaennche-bridge:latest';
+const DOCS = 'https://github.com/astehlik/postmaennche/blob/main/docs/local-bridge.md';
+
+const SYSTEMS = {
+  windows: 'Windows',
+  'macos-arm64': 'macOS (Apple silicon)',
+  'macos-x64': 'macOS (Intel)',
+  'linux-x64': 'Linux (x86-64)',
+  'linux-arm64': 'Linux (ARM64)',
+  docker: 'Docker',
+} as const;
+type System = keyof typeof SYSTEMS;
+
+function guessSystem(): System {
+  const ua = navigator.userAgent;
+  if (/Windows/.test(ua)) return 'windows';
+  if (/Mac OS X|Macintosh/.test(ua)) return 'macos-arm64';
+  if (/aarch64|arm64/i.test(ua)) return 'linux-arm64';
+  return 'linux-x64';
+}
+
+const fileName = (system: Exclude<System, 'docker'>) =>
+  system === 'windows' ? 'postmaennche-bridge-windows-x64.exe' : `postmaennche-bridge-${system}`;
+
+function command(system: System, port: string) {
+  const origin = location.origin;
+  if (system === 'docker')
+    return `docker run --rm -p 127.0.0.1:${port}:${port} ${IMAGE} --origin ${origin} --host 0.0.0.0 --port ${port}`;
+  const file = fileName(system);
+  const portArg = port === '8793' ? '' : ` --port ${port}`;
+  if (system === 'windows') return `& "$HOME\\Downloads\\${file}" --origin ${origin}${portArg}`;
+  // Browsers mark downloads as quarantined; macOS then refuses to start an unsigned program.
+  const unquarantine = system.startsWith('macos') ? `xattr -c ${file} && ` : '';
+  return `cd ~/Downloads && chmod +x ${file} && ${unquarantine}./${file} --origin ${origin}${portArg}`;
+}
+
+/**
+ * Explains how to start the bridge on this computer and checks it; `use` gets its address once it
+ * answers.
+ */
+export function localBridgeDialog(ov: Overlays, current: string | undefined, use: (url: string) => unknown) {
+  const system = ref<System>(guessSystem());
+  const url = ref(current ?? LOCAL_BRIDGE_DEFAULT);
+  const port = () => {
+    try {
+      return new URL(url.value).port || '8793';
+    } catch {
+      return '8793';
+    }
+  };
+  dialog(
+    ov,
+    t('localBridge.title'),
+    () => {
+      const s = system.value;
+      const cmd = command(s, port());
+      return (
+        <div class="local-bridge">
+          <p>{t('localBridge.intro')}</p>
+          <Field label={t('localBridge.system')}>
+            <select
+              value={s}
+              onChange={(ev: Event) => {
+                system.value = (ev.target as HTMLSelectElement).value as System;
+              }}
+            >
+              {Object.entries(SYSTEMS).map(([value, label]) => (
+                <option value={value}>{label}</option>
+              ))}
+            </select>
+          </Field>
+          <ol class="steps">
+            {s === 'docker' ? null : (
+              <li>
+                {t('localBridge.download')}{' '}
+                <a href={RELEASES + fileName(s)} rel="noopener noreferrer">
+                  {fileName(s)}
+                </a>
+              </li>
+            )}
+            <li>
+              {t(
+                s === 'docker'
+                  ? 'localBridge.runDocker'
+                  : s === 'windows'
+                    ? 'localBridge.runPowershell'
+                    : 'localBridge.runTerminal',
+              )}
+              <code class="command">{cmd}</code>
+              <CopyButton label={t('localBridge.copy')} text={() => cmd} />
+              {s === 'windows' ? <p class="hint">{t('localBridge.windowsWarning')}</p> : null}
+            </li>
+            <li>{t('localBridge.keepOpen')}</li>
+          </ol>
+          <Field label={t('localBridge.address')}>
+            <input
+              type="text"
+              spellcheck="false"
+              value={url.value}
+              onInput={(ev: Event) => {
+                url.value = inputValue(ev);
+              }}
+            />
+          </Field>
+          <p class="hint">
+            <a href={DOCS} target="_blank" rel="noopener noreferrer">
+              {t('localBridge.more')}
+            </a>
+          </p>
+        </div>
+      );
+    },
+    [
+      { label: t('cancel') },
+      {
+        label: t('localBridge.check'),
+        primary: true,
+        onClick: async () => {
+          const address = url.value.trim();
+          const answer = await Promise.resolve(address)
+            .then(bridgePolicy)
+            .catch(() => undefined);
+          if (!answer) throw new Error(t('localBridge.notReachable', { url: address }));
+          await use(address);
+        },
+      },
+    ],
+  );
+}

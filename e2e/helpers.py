@@ -23,6 +23,8 @@ RELAY_IP = os.environ.get("RELAY_IP", "172.30.99.10")
 # Each pytest-xdist worker (gw0, gw1, ...) serves the web client through its own bridge.
 PORT = 8099 + int(os.environ.get("PYTEST_XDIST_WORKER", "gw0")[2:])
 URL = f"http://127.0.0.1:{PORT}/"
+# The bridge a user would start on their computer, see the local_bridge fixture.
+LOCAL_BRIDGE_PORT = 8300 + int(os.environ.get("PYTEST_XDIST_WORKER", "gw0")[2:])
 # APP_URL of the invite service in e2e/relay/compose.yaml.
 INVITE_APP_URL = "http://127.0.0.1:8080/"
 INVITE = "http://127.0.0.1:8084/"

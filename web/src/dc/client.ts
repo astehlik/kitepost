@@ -3,6 +3,7 @@ import { getLanguage, t, type Key } from '../i18n';
 import { ImapClient } from '../net/imap';
 import { SmtpClient, SmtpError } from '../net/smtp';
 import { BridgeBlocked, RelayNotAllowed } from '../net/tlssocket';
+import { LocalBridgeDown, viaBridge, type Bridges } from '../net/route';
 import { Store } from '../store';
 import { relayFromCore, type BackupProfile } from './backup';
 import { backupFileName, buildBackup, loginParams } from './backup-export';
@@ -184,7 +185,7 @@ export interface SetupParams {
   addr: string;
   password: string;
   displayName: string;
-  bridgeUrl: string;
+  bridges: Bridges;
 }
 
 let leaving = false;
@@ -235,7 +236,7 @@ export class DcClient extends EventTarget {
   static async setup(store: Store, p: SetupParams): Promise<DcClient> {
     const addr = p.addr.trim().toLowerCase();
     const domain = addr.split('@')[1];
-    const imap = await ImapClient.connect(p.bridgeUrl, domain);
+    const imap = await viaBridge(p.bridges, domain, url => ImapClient.connect(url, domain));
     try {
       // On chatmail relays the first login creates the account.
       await imap.login(addr, p.password);
@@ -255,7 +256,7 @@ export class DcClient extends EventTarget {
       inviteNumber: createId(),
       uidValidity: 0,
       lastUid: 0,
-      bridgeUrl: p.bridgeUrl,
+      bridges: p.bridges,
       addedAt: Math.floor(Date.now() / 1000),
     };
     await store.put('config', config);
@@ -264,8 +265,8 @@ export class DcClient extends EventTarget {
     return client;
   }
 
-  static async importBackup(store: Store, b: BackupProfile, bridgeUrl: string): Promise<DcClient> {
-    const imap = await ImapClient.connect(bridgeUrl, b.host);
+  static async importBackup(store: Store, b: BackupProfile, bridges: Bridges): Promise<DcClient> {
+    const imap = await viaBridge(bridges, b.host, url => ImapClient.connect(url, b.host));
     try {
       await imap.login(b.addr, b.password);
     } finally {
@@ -284,7 +285,7 @@ export class DcClient extends EventTarget {
       inviteNumber: b.inviteNumber ?? createId(),
       uidValidity: b.uidValidity,
       lastUid: b.lastUid,
-      bridgeUrl,
+      bridges,
       bccSelf: true,
       secured: true,
       addedAt: b.addedAt,
@@ -306,8 +307,13 @@ export class DcClient extends EventTarget {
 
   /** `progress` gets the share of the messages read so far. */
   static async load(store: Store, progress?: (share: number) => void): Promise<DcClient | undefined> {
-    const config = await store.get<Config>('config');
+    const config = await store.get<Config & { bridgeUrl?: string }>('config');
     if (!config) return undefined;
+    if (config.bridgeUrl !== undefined) {
+      config.bridges = { server: config.bridgeUrl };
+      delete config.bridgeUrl;
+      await store.put('config', config);
+    }
     const { messages: msgStore, list: stored } = await MessageStore.load(store, progress);
     const c = new DcClient(store, config, msgStore);
     for (const { value } of await store.list<Contact>('contact/')) c.contacts.set(value.fingerprint, value);
@@ -442,6 +448,26 @@ export class DcClient extends EventTarget {
   /** The server that one of the profile's addresses is reached at. */
   relayHost(addr: string): string | undefined {
     return this.mailbox(addr)?.host;
+  }
+
+  private imap(host: string) {
+    const c = this.config;
+    return viaBridge(c.bridges, host, url => ImapClient.connect(url, host));
+  }
+
+  private smtp(host: string) {
+    const c = this.config;
+    return viaBridge(c.bridges, host, url => SmtpClient.connect(url, host));
+  }
+
+  /** Uses the bridge on the user's computer for the relays that the server's bridge does not connect to. */
+  async setLocalBridge(url: string | undefined) {
+    this.config.bridges = { ...this.config.bridges, local: url };
+    await this.saveConfig();
+    this.changed('config');
+    for (const loop of this.loops.values()) loop.abort();
+    this.loops.clear();
+    this.startLoops();
   }
 
   /** The login and INBOX state of one of the profile's relays. */
@@ -1271,7 +1297,7 @@ export class DcClient extends EventTarget {
         let smtp: SmtpClient | undefined;
         try {
           // Like core's connect(), a relay that cannot be reached or rejects the login is skipped.
-          smtp = await SmtpClient.connect(config.bridgeUrl, relay.host);
+          smtp = await this.smtp(relay.host);
           await smtp.login(relay.addr, relay.password);
         } catch (e) {
           error = e;
@@ -2303,7 +2329,7 @@ export class DcClient extends EventTarget {
   /** The iroh relay the primary relay announces for "Add second device", like core's metadata. */
   async irohRelay(): Promise<string | undefined> {
     const c = this.config;
-    const imap = await ImapClient.connect(c.bridgeUrl, c.imapHost);
+    const imap = await this.imap(c.imapHost);
     try {
       await imap.login(c.addr, c.password);
       return await imap.serverMetadata('/shared/vendor/deltachat/irohrelay');
@@ -2313,8 +2339,8 @@ export class DcClient extends EventTarget {
   }
 
   private async checkLogin(addr: string, password: string, host: string) {
-    const imap = await ImapClient.connect(this.config.bridgeUrl, host).catch(e => {
-      if (e instanceof RelayNotAllowed || e instanceof BridgeBlocked) throw e;
+    const imap = await this.imap(host).catch(e => {
+      if (e instanceof RelayNotAllowed || e instanceof BridgeBlocked || e instanceof LocalBridgeDown) throw e;
       throw new Error(t('relays.unreachable', { host }));
     });
     try {
@@ -3277,7 +3303,7 @@ export class DcClient extends EventTarget {
       let imap: ImapClient | undefined;
       try {
         if (main()) this.setStatus('connecting');
-        imap = await ImapClient.connect(this.config.bridgeUrl, box.host);
+        imap = await this.imap(box.host);
         await imap.login(box.addr, box.password);
         await this.loadTurn(imap, box.addr);
         const sel = await imap.select('INBOX');

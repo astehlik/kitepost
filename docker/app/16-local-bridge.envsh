@@ -1,0 +1,6 @@
+# Sourced by nginx's entrypoint before the templates are rendered.
+if [ "$LOCAL_BRIDGE" = 1 ]; then
+  export LOCAL_BRIDGE_SRC="ws://127.0.0.1:* http://127.0.0.1:* ws://localhost:* http://localhost:*" LOCAL_BRIDGE_JSON=true
+else
+  export LOCAL_BRIDGE_SRC="" LOCAL_BRIDGE_JSON=false
+fi

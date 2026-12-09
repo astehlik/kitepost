@@ -38,6 +38,10 @@ export function bridgePolicy(bridgeUrl: string, base = location.href) {
       })
       .catch(() => undefined);
     cache.set(url, policy);
+    // A bridge that did not answer, e.g. a local one not started yet, is asked again next time.
+    void policy.then(p => {
+      if (!p) cache.delete(url);
+    });
   }
   return policy;
 }

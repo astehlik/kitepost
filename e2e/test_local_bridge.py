@@ -1,0 +1,188 @@
+"""Relays that the server's bridge refuses, reached through a bridge on the user's computer."""
+
+import json
+import secrets
+import urllib.error
+import urllib.request
+
+from playwright.sync_api import expect
+
+from helpers import (
+    LOCAL_BRIDGE_PORT,
+    RELAY,
+    URL,
+    import_backup,
+    reload_and_unlock,
+    set_passphrase,
+    skip_phone,
+)
+
+
+def refuse_test_relay(page, local_bridge=True):
+    """The server's bridge claims to allow only another relay; the real one connects anywhere."""
+    page.route("**/bridge/policy", lambda route: route.fulfill(json={"hosts": ["other.example.org"]}))
+    page.route("**/config.json", lambda route: route.fulfill(json={"localBridge": local_bridge}))
+
+
+def sockets_to_local_bridge(page):
+    urls = []
+    page.on("websocket", lambda ws: urls.append(ws.url))
+    return lambda: [u for u in urls if u.startswith(f"ws://127.0.0.1:{LOCAL_BRIDGE_PORT}/") and f"host={RELAY}" in u]
+
+
+def set_up_local_bridge(page, address):
+    page.get_by_role("button", name="Use a bridge on this computer").click()
+    dialog = page.locator("dialog", has_text="Bridge on this computer")
+    dialog.get_by_label("Address of the bridge").fill(address)
+    dialog.get_by_role("button", name="Check and use").click()
+    return dialog
+
+
+def test_local_bridge_serves_only_its_origin(local_bridge):
+    def get(path, origin):
+        req = urllib.request.Request(f"http://127.0.0.1:{LOCAL_BRIDGE_PORT}{path}", headers={"Origin": origin})
+        return urllib.request.urlopen(req)
+
+    with get("/policy", URL.rstrip("/")) as res:
+        assert json.load(res) == {"hosts": []}
+        assert res.headers["Access-Control-Allow-Origin"] == URL.rstrip("/")
+    with get("/policy", "https://evil.example") as res:
+        assert res.headers["Access-Control-Allow-Origin"] is None
+    try:
+        get("/", URL.rstrip("/"))
+        raise AssertionError("the local bridge served a page")
+    except urllib.error.HTTPError as e:
+        assert e.code == 404
+
+
+def test_login_through_the_local_bridge(page, local_bridge):
+    refuse_test_relay(page)
+    local_sockets = sockets_to_local_bridge(page)
+    set_passphrase(page)
+    page.get_by_role("button", name="Log in with address and password").click()
+    form = page.locator("form")
+    addr = "".join(secrets.choice("abcdefghijklmnopqrstuvwxyz0123456789") for _ in range(9)) + f"@{RELAY}"
+    form.locator(".field", has_text="E-mail address").locator("input").fill(addr)
+    form.locator(".field", has_text="Password").locator("input").fill(secrets.token_urlsafe(16))
+    page.get_by_role("button", name="Log in").click()
+    expect(form.locator(".error")).to_contain_text(f"This server does not connect to {RELAY}.")
+
+    dialog = set_up_local_bridge(page, "ws://127.0.0.1:9/")
+    expect(dialog.locator(".error")).to_contain_text("The bridge does not answer at ws://127.0.0.1:9/")
+    dialog.get_by_label("Address of the bridge").fill(local_bridge)
+    dialog.get_by_role("button", name="Check and use").click()
+    expect(dialog).to_be_hidden()
+    skip_phone(page)
+    expect(page.locator(".status.ok")).to_be_visible()
+    assert local_sockets()
+
+    page.get_by_role("button", name="Settings").first.click()
+    settings = page.locator(".settings")
+    expect(settings.locator(".relays li")).to_contain_text("Through the bridge on this computer.")
+    expect(settings).to_contain_text(f"go through the bridge on this computer ({local_bridge})")
+    expect(settings.get_by_role("button", name="Stop using it")).to_have_count(0)
+
+    reload_and_unlock(page)
+    expect(page.locator(".status.ok")).to_be_visible()
+
+    page.unroute("**/bridge/policy")
+    page.route("**/bridge/policy", lambda route: route.fulfill(json={"hosts": [RELAY]}))
+    reload_and_unlock(page)
+    page.get_by_role("button", name="Settings").first.click()
+    expect(settings).to_contain_text(f"No relay needs the bridge on this computer ({local_bridge}) any more.")
+    settings.get_by_role("button", name="Stop using it").click()
+    expect(settings.locator(".local-bridge-status")).to_have_count(0)
+    expect(settings.locator(".relays li")).not_to_contain_text("bridge on this computer")
+
+
+def test_backup_import_through_the_local_bridge(page, local_bridge, make_account, tmp_path):
+    phone = make_account("Alice Phone")
+    phone.stop_io()
+    phone.export_backup(str(tmp_path), "")
+    phone.start_io()
+    refuse_test_relay(page)
+    local_sockets = sockets_to_local_bridge(page)
+    set_passphrase(page)
+    import_backup(page, str(next(tmp_path.glob("*.tar"))))
+    expect(page.locator(".way .error")).to_contain_text(f"This server does not connect to {RELAY}.")
+    dialog = set_up_local_bridge(page, local_bridge)
+    expect(dialog).to_be_hidden()
+    expect(page.locator(".status.ok")).to_be_visible()
+    assert local_sockets()
+
+
+def test_without_local_bridges_nothing_is_offered(page):
+    refuse_test_relay(page, local_bridge=False)
+    set_passphrase(page)
+    page.get_by_role("button", name="Log in with address and password").click()
+    form = page.locator("form")
+    form.locator(".field", has_text="E-mail address").locator("input").fill(f"someone@{RELAY}")
+    form.locator(".field", has_text="Password").locator("input").fill("secret")
+    page.get_by_role("button", name="Log in").click()
+    expect(form.locator(".error")).to_contain_text(f"This server does not connect to {RELAY}.")
+    expect(page.get_by_role("button", name="Use a bridge on this computer")).to_have_count(0)
+    expect(page.locator(".local-bridge-note")).to_have_count(0)
+
+
+def test_setup_dialog_explains_each_system(page):
+    refuse_test_relay(page)
+    set_passphrase(page)
+    page.get_by_role("button", name="Log in with address and password").click()
+    note = page.locator(".local-bridge-note")
+    expect(note).to_contain_text("Address on another relay? That works through a bridge on this computer.")
+    note.get_by_role("button", name="Set it up").click()
+    dialog = page.locator("dialog", has_text="Bridge on this computer")
+    system = dialog.get_by_label("Your system")
+    command = dialog.locator("code.command")
+    origin = URL.rstrip("/")
+    releases = "https://github.com/astehlik/postmaennche/releases/latest/download/"
+
+    system.select_option("windows")
+    expect(dialog.get_by_role("link", name="postmaennche-bridge-windows-x64.exe")).to_have_attribute(
+        "href", releases + "postmaennche-bridge-windows-x64.exe"
+    )
+    expect(command).to_have_text(f'& "$HOME\\Downloads\\postmaennche-bridge-windows-x64.exe" --origin {origin}')
+    expect(dialog).to_contain_text("Run anyway")
+
+    system.select_option("macos-x64")
+    expect(command).to_have_text(
+        "cd ~/Downloads && chmod +x postmaennche-bridge-macos-x64 && xattr -c postmaennche-bridge-macos-x64"
+        f" && ./postmaennche-bridge-macos-x64 --origin {origin}"
+    )
+
+    system.select_option("linux-arm64")
+    expect(dialog.get_by_role("link", name="postmaennche-bridge-linux-arm64")).to_be_visible()
+
+    dialog.get_by_label("Address of the bridge").fill("ws://127.0.0.1:9000/")
+    system.select_option("docker")
+    expect(dialog.get_by_role("link", name="postmaennche-bridge", exact=False)).to_have_count(0)
+    expect(command).to_have_text(
+        "docker run --rm -p 127.0.0.1:9000:9000 ghcr.io/astehlik/postmaennche-bridge:latest"
+        f" --origin {origin} --host 0.0.0.0 --port 9000"
+    )
+
+
+def test_new_profile_on_another_relay_when_signup_needs_an_invite(page, local_bridge):
+    page.route("**/bridge/policy", lambda route: route.fulfill(json={"hosts": ["other.example.org"]}))
+    page.route(
+        "**/config.json",
+        lambda route: route.fulfill(
+            json={"defaultRelay": "other.example.org", "signup": "invite", "localBridge": True}
+        ),
+    )
+    local_sockets = sockets_to_local_bridge(page)
+    set_passphrase(page)
+    expect(page.locator(".ways")).to_contain_text("A new address on this server needs an invite link")
+    page.get_by_role("button", name="Create a new profile").click()
+    form = page.locator("form")
+    expect(form).to_contain_text("Your address is created on another chatmail relay")
+    form.locator("details summary").click()
+    form.locator(".field", has_text="Chatmail relay").locator("input").fill(RELAY)
+    page.get_by_role("button", name="Create profile").click()
+    expect(form.locator(".error")).to_contain_text("Set up the bridge on this computer first.")
+
+    dialog = set_up_local_bridge(page, local_bridge)
+    expect(dialog).to_be_hidden()
+    skip_phone(page)
+    expect(page.locator(".status.ok")).to_be_visible()
+    assert local_sockets()
