@@ -72,7 +72,8 @@ The relay's nginx owns port 443. Add Postmännche's locations to its HTTPS serve
 
 When open registration is closed (`/etc/chatmail-nocreate`), the invite service hands out one-time
 links that create accounts. It runs on the relay host as the relay's `vmail` user and writes
-accounts into its mailbox directory.
+accounts into its mailbox directory. Set `SIGNUP=invite` for the app, so the client creates no new
+addresses on `DEFAULT_RELAY` and tells people to ask for an invite link instead.
 
 ```sh
 docker compose --profile invite up -d   # set MAIL_DOMAIN, INVITE_ADMIN_TOKEN, CHATMAIL_MAILBOXES_DIR

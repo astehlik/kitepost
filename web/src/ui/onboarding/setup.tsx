@@ -6,6 +6,7 @@ import { Store } from '../../store';
 import {
   autoRelayCandidates,
   BRIDGE_POLICY,
+  canCreateAddress,
   DEFAULT_BRIDGE,
   handoffBase,
   newAddressDefault,
@@ -26,12 +27,13 @@ import { RelayChoice } from '../components/RelayChoice';
 
 type Way = keyof typeof WAY_ICONS;
 
-const WAYS: Way[] = ['new', 'deltaChat', 'otherBrowser', 'login'];
+const ALL_WAYS: Way[] = ['new', 'deltaChat', 'otherBrowser', 'login'];
+const ways = () => (canCreateAddress() ? ALL_WAYS : ALL_WAYS.filter(w => w !== 'new'));
 
 /** The chosen way lives in the URL, so a reload or the browser's back button keeps the step. */
 function wayFromUrl(): Way | undefined {
   const m = /^#setup=(\w+)$/.exec(location.hash);
-  return m && (WAYS as string[]).includes(m[1]) ? (m[1] as Way) : undefined;
+  return m && (ways() as string[]).includes(m[1]) ? (m[1] as Way) : undefined;
 }
 
 function showWayInUrl(way?: Way) {
@@ -57,7 +59,7 @@ export function renderAccountSetup(store: Store) {
     <nav class="ways" aria-label={t('way.legend')}>
       <p class="legend">{t('way.legend')}</p>
       <div class="way-grid">
-        {WAYS.map(way => (
+        {ways().map(way => (
           <ActionCard
             icon={WAY_ICONS[way]}
             title={t(`way.${way}`)}
@@ -66,6 +68,7 @@ export function renderAccountSetup(store: Store) {
           />
         ))}
       </div>
+      {canCreateAddress() ? null : <p class="hint">{t('way.newInvite')}</p>}
     </nav>
   ));
 }

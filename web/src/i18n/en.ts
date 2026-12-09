@@ -92,6 +92,7 @@ export const en = {
   'backup.unsecured':
     'This profile exists only in this browser so far. Export a backup or set up your phone, so that your chats are not lost if the browser data is deleted.',
   'way.new': 'Create a new profile',
+  'way.newInvite': 'To create a new profile on this server, you need an invite link. Ask the person who runs it.',
   'way.newShort': 'Get a new address of your own. It is created for you; you only enter a name.',
   'way.deltaChatShort':
     'Use your profile from Delta Chat on your phone or computer here too, with all chats and contacts.',

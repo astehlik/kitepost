@@ -99,6 +99,8 @@ export const de: Record<keyof typeof en, string> = {
   'backup.unsecured':
     'Dieses Profil gibt es bisher nur in diesem Browser. Exportiere ein Backup oder richte dein Handy ein, damit deine Chats nicht verloren gehen, wenn die Browserdaten gelöscht werden.',
   'way.new': 'Neues Profil erstellen',
+  'way.newInvite':
+    'Für ein neues Profil auf diesem Server brauchst du einen Einladungslink. Frag die Person, die ihn betreibt.',
   'way.newShort': 'Du bekommst eine neue, eigene Adresse. Sie wird für dich angelegt, du gibst nur einen Namen ein.',
   'way.deltaChatShort':
     'Nutze dein Profil aus Delta Chat auf dem Handy oder Computer auch hier, mit allen Chats und Kontakten.',

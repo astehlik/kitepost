@@ -21,13 +21,21 @@ def test_bridge_publishes_its_allowed_hosts():
         assert json.load(res) == {"hosts": []}
 
 
+def test_invite_only_relay_offers_no_new_profile(page):
+    restrict(page, [RELAY], defaultRelay=RELAY, signup="invite")
+    set_passphrase(page)
+    expect(page.get_by_role("button", name="Log in with address and password")).to_be_visible()
+    expect(page.get_by_role("button", name="Create a new profile")).to_have_count(0)
+    expect(page.locator(".ways")).to_contain_text("you need an invite link")
+
+
 def test_several_allowed_relays_are_offered_in_a_select(page):
-    restrict(page, ["a.example.org", "b.example.org"], defaultRelay="b.example.org")
+    restrict(page, ["a.example.org", "b.example.org", RELAY], defaultRelay=RELAY, signup="invite")
     set_passphrase(page)
     page.get_by_role("button", name="Create a new profile").click()
     select = page.locator(".field", has_text="Chatmail relay").locator("select")
     expect(select.locator("option")).to_have_text(["a.example.org", "b.example.org"])
-    expect(select).to_have_value("b.example.org")
+    expect(page.locator("summary", has_text="Advanced")).to_be_visible()
     expect(page.locator("details .field", has_text="Chatmail relay")).to_have_count(0)
 
 

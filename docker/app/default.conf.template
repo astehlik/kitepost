@@ -16,7 +16,7 @@ server {
     location = /config.json {
         default_type application/json;
         expires -1;
-        return 200 '{"bridgeUrl":"${BRIDGE_URL}","defaultRelay":"${DEFAULT_RELAY}","handoffUrl":"${HANDOFF_URL}"}';
+        return 200 '{"bridgeUrl":"${BRIDGE_URL}","defaultRelay":"${DEFAULT_RELAY}","handoffUrl":"${HANDOFF_URL}","signup":"${SIGNUP}"}';
     }
 
     # The webxdc apps run in sandboxed frames with an opaque origin and a CSP that allows only their own code.

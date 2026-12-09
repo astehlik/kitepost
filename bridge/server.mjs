@@ -18,8 +18,12 @@ const STATIC_DIR =
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
 // Like the app image's config.json, for running the client from the bridge in development.
 const APP_CONFIG =
-  process.env.DEFAULT_RELAY !== undefined || process.env.HANDOFF_URL !== undefined
-    ? JSON.stringify({ defaultRelay: process.env.DEFAULT_RELAY ?? '', handoffUrl: process.env.HANDOFF_URL ?? '' })
+  process.env.DEFAULT_RELAY !== undefined || process.env.HANDOFF_URL !== undefined || process.env.SIGNUP !== undefined
+    ? JSON.stringify({
+        defaultRelay: process.env.DEFAULT_RELAY ?? '',
+        handoffUrl: process.env.HANDOFF_URL ?? '',
+        signup: process.env.SIGNUP ?? 'open',
+      })
     : '';
 const ALLOWED_PORTS = new Set((process.env.ALLOWED_PORTS ?? '993,465').split(',').map(Number));
 const ALLOWED_HOSTS = (process.env.ALLOWED_HOSTS ?? '')

@@ -47,6 +47,7 @@ FROM nginxinc/nginx-unprivileged:1.31-alpine
 ENV BRIDGE_URL=../bridge \
     DEFAULT_RELAY= \
     HANDOFF_URL=../join/ \
+    SIGNUP=open \
     CONNECT_SRC=""
 COPY --from=web /src/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=web /src/web/dist /usr/share/nginx/html
