@@ -42,8 +42,8 @@ test('the invite pages show the icon of the web client', () => {
   assert.equal(read('./public/icon.svg'), read('../web/public/icon.svg'));
 });
 
-test('the invite pages use the font file of the web client', () => {
+test('the invite pages and the landing page use the font file of the web client', () => {
   const font = readFileSync(new URL('../web/src/fonts/BricolageGrotesque.woff2', import.meta.url));
-  for (const path of ['./public/fonts/BricolageGrotesque.woff2'])
+  for (const path of ['./public/fonts/BricolageGrotesque.woff2', '../site/landing/fonts/BricolageGrotesque.woff2'])
     assert.ok(readFileSync(new URL(path, import.meta.url)).equals(font), path);
 });
