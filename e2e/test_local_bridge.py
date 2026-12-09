@@ -15,6 +15,7 @@ from helpers import (
     reload_and_unlock,
     set_passphrase,
     skip_phone,
+    start_local_bridge,
 )
 
 
@@ -192,3 +193,36 @@ def test_new_profile_on_another_relay_when_signup_needs_an_invite(page, local_br
     skip_phone(page)
     expect(page.locator(".status.ok")).to_be_visible()
     assert local_sockets()
+
+
+def test_notice_while_the_local_bridge_is_down(page):
+    port = LOCAL_BRIDGE_PORT + 100
+    address = f"ws://127.0.0.1:{port}/"
+    proc = start_local_bridge(port)
+    try:
+        refuse_test_relay(page)
+        set_passphrase(page)
+        page.get_by_role("button", name="Log in with address and password").click()
+        form = page.locator("form")
+        addr = "".join(secrets.choice("abcdefghijklmnopqrstuvwxyz0123456789") for _ in range(9)) + f"@{RELAY}"
+        form.locator(".field", has_text="E-mail address").locator("input").fill(addr)
+        form.locator(".field", has_text="Password").locator("input").fill(secrets.token_urlsafe(16))
+        page.get_by_role("button", name="Log in").click()
+        expect(set_up_local_bridge(page, address)).to_be_hidden()
+        skip_phone(page)
+        expect(page.locator(".status.ok")).to_be_visible()
+
+        proc.terminate()
+        proc.wait()
+        notice = page.locator(".local-bridge-down", has_text="The bridge on this computer is not running.")
+        expect(notice).to_contain_text(f"Messages to {addr} arrive only once it runs again.")
+        notice.get_by_role("button", name="Start the bridge").click()
+        dialog = page.locator("dialog", has_text="Bridge on this computer")
+        expect(dialog.locator(".local-bridge-watch")).to_have_text("Waiting for the bridge to start …")
+        proc = start_local_bridge(port)
+        expect(dialog).to_be_hidden()
+        expect(notice).to_be_hidden()
+        expect(page.locator(".status.ok")).to_be_visible()
+    finally:
+        proc.terminate()
+        proc.wait()

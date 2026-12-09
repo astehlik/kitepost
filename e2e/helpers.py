@@ -7,6 +7,7 @@ import ssl
 import struct
 import subprocess
 import time
+import urllib.request
 import zlib
 from collections import deque
 from pathlib import Path
@@ -319,3 +320,19 @@ def message_action(page: Page, msg, name):
 def capture_clipboard(page: Page):
     """Replaces the clipboard with `window.copied`, so tests need no clipboard permission."""
     page.evaluate("navigator.clipboard.writeText = async text => { window.copied = text; }")
+
+
+def start_local_bridge(port):
+    """Starts a bridge like on a user's computer, for this worker's web client, and waits until it answers."""
+    env = {**os.environ, "HOST_MAP": f"{RELAY}={RELAY_IP}" if RELAY_IP else ""}
+    proc = subprocess.Popen(["node", str(ROOT / "bridge/server.mjs"), "--origin", URL, "--port", str(port)], env=env)
+    deadline = time.time() + 20
+    while True:
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/healthz", timeout=1)
+            return proc
+        except OSError:
+            if time.time() > deadline or proc.poll() is not None:
+                proc.terminate()
+                raise RuntimeError("local bridge did not start") from None
+            time.sleep(0.2)

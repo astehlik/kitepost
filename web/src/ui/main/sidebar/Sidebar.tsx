@@ -14,6 +14,7 @@ import { isCall } from '../../../dc/calls';
 import { busyClick, errorDialog } from '../../overlays/dialog';
 import { listenForItemMenu, showMenu } from '../../overlays/menu';
 import { canHandoff } from '../../lib/config';
+import { localBridgeDialog } from '../../dialogs/local-bridge';
 import { exportDialog } from '../../dialogs/devices';
 import { phoneDialog } from '../../dialogs/phone';
 import { showInvite } from '../../dialogs/invite';
@@ -114,6 +115,29 @@ export const Sidebar = defineComponent({
                       {t('profile.export')}
                     </button>
                   )}
+                </StepActions>,
+              ]
+            : null}
+        </div>
+      );
+    }
+
+    function localBridgeWarning() {
+      const down = [...client.localBridgeDown].filter(a => client.isSelfAddr(a));
+      return (
+        <div class="local-bridge-down" role="alert" hidden={!down.length}>
+          {down.length
+            ? [
+                <p>{t('localBridge.down', { addrs: down.join(', ') })}</p>,
+                <StepActions>
+                  <button
+                    class="primary"
+                    onClick={() =>
+                      localBridgeDialog(ov, client.config.bridges.local, url => client.setLocalBridge(url))
+                    }
+                  >
+                    {t('localBridge.howToStart')}
+                  </button>
                 </StepActions>,
               ]
             : null}
@@ -231,6 +255,7 @@ export const Sidebar = defineComponent({
         <>
           {profile()}
           {keyWarning()}
+          {localBridgeWarning()}
           {notifyBar()}
           <nav class="nav-actions">
             <button onClick={busyClick(ov, () => showInvite(ov, client))}>

@@ -22,6 +22,16 @@ export function policyUrl(bridgeUrl: string, base: string) {
   return url.href;
 }
 
+/** Whether a bridge answers right now, without the cache of `bridgePolicy()`. */
+export function bridgeAnswers(bridgeUrl: string, base = location.href) {
+  return Promise.resolve()
+    .then(() => fetch(policyUrl(bridgeUrl, base), { cache: 'no-store' }))
+    .then(
+      res => res.ok,
+      () => false,
+    );
+}
+
 const cache = new Map<string, Promise<BridgePolicy | undefined>>();
 
 /** Undefined for bridges without the endpoint (older versions) or that cannot be reached. */

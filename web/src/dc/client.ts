@@ -71,6 +71,8 @@ import {
 } from './calls';
 
 const RESEND_AVATAR_MS = 14 * 86_400_000;
+/** How often a relay is tried again while the bridge on this computer does not answer. */
+const LOCAL_BRIDGE_RETRY = 5000;
 /** Core's body text of a call, for clients without calls. */
 const CALL_PLACEHOLDER = "[This is a 'Call'. The sender uses an experiment not supported on your version yet]";
 
@@ -370,6 +372,16 @@ export class DcClient extends EventTarget {
   private setStatus(s: string) {
     this.status = s;
     this.changed('status');
+  }
+
+  /** The profile's addresses that cannot be reached because the bridge on this computer does not answer. */
+  readonly localBridgeDown = new Set<string>();
+
+  private setLocalBridgeDown(addr: string, down: boolean) {
+    if (down === this.localBridgeDown.has(addr)) return;
+    if (down) this.localBridgeDown.add(addr);
+    else this.localBridgeDown.delete(addr);
+    this.changed('localBridge');
   }
 
   // ---------------------------------------------------------------- persistence
@@ -3304,6 +3316,7 @@ export class DcClient extends EventTarget {
       try {
         if (main()) this.setStatus('connecting');
         imap = await this.imap(box.host);
+        this.setLocalBridgeDown(addr, false);
         await imap.login(box.addr, box.password);
         await this.loadTurn(imap, box.addr);
         const sel = await imap.select('INBOX');
@@ -3348,10 +3361,14 @@ export class DcClient extends EventTarget {
         // Firefox closes the connections as soon as the page is left, before it stops the scripts.
         if (!leaving) console.warn('IMAP error', addr, e);
         if (main()) this.setStatus(`offline: ${e instanceof Error ? e.message : String(e)}`);
-        await sleep(backoff, signal);
-        backoff = Math.min(backoff * 2, 60_000);
+        // Asking 127.0.0.1 costs nothing, and mail should flow as soon as the user starts the bridge.
+        const bridgeDown = e instanceof LocalBridgeDown;
+        this.setLocalBridgeDown(addr, bridgeDown);
+        await sleep(bridgeDown ? LOCAL_BRIDGE_RETRY : backoff, signal);
+        if (!bridgeDown) backoff = Math.min(backoff * 2, 60_000);
       }
     }
+    this.setLocalBridgeDown(addr, false);
     if (main()) this.setStatus('offline');
   }
 }

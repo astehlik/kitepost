@@ -563,6 +563,8 @@ export const en = {
   'localBridge.required': 'Set up the bridge on this computer first.',
   'localBridge.waiting': 'Waiting for the bridge to start …',
   'localBridge.found': 'Bridge found.',
+  'localBridge.down': 'The bridge on this computer is not running. Messages to {addrs} arrive only once it runs again.',
+  'localBridge.howToStart': 'Start the bridge',
   'localBridge.current': 'Relays that this server does not connect to go through the bridge on this computer ({url}).',
   'localBridge.change': 'Change bridge',
   'localBridge.unused': 'No relay needs the bridge on this computer ({url}) any more.',

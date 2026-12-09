@@ -27,10 +27,10 @@ from helpers import (
     RELAY_IP,
     ROOT,
     TIMEOUT,
-    URL,
     configure,
     create_profile,
     new_chat,
+    start_local_bridge,
     wait_event,
 )
 
@@ -165,23 +165,8 @@ def bridge():
 @pytest.fixture(scope="session")
 def local_bridge():
     """A bridge started like on a user's computer, for this worker's web client; yields its address."""
-    port = LOCAL_BRIDGE_PORT
-    env = {**os.environ, "HOST_MAP": f"{RELAY}={RELAY_IP}" if RELAY_IP else ""}
-    proc = subprocess.Popen(
-        ["node", str(ROOT / "bridge/server.mjs"), "--origin", URL, "--port", str(port)],
-        env=env,
-    )
-    deadline = time.time() + 20
-    while True:
-        try:
-            urllib.request.urlopen(f"http://127.0.0.1:{port}/healthz", timeout=1)
-            break
-        except OSError:
-            if time.time() > deadline or proc.poll() is not None:
-                proc.terminate()
-                raise RuntimeError("local bridge did not start")
-            time.sleep(0.2)
-    yield f"ws://127.0.0.1:{port}/"
+    proc = start_local_bridge(LOCAL_BRIDGE_PORT)
+    yield f"ws://127.0.0.1:{LOCAL_BRIDGE_PORT}/"
     proc.terminate()
     proc.wait()
 

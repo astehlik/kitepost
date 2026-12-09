@@ -1329,14 +1329,14 @@ small {
   user-select: all;
 }
 
-.key-warning {
+:is(.key-warning, .local-bridge-down) {
   margin: 0 0.8rem 0.8rem;
   padding: 0.7rem 0.8rem;
   border: 1px solid var(--danger);
   border-radius: 10px;
   font-size: 0.85rem;
 }
-.key-warning p {
+:is(.key-warning, .local-bridge-down) p {
   margin: 0 0 0.6rem;
 }
 .notify-bar {
@@ -1352,7 +1352,7 @@ small {
 .notify-bar p {
   margin: 0 0 0.6rem;
 }
-:is(.key-warning, .notify-bar) .step-actions {
+:is(.key-warning, .local-bridge-down, .notify-bar) .step-actions {
   margin-top: 0;
   gap: 0.4rem;
 }

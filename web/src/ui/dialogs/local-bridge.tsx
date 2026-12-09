@@ -1,6 +1,6 @@
 import { ref } from 'vue';
 import { t } from '../../i18n';
-import { bridgePolicy } from '../../net/policy';
+import { bridgeAnswers } from '../../net/policy';
 import { CopyButton } from '../components/CopyButton';
 import { Field } from '../components/Field';
 import { LOCAL_BRIDGE_DEFAULT } from '../lib/config';
@@ -45,20 +45,13 @@ function command(system: System, port: string) {
   return `cd ~/Downloads && chmod +x ${file} && ${unquarantine}./${file} --origin ${origin}${portArg}`;
 }
 
-const answers = (address: string) =>
-  Promise.resolve(address)
-    .then(bridgePolicy)
-    .then(
-      p => !!p,
-      () => false,
-    );
-
 /** How often the dialog looks for the bridge while it is open. */
 const WATCH_INTERVAL = 2000;
 
 /**
  * Explains how to start the bridge on this computer and checks it; `use` gets its address once it
- * answers. A new address is taken as soon as the bridge starts there.
+ * answers. An address is taken as soon as the bridge starts there, unless it already answered when
+ * the dialog opened: then the user is changing a running bridge.
  */
 export function localBridgeDialog(ov: Overlays, current: string | undefined, use: (url: string) => unknown) {
   const system = ref<System>(guessSystem());
@@ -144,7 +137,7 @@ export function localBridgeDialog(ov: Overlays, current: string | undefined, use
         primary: true,
         onClick: async () => {
           const address = url.value.trim();
-          if (!(await answers(address))) throw new Error(t('localBridge.notReachable', { url: address }));
+          if (!(await bridgeAnswers(address))) throw new Error(t('localBridge.notReachable', { url: address }));
           clearInterval(timer);
           await use(address);
         },
@@ -152,12 +145,17 @@ export function localBridgeDialog(ov: Overlays, current: string | undefined, use
     ],
     { onClose: () => clearInterval(timer) },
   );
+  let running = current;
+  if (current)
+    void bridgeAnswers(current).then(ok => {
+      if (!ok) running = undefined;
+    });
   let checking = false;
   const timer = setInterval(() => {
     const address = url.value.trim();
-    if (checking || found.value || address === current) return;
+    if (checking || found.value || address === running) return;
     checking = true;
-    void answers(address)
+    void bridgeAnswers(address)
       .then(async ok => {
         if (!ok || url.value.trim() !== address || !modal.open || modal.element?.querySelector('[aria-busy]')) return;
         found.value = true;
