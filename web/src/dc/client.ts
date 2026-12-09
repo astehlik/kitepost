@@ -57,6 +57,7 @@ import {
   type WebxdcApp,
 } from './webxdc';
 import { inflateStream } from './zip';
+import { mediaHeaders, mediaInfo, type MediaInfo } from './media-headers';
 import {
   bEncode,
   FALLBACK_ICE_SERVERS,
@@ -1339,7 +1340,7 @@ export class DcClient extends EventTarget {
     ];
   }
 
-  async sendText(chatId: string, text: string, attachment?: AttachmentData, quoted?: Message) {
+  async sendText(chatId: string, text: string, attachment?: AttachmentData & MediaInfo, quoted?: Message) {
     const chat = this.chats.get(chatId);
     if (!chat) throw new Error('unknown chat');
     if (chat.left) throw new Error(t('error.notMember'));
@@ -1349,7 +1350,10 @@ export class DcClient extends EventTarget {
 
     const msgs = this.messages.get(chatId) ?? [];
     const last = [...msgs].reverse().find(m => !m.info && m.state !== 'failed');
-    const headers = this.chatHeaders(chat, members, quoted?.id ?? last?.id);
+    const headers = [
+      ...this.chatHeaders(chat, members, quoted?.id ?? last?.id),
+      ...(attachment ? mediaHeaders(attachment) : []),
+    ];
     // Like core's set_quote(): a message without text is quoted by its attachment's name.
     const quote = quoted ? quoted.text || quoted.attachments[0]?.filename || '' : undefined;
 
@@ -1425,7 +1429,10 @@ export class DcClient extends EventTarget {
           timestamp: Math.floor(m.timestamp / 1000),
           text: m.text,
           quote: m.quote,
-          headers: this.chatHeaders(chat, members, m.replyTo),
+          headers: [
+            ...this.chatHeaders(chat, members, m.replyTo),
+            ...(m.attachments[0] ? mediaHeaders(m.attachments[0]) : []),
+          ],
           attachment: m.attachments[0] && (await attachmentData(this.store, m.attachments[0])),
           gossip: members.length > 1 ? members.map(c => ({ addr: c.addr, key: c.publicKey })) : [],
         });
@@ -2614,7 +2621,7 @@ export class DcClient extends EventTarget {
       replyTo: !call && p.quote !== null ? stripMid(p.headers['in-reply-to']) || undefined : undefined,
       call,
       state: own ? 'sent' : 'received',
-      attachments: await Promise.all(p.attachments.map(a => storeAttachment(this.store, a))),
+      attachments: await Promise.all(mediaInfo(p.attachments, p.headers).map(a => storeAttachment(this.store, a))),
       reactions: {},
       unseenUid: own ? undefined : this.current,
       wantsMdn: (!own && p.encrypted && !!p.headers['chat-disposition-notification-to']) || undefined,

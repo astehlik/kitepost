@@ -313,6 +313,7 @@ export const en = {
   'notify.image': 'Image',
   'notify.video': 'Video',
   'notify.audio': 'Audio',
+  'notify.voice': 'Voice message',
   'notify.file': 'File',
   'notify.contact': 'Contact',
   'profile.notify': 'Notifications show',

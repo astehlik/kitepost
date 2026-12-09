@@ -328,6 +328,7 @@ export const de: Record<keyof typeof en, string> = {
   'notify.image': 'Bild',
   'notify.video': 'Video',
   'notify.audio': 'Audio',
+  'notify.voice': 'Sprachnachricht',
   'notify.file': 'Datei',
   'notify.contact': 'Kontakt',
   'profile.notify': 'Benachrichtigungen zeigen',

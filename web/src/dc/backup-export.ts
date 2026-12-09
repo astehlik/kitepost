@@ -49,8 +49,9 @@ export interface BackupSource {
   webxdcUpdates(m: Message): Promise<StatusUpdate[]>;
 }
 
-function viewtype(mime: string, filename: string): number {
+function viewtype({ mime, filename, voice }: Attachment): number {
   if (isWebxdc(filename)) return 80;
+  if (voice && mime.startsWith('audio/')) return 41;
   if (mime === 'image/gif') return 21;
   if (mime.startsWith('image/')) return 20;
   if (mime.startsWith('audio/')) return 40;
@@ -369,7 +370,7 @@ export async function buildBackup(src: BackupSource): Promise<Blob> {
             from,
             m.info ? CONTACT_INFO : out ? (single ?? (chat.type === 'self' ? CONTACT_SELF : 0)) : CONTACT_SELF,
             ts,
-            m.call ? VIEWTYPE_CALL : att && file ? viewtype(att.mime, att.filename) : 10,
+            m.call ? VIEWTYPE_CALL : att && file ? viewtype(att) : 10,
             state,
             att && file ? att.size : m.text.length,
             isCall(m) ? callText(m) : m.text,
@@ -379,6 +380,7 @@ export async function buildBackup(src: BackupSource): Promise<Blob> {
               ['v', att?.filename],
               ['w', att?.width],
               ['h', att?.height],
+              ['d', att?.duration],
               ['c', m.info ? undefined : 1],
               ['q', m.quote],
               ['S', m.webxdcInfo ? 32 : undefined],

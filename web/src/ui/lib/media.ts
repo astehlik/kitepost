@@ -16,15 +16,17 @@ export function webxdcTitle(webxdc: NonNullable<Attachment['webxdc']>): string {
   return webxdc.app?.startsWith('webxdc/poll-') ? t('webxdc.poll') : webxdc.name;
 }
 
-/** Like core's summary of a vCard and a webxdc app: the contact's or the app's name. */
+/** Like core's summary of a vCard, a voice message and a webxdc app: the contact's or the app's name. */
 export function attachmentSummary(a: Attachment | undefined): string {
   if (!a) return '';
   if (a.card) return `👤 ${a.card.name || a.card.addr}`;
+  if (a.voice) return `🎤 ${t('notify.voice')}`;
   return a.webxdc ? `📱 ${webxdcTitle(a.webxdc)}` : a.filename;
 }
 
-export function attachmentKind(mime: string): string {
+export function attachmentKind({ mime, voice }: { mime: string; voice?: boolean }): string {
   if (/^text\/(x-)?vcard$/i.test(mime)) return t('notify.contact');
+  if (voice) return t('notify.voice');
   const kind = mime.split('/')[0];
   return t(
     kind === 'image'

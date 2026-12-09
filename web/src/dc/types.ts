@@ -1,4 +1,5 @@
 import type { AttachmentData } from '../wasm';
+import type { MediaInfo } from './media-headers';
 import type { VcardContact } from './vcard';
 
 /** A further relay of the profile, like a row of core's `transports` table. */
@@ -121,7 +122,7 @@ export interface Chat {
 }
 
 /** An attachment of a stored message; its bytes are in the store record `file/<file>`. */
-export interface Attachment {
+export interface Attachment extends MediaInfo {
   file: string;
   filename: string;
   mime: string;
@@ -136,7 +137,7 @@ export interface Attachment {
 }
 
 /** An attachment before it is stored; backups bring core's width and height along. */
-export type NewAttachment = AttachmentData & { width?: number; height?: number };
+export type NewAttachment = AttachmentData & MediaInfo & { width?: number; height?: number };
 
 export type MessageState = 'pending' | 'sent' | 'failed' | 'received' | 'read';
 

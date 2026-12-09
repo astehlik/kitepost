@@ -402,6 +402,9 @@ export async function readBackup(
             read: () => readAt(blob.offset, blob.size),
             width: Number(p.get('w')) || undefined,
             height: Number(p.get('h')) || undefined,
+            // Core's Viewtype::Voice and Param::Duration.
+            voice: num(r.type) === 41 || undefined,
+            duration: Number(p.get('d')) || undefined,
           });
         }
         const text =

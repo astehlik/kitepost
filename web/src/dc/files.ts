@@ -1,6 +1,7 @@
 import type { Store } from '../store';
 import type { AttachmentData } from '../wasm';
 import { fromBase64, toBase64 } from './base64';
+import type { MediaInfo } from './media-headers';
 import { mediaSize } from './media-size';
 import type { Attachment, Message, NewAttachment } from './types';
 import { isVcard, parseVcard } from './vcard';
@@ -11,7 +12,7 @@ import { inflateStream } from './zip';
 const FILES = 'file/';
 
 /** An attachment of a backup, read from it only when it is stored. */
-export type BackupAttachment = {
+export type BackupAttachment = MediaInfo & {
   filename: string;
   mime: string;
   width?: number;
@@ -39,6 +40,8 @@ export async function storeAttachment(store: Store, a: Unstored, measure = true)
     mime: a.mime,
     size: data.length,
     ...size,
+    voice: a.voice || undefined,
+    duration: a.duration || undefined,
     card: isVcard(a) ? cardOf(data) : undefined,
     webxdc: isWebxdc(a.filename) ? await describeWebxdc(data, a.filename) : undefined,
   };

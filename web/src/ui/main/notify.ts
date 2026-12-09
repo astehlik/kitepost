@@ -20,7 +20,7 @@ export function notify(main: Main, chat: Chat, d: Incoming) {
   else if (details !== 'none' && m && isCall(m)) body = callText(m);
   else if (details === 'all' && m) {
     const a = m.attachments[0];
-    const kind = a?.webxdc ? webxdcTitle(a.webxdc) : attachmentKind(a?.mime ?? '');
+    const kind = a?.webxdc ? webxdcTitle(a.webxdc) : attachmentKind(a ?? { mime: '' });
     body = `${group ? `${sender}: ` : ''}${m.text || kind}`;
   } else if (details === 'sender' && group) body = `${sender}: ${body}`;
   const title = details === 'none' ? 'Postmännche' : client.chatTitle(chat);
