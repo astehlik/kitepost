@@ -999,6 +999,18 @@ small {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
+.audio-player .rate {
+  flex: none;
+  min-width: 2.6rem;
+  padding: 0.1rem 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+  color: inherit;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
 .chips {
   display: flex;
   flex-wrap: wrap;

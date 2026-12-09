@@ -496,6 +496,7 @@ export const de: Record<keyof typeof en, string> = {
   'audio.play': 'Abspielen',
   'audio.pause': 'Anhalten',
   'audio.position': 'Position',
+  'audio.speed': 'Wiedergabegeschwindigkeit',
   'image.open': 'Groß anzeigen',
   'image.download': 'Herunterladen',
   'image.missing': 'Diese Datei ist auf diesem Gerät nicht mehr gespeichert.',

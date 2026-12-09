@@ -1,6 +1,7 @@
-import { defineComponent, onBeforeUnmount, ref } from 'vue';
-import { t } from '../../i18n';
+import { defineComponent, onBeforeUnmount, ref, watch } from 'vue';
+import { getLanguage, t } from '../../i18n';
 import { ICONS } from '../icons';
+import { nextPlaybackRate, playbackRate } from '../lib/playback-rate';
 import { Icon } from './Icon';
 
 /** Only one message plays at a time. */
@@ -26,6 +27,9 @@ export const AudioPlayer = defineComponent({
     const length = ref(0);
     const total = () => length.value || (props.duration ?? 0) / 1000;
 
+    watch(playbackRate, rate => {
+      if (audio.value) audio.value.playbackRate = rate;
+    });
     onBeforeUnmount(() => {
       audio.value?.pause();
       if (playing === audio.value) playing = undefined;
@@ -37,8 +41,12 @@ export const AudioPlayer = defineComponent({
       if (!a.paused) return a.pause();
       if (playing && playing !== a) playing.pause();
       playing = a;
+      a.playbackRate = playbackRate.value;
       void a.play();
     }
+
+    const rate = () =>
+      `${new Intl.NumberFormat(getLanguage(), { maximumFractionDigits: 1 }).format(playbackRate.value)}×`;
 
     return () => {
       const ready = !!props.src;
@@ -70,6 +78,15 @@ export const AudioPlayer = defineComponent({
             }}
           />
           <span class="time">{formatDuration(started ? time.value : total())}</span>
+          <button
+            type="button"
+            class="rate"
+            title={t('audio.speed')}
+            aria-label={`${t('audio.speed')}: ${rate()}`}
+            onClick={nextPlaybackRate}
+          >
+            {rate()}
+          </button>
           {ready ? (
             <audio
               ref={audio}

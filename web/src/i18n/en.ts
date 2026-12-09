@@ -474,6 +474,7 @@ export const en = {
   'audio.play': 'Play',
   'audio.pause': 'Pause',
   'audio.position': 'Position',
+  'audio.speed': 'Playback speed',
   'image.download': 'Download',
   'image.missing': 'This file is no longer stored on this device.',
   'image.previous': 'Previous image',

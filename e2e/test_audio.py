@@ -8,6 +8,8 @@ import wave
 from deltachat_rpc_client.const import ViewType
 from playwright.sync_api import expect
 
+from helpers import open_chat, reload_and_unlock
+
 
 def tone(seconds=2.0, rate=8000):
     out = io.BytesIO()
@@ -45,6 +47,23 @@ def test_voice_messages_from_core_play_one_at_a_time(web, dora, tmp_path):
     second.get_by_role("button", name="Play: Voice message").click()
     expect(second.get_by_role("button", name="Pause: Voice message")).to_be_visible()
     expect(first.get_by_role("button", name="Play: Voice message")).to_be_visible()
+
+
+def test_playback_speed_applies_to_all_players_and_is_kept(web, dora, tmp_path):
+    page = web.page
+    send_voice(dora, tmp_path, 2)
+    players = page.locator(".msg .audio-player")
+    expect(players).to_have_count(2)
+    players.first.get_by_role("button", name="Playback speed: 1×").click()
+    expect(players.get_by_role("button", name="Playback speed: 1.5×")).to_have_count(2)
+    second = players.nth(1)
+    second.get_by_role("button", name="Play: Voice message").click()
+    expect(second.get_by_role("button", name="Pause: Voice message")).to_be_visible()
+    assert second.locator("audio").evaluate("a => a.playbackRate") == 1.5
+
+    reload_and_unlock(page)
+    open_chat(page, "Dora")
+    expect(page.get_by_role("button", name="Playback speed: 1.5×").first).to_be_visible()
 
 
 def test_audio_file_from_core_plays_inline(web, dora, tmp_path):
