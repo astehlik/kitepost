@@ -48,6 +48,8 @@ export const de: Record<keyof typeof en, string> = {
   'setup.displayName': 'Anzeigename',
   'setup.yourName': 'Dein Name',
   'setup.relay': 'Chatmail-Relay',
+  'setup.relayFixed': 'Deine Adresse wird auf {host} angelegt.',
+  'setup.allowedRelays': 'Dieser Server verbindet sich nur mit diesen Relays: {hosts}',
   'setup.relayHint': 'Auf diesem Relay wird eine neue, zufällige Adresse angelegt.',
   'setup.relayHintAuto': 'Leer lassen, um eines automatisch wählen zu lassen.',
   'setup.relayAutoPlaceholder': 'automatisch gewählt',
@@ -554,6 +556,7 @@ export const de: Record<keyof typeof en, string> = {
   'net.relayNotAllowed': 'Dieser Server verbindet sich nicht mit {host}. Bitte den Betreiber, dieses Relay zuzulassen.',
   'net.bridgeBlocked':
     'Diese Seite darf sich nicht mit der Bridge unter {origin} verbinden. Nur die Bridge dieses Servers ist nutzbar, außer sein Betreiber lässt eine andere zu.',
+  'relays.notAllowed': 'Dieser Server verbindet sich nicht mit diesem Relay.',
   'relays.loginFailed': 'Das Relay hat die Adresse oder das Passwort abgelehnt.',
   'relays.remove': 'Relay entfernen',
   'relays.removeAsk': 'Relay „{addr}“ entfernen?',

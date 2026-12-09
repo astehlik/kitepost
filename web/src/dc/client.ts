@@ -439,6 +439,11 @@ export class DcClient extends EventTarget {
     return this.selfAddrs().some(a => addrEq(a, addr));
   }
 
+  /** The server that one of the profile's addresses is reached at. */
+  relayHost(addr: string): string | undefined {
+    return this.mailbox(addr)?.host;
+  }
+
   /** The login and INBOX state of one of the profile's relays. */
   private mailbox(addr: string): Relay | undefined {
     const c = this.config;

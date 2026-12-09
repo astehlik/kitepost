@@ -1598,6 +1598,9 @@ small {
   flex: 1;
   min-width: 0;
 }
+.relays li small {
+  display: block;
+}
 .settings-body p,
 .settings-body .profile-info,
 .settings-body .notify-permission {

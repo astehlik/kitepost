@@ -2,6 +2,7 @@ import { defineComponent, ref, watch } from 'vue';
 import { MAX_RELAYS } from '../../../dc/client';
 import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../../../i18n';
 import { canHandoff } from '../../lib/config';
+import { bridgePolicy, relayAllowed, type BridgePolicy } from '../../../net/policy';
 import { addRelayDialog, editRelayDialog } from '../../dialogs/relays';
 import { blockedDialog } from '../../dialogs/contacts';
 import { exportDialog, transferDialog } from '../../dialogs/devices';
@@ -45,6 +46,10 @@ export const SettingsView = defineComponent({
         .catch(e => errorDialog(ov, e));
     };
     const name = ref(client.config.displayName);
+    const policy = ref<BridgePolicy>();
+    void bridgePolicy(client.config.bridgeUrl).then(p => {
+      policy.value = p;
+    });
     watch(
       () => {
         main.version(...VIEW_CHANGES);
@@ -109,7 +114,12 @@ export const SettingsView = defineComponent({
           <ul class="relays">
             {addrs.map(a => (
               <li key={a}>
-                <span>{a}</span>
+                <span>
+                  {a}
+                  {relayAllowed(policy.value, client.relayHost(a) ?? a.split('@')[1]) ? null : (
+                    <small class="error">{t('relays.notAllowed')}</small>
+                  )}
+                </span>
                 {
                   <IconButton
                     class="icon-button"
@@ -131,7 +141,7 @@ export const SettingsView = defineComponent({
           </ul>
           {addrs.length < MAX_RELAYS ? (
             <div class="row">
-              <button type="button" onClick={() => addRelayDialog(ov, client)}>
+              <button type="button" onClick={() => void addRelayDialog(ov, client)}>
                 {t('relays.add')}
               </button>
             </div>

@@ -1,13 +1,15 @@
 import { reactive, ref } from 'vue';
-import { NoRelayReachable, onFirstWorkingRelay, RELAY_CANDIDATES } from '../../dc/autorelay';
+import { NoRelayReachable, onFirstWorkingRelay } from '../../dc/autorelay';
 import type { DcClient } from '../../dc/client';
 import { t } from '../../i18n';
 import { ImapClient } from '../../net/imap';
-import { DEFAULT_RELAY } from '../lib/config';
+import { bridgePolicy } from '../../net/policy';
+import { autoRelayCandidates, newAddressDefault, newAddressRelays } from '../lib/config';
 import { dialog } from '../overlays/dialog';
 import { randomAlnum } from '../lib/encoding';
 import { inputValue } from '../lib/dom';
 import { Field } from '../components/Field';
+import { RelayChoice } from '../components/RelayChoice';
 import type { Overlays } from '../overlays/host';
 
 /** A new random address on the first candidate relay that answers through the bridge. */
@@ -52,43 +54,63 @@ export function editRelayDialog(ov: Overlays, client: DcClient, addr: string) {
 }
 
 /** Like the setup: a new random address on a chatmail relay, or the login of an existing address. */
-export function addRelayDialog(ov: Overlays, client: DcClient) {
-  const form = reactive({ relay: '', existing: false, addr: '', password: '' });
+export async function addRelayDialog(ov: Overlays, client: DcClient) {
+  const policy = await bridgePolicy(client.config.bridgeUrl);
+  const used = new Set(client.selfAddrs().map(a => a.split('@')[1]));
+  const fixed = newAddressRelays(policy)?.filter(h => !used.has(h));
+  const suggested = fixed ? '' : newAddressDefault(policy);
+  const candidates = autoRelayCandidates(policy).filter(c => !used.has(c));
+  const onlyExisting = fixed?.length === 0;
+  const form = reactive({ relay: fixed?.[0] ?? '', existing: onlyExisting, addr: '', password: '' });
   const bind = (key: 'relay' | 'addr' | 'password') => ({
     value: form[key],
     onInput: (ev: Event) => {
       form[key] = inputValue(ev);
     },
   });
+  const newAddress = () =>
+    fixed ? (
+      <RelayChoice
+        hosts={fixed}
+        value={form.relay}
+        onChange={h => {
+          form.relay = h;
+        }}
+      />
+    ) : (
+      <label class="field">
+        <span>{t('setup.relay')}</span>
+        <input
+          type="text"
+          spellcheck="false"
+          placeholder={suggested || t('setup.relayAutoPlaceholder')}
+          autofocus
+          {...bind('relay')}
+        />
+        <small>{suggested ? t('setup.relayHint') : t('setup.relayHintAuto')}</small>
+      </label>
+    );
   dialog(
     ov,
     t('relays.add'),
     () => (
       <div>
         <p>{t('relays.addText')}</p>
-        <label class="field" hidden={form.existing}>
-          <span>{t('setup.relay')}</span>
-          <input
-            type="text"
-            spellcheck="false"
-            placeholder={DEFAULT_RELAY || t('setup.relayAutoPlaceholder')}
-            autofocus
-            {...bind('relay')}
-          />
-          <small>{DEFAULT_RELAY ? t('setup.relayHint') : t('setup.relayHintAuto')}</small>
-        </label>
-        <div class="remember">
-          <label class="check">
-            <input
-              type="checkbox"
-              checked={form.existing}
-              onChange={(ev: Event) => {
-                form.existing = (ev.target as HTMLInputElement).checked;
-              }}
-            />
-            {t('relays.existing')}
-          </label>
-        </div>
+        {form.existing ? null : newAddress()}
+        {onlyExisting ? null : (
+          <div class="remember">
+            <label class="check">
+              <input
+                type="checkbox"
+                checked={form.existing}
+                onChange={(ev: Event) => {
+                  form.existing = (ev.target as HTMLInputElement).checked;
+                }}
+              />
+              {t('relays.existing')}
+            </label>
+          </div>
+        )}
         <div class="existing" hidden={!form.existing}>
           <Field label={t('setup.email')}>
             <input
@@ -103,6 +125,9 @@ export function addRelayDialog(ov: Overlays, client: DcClient) {
           <Field label={t('setup.password')}>
             <input type="password" autocomplete="new-password" {...bind('password')} />
           </Field>
+          {policy?.hosts.length ? (
+            <p class="hint">{t('setup.allowedRelays', { hosts: policy.hosts.join(', ') })}</p>
+          ) : null}
         </div>
       </div>
     ),
@@ -114,19 +139,13 @@ export function addRelayDialog(ov: Overlays, client: DcClient) {
         onClick: () =>
           form.existing
             ? client.addRelay(form.addr, form.password)
-            : addNewRelay(client, form.relay.trim().toLowerCase() || DEFAULT_RELAY),
+            : addNewRelay(client, form.relay.trim().toLowerCase() || suggested, candidates),
       },
     ],
   );
 }
 
-function addNewRelay(client: DcClient, host: string) {
+function addNewRelay(client: DcClient, host: string, candidates: string[]) {
   const add = (h: string) => client.addRelay(`${randomAlnum(9)}@${h}`, randomAlnum(22));
-  if (host) return add(host);
-  const used = new Set(client.selfAddrs().map(a => a.split('@')[1]));
-  return createOnAnyRelay(
-    client.config.bridgeUrl,
-    RELAY_CANDIDATES.filter(c => !used.has(c)),
-    add,
-  );
+  return host ? add(host) : createOnAnyRelay(client.config.bridgeUrl, candidates, add);
 }

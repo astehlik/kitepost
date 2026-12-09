@@ -43,6 +43,8 @@ export const en = {
   'setup.displayName': 'Display name',
   'setup.yourName': 'Your name',
   'setup.relay': 'Chatmail relay',
+  'setup.relayFixed': 'Your address is created on {host}.',
+  'setup.allowedRelays': 'This server connects only to these relays: {hosts}',
   'setup.relayHint': 'A new random address is created on this relay.',
   'setup.relayHintAuto': 'Leave empty to have one chosen automatically.',
   'setup.relayAutoPlaceholder': 'chosen automatically',
@@ -528,6 +530,7 @@ export const en = {
   'net.relayNotAllowed': 'This server does not connect to {host}. Ask its operator to allow this relay.',
   'net.bridgeBlocked':
     'This page may not connect to the bridge at {origin}. Only this server’s own bridge can be used, unless its operator allows another one.',
+  'relays.notAllowed': 'This server does not connect to this relay.',
   'relays.loginFailed': 'The relay rejected the address or the password.',
   'relays.remove': 'Remove relay',
   'relays.removeAsk': 'Remove relay "{addr}"?',

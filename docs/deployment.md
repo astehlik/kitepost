@@ -20,7 +20,9 @@ landing page lives in its own repository,
 [postmaennche-website](https://github.com/astehlik/postmaennche-website).
 
 Restrict the bridge to your relays with `BRIDGE_ALLOWED_HOSTS`. List every relay your users add in
-Delta Chat: a profile with several relays connects to each of them.
+Delta Chat: a profile with several relays connects to each of them. The bridge publishes the list at
+`<bridge>/policy`; the client offers only those relays for new addresses, names them on the login
+form and marks the profile's other relays in the settings.
 
 ### Images
 

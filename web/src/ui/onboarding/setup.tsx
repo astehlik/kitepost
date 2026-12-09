@@ -1,10 +1,16 @@
 import { ref } from 'vue';
-import { RELAY_CANDIDATES } from '../../dc/autorelay';
 import { DcClient } from '../../dc/client';
 import { handoffAvailable } from '../../dc/handoff';
 import { t } from '../../i18n';
 import { Store } from '../../store';
-import { DEFAULT_BRIDGE, DEFAULT_RELAY, handoffBase } from '../lib/config';
+import {
+  autoRelayCandidates,
+  BRIDGE_POLICY,
+  DEFAULT_BRIDGE,
+  handoffBase,
+  newAddressDefault,
+  newAddressRelays,
+} from '../lib/config';
 import { createOnAnyRelay } from '../dialogs/relays';
 import { WAY_ICONS } from '../icons';
 import { screen } from './screen';
@@ -16,6 +22,7 @@ import { onboarding } from './state';
 import { ActionCard } from '../components/ActionCard';
 import { Field } from '../components/Field';
 import { StepActions } from '../components/StepActions';
+import { RelayChoice } from '../components/RelayChoice';
 
 type Way = keyof typeof WAY_ICONS;
 
@@ -114,7 +121,9 @@ function profileForm(store: Store, way: 'new' | 'login', back?: () => void) {
   const name = ref('');
   const addr = ref(onboarding.login?.addr ?? '');
   const password = ref(onboarding.login?.password ?? '');
-  const relay = ref(DEFAULT_RELAY);
+  const fixedRelays = newAddressRelays();
+  const relay = ref(newAddressDefault());
+  const autoRelay = !fixedRelays && !relay.value && autoRelayCandidates().length > 0;
   const status = ref<string>();
   const advanced = bridgeSettings();
   const form = formJob();
@@ -126,7 +135,7 @@ function profileForm(store: Store, way: 'new' | 'login', back?: () => void) {
   };
   const createAutomatically = () => {
     status.value = t('setup.searchingRelay');
-    return createOnAnyRelay(advanced.url(), RELAY_CANDIDATES, createOn);
+    return createOnAnyRelay(advanced.url(), autoRelayCandidates(), createOn);
   };
   const submit = form.submit(async () => {
     try {
@@ -154,13 +163,13 @@ function profileForm(store: Store, way: 'new' | 'login', back?: () => void) {
         <span>{t('setup.relay')}</span>
         <input
           type="text"
-          required={!!DEFAULT_RELAY}
+          required={!autoRelay}
           spellcheck="false"
-          placeholder={DEFAULT_RELAY ? '' : t('setup.relayAutoPlaceholder')}
+          placeholder={autoRelay ? t('setup.relayAutoPlaceholder') : ''}
           {...bind(relay)}
         />
         <small>
-          {DEFAULT_RELAY ? t('setup.relayHint') : t('setup.relayHintAuto')}{' '}
+          {autoRelay ? t('setup.relayHintAuto') : t('setup.relayHint')}{' '}
           <a href="https://chatmail.at/relays" target="_blank" rel="noopener noreferrer">
             {t('setup.relayList')}
           </a>
@@ -172,7 +181,14 @@ function profileForm(store: Store, way: 'new' | 'login', back?: () => void) {
         {way === 'new' ? <p>{t('setup.newText')}</p> : fromInvite ? null : <p>{t('setup.existingHint')}</p>}
         {way === 'login'
           ? [
-              <Field label={t('setup.email')}>
+              <Field
+                label={t('setup.email')}
+                hint={
+                  !fromInvite && BRIDGE_POLICY?.hosts.length
+                    ? t('setup.allowedRelays', { hosts: BRIDGE_POLICY.hosts.join(', ') })
+                    : undefined
+                }
+              >
                 <input
                   type="text"
                   inputmode="email"
@@ -188,8 +204,23 @@ function profileForm(store: Store, way: 'new' | 'login', back?: () => void) {
               </Field>,
               nameField,
             ]
-          : [nameField, DEFAULT_RELAY ? relayField : <p class="hint">{t('setup.relayAuto')}</p>]}
-        {advanced.render(way === 'new' && !DEFAULT_RELAY ? relayField : null)}
+          : [
+              nameField,
+              fixedRelays ? (
+                <RelayChoice
+                  hosts={fixedRelays}
+                  value={relay.value}
+                  onChange={h => {
+                    relay.value = h;
+                  }}
+                />
+              ) : autoRelay ? (
+                <p class="hint">{t('setup.relayAuto')}</p>
+              ) : (
+                relayField
+              ),
+            ]}
+        {advanced.render(way === 'new' && autoRelay ? relayField : null)}
         <p class="hint" hidden={!status.value}>
           {status.value}
         </p>

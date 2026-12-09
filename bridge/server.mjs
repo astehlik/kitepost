@@ -188,6 +188,17 @@ const server = createServer(async (req, res) => {
       res.end('ok');
       return;
     }
+    if (url.pathname.endsWith('/policy')) {
+      const origin = req.headers.origin ?? '';
+      res.writeHead(200, {
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-store',
+        ...SECURITY_HEADERS,
+        ...(ALLOWED_ORIGINS.includes(origin) ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {}),
+      });
+      res.end(JSON.stringify({ hosts: ALLOWED_HOSTS }));
+      return;
+    }
     if (!STATIC_DIR) throw new Error('static serving disabled');
     if (APP_CONFIG && url.pathname.endsWith('/config.json')) {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...SECURITY_HEADERS });
