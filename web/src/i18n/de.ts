@@ -593,6 +593,8 @@ export const de: Record<keyof typeof en, string> = {
   'localBridge.down':
     'Die Bridge auf diesem Computer läuft nicht. Nachrichten an {addrs} kommen erst an, wenn sie wieder läuft.',
   'localBridge.howToStart': 'Bridge starten',
+  'localBridge.tooOld':
+    'Die Bridge unter {url} ist zu alt für diese Version von Postmännche. Lade sie neu herunter und starte die neue.',
   'localBridge.current':
     'Relays, mit denen sich dieser Server nicht verbindet, laufen über die Bridge auf diesem Computer ({url}).',
   'localBridge.change': 'Bridge ändern',

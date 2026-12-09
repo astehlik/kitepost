@@ -46,7 +46,7 @@ def test_local_bridge_serves_only_its_origin(local_bridge):
         return urllib.request.urlopen(req)
 
     with get("/policy", URL.rstrip("/")) as res:
-        assert json.load(res) == {"hosts": []}
+        assert json.load(res) == {"hosts": [], "api": 1}
         assert res.headers["Access-Control-Allow-Origin"] == URL.rstrip("/")
     with get("/policy", "https://evil.example") as res:
         assert res.headers["Access-Control-Allow-Origin"] is None
@@ -226,3 +226,23 @@ def test_notice_while_the_local_bridge_is_down(page):
     finally:
         proc.terminate()
         proc.wait()
+
+
+def test_too_old_local_bridge_is_refused(page, local_bridge):
+    refuse_test_relay(page)
+    old = f"http://127.0.0.1:{LOCAL_BRIDGE_PORT}/policy"
+    page.route(old, lambda route: route.fulfill(json={"hosts": []}, headers={"Access-Control-Allow-Origin": "*"}))
+    set_passphrase(page)
+    page.get_by_role("button", name="Log in with address and password").click()
+    page.locator(".local-bridge-note").get_by_role("button", name="Set it up").click()
+    dialog = page.locator("dialog", has_text="Bridge on this computer")
+    dialog.get_by_label("Address of the bridge").fill(local_bridge)
+    expect(dialog.locator(".local-bridge-watch")).to_have_text(
+        f"The bridge at {local_bridge} is too old for this version of Postmännche."
+        " Download it again and start the new one."
+    )
+    dialog.get_by_role("button", name="Check and use").click()
+    expect(dialog.locator(".error").last).to_contain_text("is too old")
+    page.unroute(old)
+    expect(dialog).to_be_hidden()
+    expect(page.locator(".local-bridge-note")).to_contain_text(f"bridge on this computer ({local_bridge})")

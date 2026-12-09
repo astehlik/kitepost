@@ -87,6 +87,11 @@ WantedBy=default.target
 
 Docker: replace `--rm` with `-d --restart unless-stopped`.
 
+## Update
+
+When Postmännche needs a newer bridge, its setup dialog says so. Download the program again, stop
+the old one and start the new one; with Docker, `docker pull` the image before starting it.
+
 ## Security
 
 - The bridge listens only on 127.0.0.1, unreachable from other devices.

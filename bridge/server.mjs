@@ -55,6 +55,9 @@ if (LOCAL) {
   });
 }
 
+/** Raised when clients need something an older bridge lacks; they ask for a newer one then. */
+const API = 1;
+
 const PORT = Number(process.env.PORT ?? 8080);
 const HOST = process.env.HOST ?? '127.0.0.1';
 const STATIC_DIR =
@@ -250,7 +253,7 @@ const server = createServer(async (req, res) => {
         ...SECURITY_HEADERS,
         ...(ALLOWED_ORIGINS.includes(origin) ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {}),
       });
-      res.end(JSON.stringify({ hosts: ALLOWED_HOSTS }));
+      res.end(JSON.stringify({ hosts: ALLOWED_HOSTS, api: API }));
       return;
     }
     if (!STATIC_DIR) throw new Error('static serving disabled');

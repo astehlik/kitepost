@@ -119,7 +119,7 @@ export function localBridgeDialog(ov: Overlays, current: string | undefined, use
               }}
             />
           </Field>
-          <p class={found.value ? 'local-bridge-watch ok' : 'local-bridge-watch hint'} role="status">
+          <p class={`local-bridge-watch ${watchError.value ? 'error' : found.value ? 'ok' : 'hint'}`} role="status">
             {watchError.value ?? t(found.value ? 'localBridge.found' : 'localBridge.waiting')}
           </p>
           <p class="hint">
@@ -137,7 +137,9 @@ export function localBridgeDialog(ov: Overlays, current: string | undefined, use
         primary: true,
         onClick: async () => {
           const address = url.value.trim();
-          if (!(await bridgeAnswers(address))) throw new Error(t('localBridge.notReachable', { url: address }));
+          const state = await bridgeAnswers(address);
+          if (state === 'down') throw new Error(t('localBridge.notReachable', { url: address }));
+          if (state === 'old') throw new Error(t('localBridge.tooOld', { url: address }));
           clearInterval(timer);
           await use(address);
         },
@@ -147,8 +149,8 @@ export function localBridgeDialog(ov: Overlays, current: string | undefined, use
   );
   let running = current;
   if (current)
-    void bridgeAnswers(current).then(ok => {
-      if (!ok) running = undefined;
+    void bridgeAnswers(current).then(state => {
+      if (state !== 'ok') running = undefined;
     });
   let checking = false;
   const timer = setInterval(() => {
@@ -156,8 +158,10 @@ export function localBridgeDialog(ov: Overlays, current: string | undefined, use
     if (checking || found.value || address === running) return;
     checking = true;
     void bridgeAnswers(address)
-      .then(async ok => {
-        if (!ok || url.value.trim() !== address || !modal.open || modal.element?.querySelector('[aria-busy]')) return;
+      .then(async state => {
+        if (url.value.trim() !== address || !modal.open || modal.element?.querySelector('[aria-busy]')) return;
+        watchError.value = state === 'old' ? t('localBridge.tooOld', { url: address }) : undefined;
+        if (state !== 'ok') return;
         found.value = true;
         clearInterval(timer);
         try {

@@ -22,14 +22,19 @@ export function policyUrl(bridgeUrl: string, base: string) {
   return url.href;
 }
 
-/** Whether a bridge answers right now, without the cache of `bridgePolicy()`. */
-export function bridgeAnswers(bridgeUrl: string, base = location.href) {
+/** The `api` of `bridge/server.mjs` that this client needs from a bridge on the user's computer. */
+export const LOCAL_BRIDGE_API = 1;
+
+/** Whether a bridge answers right now and is new enough, without the cache of `bridgePolicy()`. */
+export function bridgeAnswers(bridgeUrl: string, base = location.href): Promise<'ok' | 'old' | 'down'> {
   return Promise.resolve()
     .then(() => fetch(policyUrl(bridgeUrl, base), { cache: 'no-store' }))
-    .then(
-      res => res.ok,
-      () => false,
-    );
+    .then(async res => {
+      if (!res.ok) return 'down';
+      const api = ((await res.json()) as { api?: unknown }).api;
+      return typeof api === 'number' && api >= LOCAL_BRIDGE_API ? 'ok' : 'old';
+    })
+    .catch(() => 'down' as const);
 }
 
 const cache = new Map<string, Promise<BridgePolicy | undefined>>();

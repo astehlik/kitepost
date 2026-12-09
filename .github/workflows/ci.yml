@@ -187,7 +187,7 @@ jobs:
           dist/postmaennche-bridge --origin https://chat.example.org --port 8793 &
           trap 'kill $!' EXIT
           curl --retry 10 --retry-connrefused --retry-delay 1 -sf http://127.0.0.1:8793/healthz
-          curl -sf -H 'Origin: https://chat.example.org' http://127.0.0.1:8793/policy | grep -qx '{"hosts":\[\]}'
+          curl -sf -H 'Origin: https://chat.example.org' http://127.0.0.1:8793/policy | grep -qx '{"hosts":\[\],"api":1}'
 
       - name: Invite service
         working-directory: invite
