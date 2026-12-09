@@ -184,6 +184,18 @@ def test_setup_dialog_explains_each_system(page):
         f" --origin {origin} --host 0.0.0.0 --port 9000"
     )
 
+    dialog.get_by_label("Start with this computer").check()
+    expect(command).to_have_text(
+        "docker run -d --restart unless-stopped -p 127.0.0.1:9000:9000 ghcr.io/astehlik/postmaennche-bridge:latest"
+        f" --origin {origin} --host 0.0.0.0 --port 9000"
+    )
+    system.select_option("linux-x64")
+    expect(command).to_have_text(
+        "cd ~/Downloads && chmod +x postmaennche-bridge-linux-x64"
+        f" && ./postmaennche-bridge-linux-x64 --origin {origin} --port 9000 --install"
+    )
+    expect(dialog).to_contain_text("The bridge then runs in the background and starts with your computer from now on.")
+
 
 def test_new_profile_on_another_relay_when_signup_needs_an_invite(page, local_bridge):
     page.route("**/bridge/policy", lambda route: route.fulfill(json={"hosts": ["other.example.org"]}))

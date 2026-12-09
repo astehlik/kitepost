@@ -179,15 +179,7 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           node --check server.mjs
-
-      - name: Bridge as a single executable
-        working-directory: bridge
-        run: |
-          ./build-binary.sh postmaennche-bridge
-          dist/postmaennche-bridge --origin https://chat.example.org --port 8793 &
-          trap 'kill $!' EXIT
-          curl --retry 10 --retry-connrefused --retry-delay 1 -sf http://127.0.0.1:8793/healthz
-          curl -sf -H 'Origin: https://chat.example.org' http://127.0.0.1:8793/policy | grep -qx '{"hosts":\[\],"api":1}'
+          node --check local.mjs
 
       - name: Invite service
         working-directory: invite
@@ -195,6 +187,45 @@ jobs:
           pnpm install --frozen-lockfile
           node --check server.mjs
           node --test
+
+  # The bridge for users' computers (docs/local-bridge.md), built and installed on each platform.
+  bridge-program:
+    name: Bridge program for ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: linux-x64, runner: ubuntu-24.04 }
+          - { target: linux-arm64, runner: ubuntu-24.04-arm }
+          - { target: macos-arm64, runner: macos-15 }
+          - { target: macos-x64, runner: macos-15-intel }
+          - { target: windows-x64, runner: windows-2025, ext: .exe }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: bridge/package.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - name: Build and install
+        shell: bash
+        working-directory: bridge
+        env:
+          NAME: postmaennche-bridge${{ matrix.ext }}
+        run: |
+          pnpm install --frozen-lockfile
+          ./build-binary.sh "$NAME"
+          ./test-binary.sh "dist/$NAME"
 
   docker:
     name: Docker images
@@ -367,7 +398,7 @@ jobs:
   # Only after every other job passed, and only for main; release.yml promotes these images for version tags.
   publish:
     name: Publish ${{ matrix.image }}
-    needs: [core, wasm, web, services, docker, reproducible, e2e, zizmor]
+    needs: [core, wasm, web, services, bridge-program, docker, reproducible, e2e, zizmor]
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 40

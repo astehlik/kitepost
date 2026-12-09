@@ -579,6 +579,9 @@ export const de: Record<keyof typeof en, string> = {
     'Windows warnt vielleicht, dass das Programm unbekannt ist. Wähle „Weitere Informationen“ und dann „Trotzdem ausführen“.',
   'localBridge.keepOpen':
     'Lass das Fenster offen, solange du Postmännche nutzt. Wenn dein Browser fragt, ob diese Seite auf Geräte in deinem lokalen Netzwerk zugreifen darf, erlaube es.',
+  'localBridge.autostart': 'Mit diesem Computer starten',
+  'localBridge.runsInBackground':
+    'Die Bridge läuft dann im Hintergrund und startet ab jetzt mit deinem Computer. Wenn dein Browser fragt, ob diese Seite auf Geräte in deinem lokalen Netzwerk zugreifen darf, erlaube es.',
   'localBridge.address': 'Adresse der Bridge',
   'localBridge.check': 'Prüfen und verwenden',
   'localBridge.notReachable':

@@ -7,53 +7,9 @@ import { lookup } from 'node:dns/promises';
 import { isIP, BlockList } from 'node:net';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
-import { isSea } from 'node:sea';
-import { parseArgs } from 'node:util';
 import { WebSocketServer } from 'ws';
-
-const USAGE = `Usage: postmaennche-bridge --origin <url> [--port <port>] [--host <address>]
-
-Runs the bridge of the Postmännche web client on this computer, so that the web client at <url>
-reaches relays that its server does not connect to. It listens on 127.0.0.1, port 8793; in a
-container, use --host 0.0.0.0 and publish the port on 127.0.0.1 only.`;
-
-function readArgs() {
-  try {
-    return parseArgs({
-      options: {
-        origin: { type: 'string', multiple: true },
-        port: { type: 'string' },
-        host: { type: 'string' },
-        help: { type: 'boolean', short: 'h' },
-      },
-    }).values;
-  } catch (e) {
-    console.error(`${e.message}\n\n${USAGE}`);
-    process.exit(2);
-  }
-}
-const args = readArgs();
-if (args.help || (isSea() && !args.origin)) {
-  console.log(USAGE);
-  process.exit(args.help ? 0 : 2);
-}
-/** Started by a user with --origin: serves only that web client, from this computer. */
-const LOCAL = !!args.origin;
-if (LOCAL) {
-  try {
-    process.env.ALLOWED_ORIGINS = args.origin.map(o => new URL(o).origin).join(',');
-  } catch {
-    console.error(`Not a URL: ${args.origin.join(' ')}\n\n${USAGE}`);
-    process.exit(2);
-  }
-  Object.assign(process.env, {
-    PORT: args.port ?? '8793',
-    HOST: args.host ?? '127.0.0.1',
-    STATIC_DIR: '',
-    TRUST_PROXY: '',
-    MAX_CONNECTIONS_PER_IP: process.env.MAX_CONNECTIONS_PER_IP ?? '64',
-  });
-}
+// Before the settings below: reads the arguments of a bridge on the user's computer into the environment.
+import { LOCAL, fail } from './local.mjs';
 
 /** Raised when clients need something an older bridge lacks; they ask for a newer one then. */
 const API = 1;
@@ -377,8 +333,7 @@ async function relay(ws, req, url) {
 }
 
 server.on('error', e => {
-  console.error(e.code === 'EADDRINUSE' ? `Port ${PORT} is in use. Is the bridge already running?` : e.message);
-  process.exit(1);
+  void fail(e.code === 'EADDRINUSE' ? `Port ${PORT} is in use. Is the bridge already running?` : e.message);
 });
 server.listen(PORT, HOST, () => {
   if (LOCAL)

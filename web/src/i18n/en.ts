@@ -552,6 +552,9 @@ export const en = {
     'Windows may warn that the program is unknown. Choose “More info” and then “Run anyway”.',
   'localBridge.keepOpen':
     'Keep the window open while you use Postmännche. If your browser asks whether this page may access devices on your local network, allow it.',
+  'localBridge.autostart': 'Start with this computer',
+  'localBridge.runsInBackground':
+    'The bridge then runs in the background and starts with your computer from now on. If your browser asks whether this page may access devices on your local network, allow it.',
   'localBridge.address': 'Address of the bridge',
   'localBridge.check': 'Check and use',
   'localBridge.notReachable':

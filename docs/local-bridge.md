@@ -67,30 +67,29 @@ The bridge listens on `ws://127.0.0.1:8793/`. Another port: `--port <n>`, and th
 in Postmännche. Keep the bridge running while you use Postmännche. Browsers may ask whether the page
 may access devices on your local network; allow it, as the bridge runs on your computer.
 
+The program remembers the address and the port. Later, starting it without arguments is enough,
+e.g. by a double-click.
+
 ## Start automatically
 
-Linux with systemd, with the program in `~/bin`: save as
-`~/.config/systemd/user/postmaennche-bridge.service`, then run
-`systemctl --user enable --now postmaennche-bridge`:
+Add `--install` to the command above, e.g. on Linux:
 
-```ini
-[Unit]
-Description=Postmännche bridge
-
-[Service]
-ExecStart=%h/bin/postmaennche-bridge-linux-x64 --origin https://chat.example.org
-Restart=on-failure
-
-[Install]
-WantedBy=default.target
+```sh
+./postmaennche-bridge-linux-x64 --origin https://chat.example.org --install
 ```
+
+The program copies itself to a fixed place, starts there and from now on starts with your computer:
+on Windows minimized at login, on macOS as a LaunchAgent, on Linux as a systemd user service or,
+without systemd, through the desktop's autostart. `--uninstall` stops it and removes the copy, the
+autostart entry and the remembered settings.
 
 Docker: replace `--rm` with `-d --restart unless-stopped`.
 
 ## Update
 
-When Postmännche needs a newer bridge, its setup dialog says so. Download the program again, stop
-the old one and start the new one; with Docker, `docker pull` the image before starting it.
+When Postmännche needs a newer bridge, its setup dialog says so. Download the program again and
+run it with `--install` as above; it replaces the copy. Without `--install`, stop the old program
+and start the new one. With Docker, `docker pull` the image before starting it.
 
 ## Security
 

@@ -33,16 +33,18 @@ function guessSystem(): System {
 const fileName = (system: Exclude<System, 'docker'>) =>
   system === 'windows' ? 'postmaennche-bridge-windows-x64.exe' : `postmaennche-bridge-${system}`;
 
-function command(system: System, port: string) {
+function command(system: System, port: string, autostart: boolean) {
   const origin = location.origin;
-  if (system === 'docker')
-    return `docker run --rm -p 127.0.0.1:${port}:${port} ${IMAGE} --origin ${origin} --host 0.0.0.0 --port ${port}`;
+  if (system === 'docker') {
+    const mode = autostart ? '-d --restart unless-stopped' : '--rm';
+    return `docker run ${mode} -p 127.0.0.1:${port}:${port} ${IMAGE} --origin ${origin} --host 0.0.0.0 --port ${port}`;
+  }
   const file = fileName(system);
-  const portArg = port === '8793' ? '' : ` --port ${port}`;
-  if (system === 'windows') return `& "$HOME\\Downloads\\${file}" --origin ${origin}${portArg}`;
+  const args = `--origin ${origin}${port === '8793' ? '' : ` --port ${port}`}${autostart ? ' --install' : ''}`;
+  if (system === 'windows') return `& "$HOME\\Downloads\\${file}" ${args}`;
   // Browsers mark downloads as quarantined; macOS then refuses to start an unsigned program.
   const unquarantine = system.startsWith('macos') ? `xattr -c ${file} && ` : '';
-  return `cd ~/Downloads && chmod +x ${file} && ${unquarantine}./${file} --origin ${origin}${portArg}`;
+  return `cd ~/Downloads && chmod +x ${file} && ${unquarantine}./${file} ${args}`;
 }
 
 /** How often the dialog looks for the bridge while it is open. */
@@ -60,6 +62,7 @@ export function localBridgeDialog(
   o: { intro?: () => string; onClose?: () => void } = {},
 ) {
   const system = ref<System>(guessSystem());
+  const autostart = ref(false);
   const url = ref(current ?? LOCAL_BRIDGE_DEFAULT);
   const found = ref(false);
   const watchError = ref<string>();
@@ -75,7 +78,7 @@ export function localBridgeDialog(
     t('localBridge.title'),
     () => {
       const s = system.value;
-      const cmd = command(s, port());
+      const cmd = command(s, port(), autostart.value);
       return (
         <div class="local-bridge">
           {o.intro ? <p>{o.intro()}</p> : null}
@@ -109,11 +112,21 @@ export function localBridgeDialog(
                     ? 'localBridge.runPowershell'
                     : 'localBridge.runTerminal',
               )}
+              <label class="check">
+                <input
+                  type="checkbox"
+                  checked={autostart.value}
+                  onChange={(ev: Event) => {
+                    autostart.value = (ev.target as HTMLInputElement).checked;
+                  }}
+                />
+                {t('localBridge.autostart')}
+              </label>
               <code class="command">{cmd}</code>
               <CopyButton label={t('localBridge.copy')} text={() => cmd} />
               {s === 'windows' ? <p class="hint">{t('localBridge.windowsWarning')}</p> : null}
             </li>
-            <li>{t('localBridge.keepOpen')}</li>
+            <li>{t(autostart.value ? 'localBridge.runsInBackground' : 'localBridge.keepOpen')}</li>
           </ol>
           <Field label={t('localBridge.address')}>
             <input
