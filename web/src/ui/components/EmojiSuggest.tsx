@@ -72,9 +72,13 @@ export const EmojiSuggest = defineComponent({
       if (!el || !matches.value.length) return;
       const input = props.input();
       const emoji = el.querySelector<HTMLElement>('.emoji');
-      const x = input.offsetLeft + charLeft(input, start) - (emoji?.offsetLeft ?? 0);
-      const max = input.offsetLeft + input.offsetWidth - el.offsetWidth;
-      el.style.left = `${Math.max(input.offsetLeft, Math.min(x, max))}px`;
+      // offsetLeft and offsetWidth are rounded, which pushed the list past the input's edge.
+      const parent = el.offsetParent ?? document.body;
+      const box = input.getBoundingClientRect();
+      const inputLeft = box.left - parent.getBoundingClientRect().left - parent.clientLeft;
+      const x = inputLeft + charLeft(input, start) - (emoji?.offsetLeft ?? 0);
+      const max = inputLeft + box.width - el.getBoundingClientRect().width;
+      el.style.left = `${Math.max(inputLeft, Math.min(x, max))}px`;
     });
 
     onMounted(() => {
