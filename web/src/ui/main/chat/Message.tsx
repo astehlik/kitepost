@@ -20,7 +20,8 @@ import { authorName, originChat } from '../../lib/chat';
 import { busyClick, errorDialog } from '../../overlays/dialog';
 import { confirmLink } from '../../dialogs/chat';
 import { lightbox } from '../../overlays/lightbox';
-import { mediaFiles, mediaKind } from '../../lib/media';
+import { mediaFiles, mediaKind, playableAudio } from '../../lib/media';
+import { AudioPlayer } from '../../components/AudioPlayer';
 import { useOverlays, type Overlays } from '../../overlays/host';
 import { isWebxdc } from '../../../dc/webxdc';
 import { WebxdcCard } from './Webxdc';
@@ -200,6 +201,17 @@ export const MessageItem = defineComponent({
         >{`📎 ${a.filename}`}</a>
       );
       if (isWebxdc(a.filename)) return <WebxdcCard m={m} a={a} file={() => link} />;
+      if (playableAudio(a.mime))
+        return (
+          <div class="attachment" ref={media.watch(a)}>
+            <AudioPlayer
+              src={media.get(a)?.url}
+              duration={a.duration}
+              label={a.voice ? t('notify.voice') : a.filename}
+            />
+            {a.voice ? null : link}
+          </div>
+        );
       if (!kind) return <div class="attachment">{link}</div>;
       const file = media.get(a);
       const sized = a.width && a.height ? { '--w': a.width, '--h': a.height } : undefined;

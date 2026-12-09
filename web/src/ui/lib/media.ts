@@ -11,6 +11,19 @@ const playableVideo = (mime: string) =>
 export const mediaKind = (mime: string) =>
   INLINE_IMAGE_TYPES.has(mime) ? 'image' : playableVideo(mime) ? 'video' : undefined;
 
+/** Names core and other mailers give some formats, which `canPlayType()` does not know. */
+const AUDIO_ALIASES: Record<string, string> = {
+  'audio/m4a': 'audio/mp4',
+  'audio/x-m4a': 'audio/mp4',
+  'audio/mp3': 'audio/mpeg',
+  'audio/x-wav': 'audio/wav',
+};
+
+export function playableAudio(mime: string): boolean {
+  const type = mime.toLowerCase();
+  return type.startsWith('audio/') && document.createElement('audio').canPlayType(AUDIO_ALIASES[type] ?? type) !== '';
+}
+
 /** The name of a webxdc app in the UI's language. */
 export function webxdcTitle(webxdc: NonNullable<Attachment['webxdc']>): string {
   return webxdc.app?.startsWith('webxdc/poll-') ? t('webxdc.poll') : webxdc.name;
