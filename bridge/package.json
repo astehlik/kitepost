@@ -8,5 +8,8 @@
   "dependencies": {
     "ws": "8.23.1"
   },
-  "packageManager": "pnpm@12.26.0"
+  "packageManager": "pnpm@12.26.0",
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
 }
