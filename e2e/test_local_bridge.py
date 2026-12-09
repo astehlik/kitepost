@@ -31,10 +31,11 @@ def sockets_to_local_bridge(page):
 
 
 def set_up_local_bridge(page, address):
+    """The dialog takes the bridge as soon as it answers at the typed address."""
     page.get_by_role("button", name="Use a bridge on this computer").click()
     dialog = page.locator("dialog", has_text="Bridge on this computer")
+    expect(dialog.locator(".local-bridge-watch")).to_have_text("Waiting for the bridge to start …")
     dialog.get_by_label("Address of the bridge").fill(address)
-    dialog.get_by_role("button", name="Check and use").click()
     return dialog
 
 
@@ -68,9 +69,9 @@ def test_login_through_the_local_bridge(page, local_bridge):
     expect(form.locator(".error")).to_contain_text(f"This server does not connect to {RELAY}.")
 
     dialog = set_up_local_bridge(page, "ws://127.0.0.1:9/")
+    dialog.get_by_role("button", name="Check and use").click()
     expect(dialog.locator(".error")).to_contain_text("The bridge does not answer at ws://127.0.0.1:9/")
     dialog.get_by_label("Address of the bridge").fill(local_bridge)
-    dialog.get_by_role("button", name="Check and use").click()
     expect(dialog).to_be_hidden()
     skip_phone(page)
     expect(page.locator(".status.ok")).to_be_visible()
@@ -81,6 +82,11 @@ def test_login_through_the_local_bridge(page, local_bridge):
     expect(settings.locator(".relays li")).to_contain_text("Through the bridge on this computer.")
     expect(settings).to_contain_text(f"go through the bridge on this computer ({local_bridge})")
     expect(settings.get_by_role("button", name="Stop using it")).to_have_count(0)
+    settings.get_by_role("button", name="Change bridge").click()
+    change = page.locator("dialog", has_text="Bridge on this computer")
+    page.wait_for_timeout(2500)
+    expect(change).to_be_visible()
+    change.get_by_role("button", name="Cancel").click()
 
     reload_and_unlock(page)
     expect(page.locator(".status.ok")).to_be_visible()

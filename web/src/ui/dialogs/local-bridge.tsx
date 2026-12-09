@@ -45,13 +45,26 @@ function command(system: System, port: string) {
   return `cd ~/Downloads && chmod +x ${file} && ${unquarantine}./${file} --origin ${origin}${portArg}`;
 }
 
+const answers = (address: string) =>
+  Promise.resolve(address)
+    .then(bridgePolicy)
+    .then(
+      p => !!p,
+      () => false,
+    );
+
+/** How often the dialog looks for the bridge while it is open. */
+const WATCH_INTERVAL = 2000;
+
 /**
  * Explains how to start the bridge on this computer and checks it; `use` gets its address once it
- * answers.
+ * answers. A new address is taken as soon as the bridge starts there.
  */
 export function localBridgeDialog(ov: Overlays, current: string | undefined, use: (url: string) => unknown) {
   const system = ref<System>(guessSystem());
   const url = ref(current ?? LOCAL_BRIDGE_DEFAULT);
+  const found = ref(false);
+  const watchError = ref<string>();
   const port = () => {
     try {
       return new URL(url.value).port || '8793';
@@ -59,7 +72,7 @@ export function localBridgeDialog(ov: Overlays, current: string | undefined, use
       return '8793';
     }
   };
-  dialog(
+  const modal = dialog(
     ov,
     t('localBridge.title'),
     () => {
@@ -113,6 +126,9 @@ export function localBridgeDialog(ov: Overlays, current: string | undefined, use
               }}
             />
           </Field>
+          <p class={found.value ? 'local-bridge-watch ok' : 'local-bridge-watch hint'} role="status">
+            {watchError.value ?? t(found.value ? 'localBridge.found' : 'localBridge.waiting')}
+          </p>
           <p class="hint">
             <a href={DOCS} target="_blank" rel="noopener noreferrer">
               {t('localBridge.more')}
@@ -128,13 +144,33 @@ export function localBridgeDialog(ov: Overlays, current: string | undefined, use
         primary: true,
         onClick: async () => {
           const address = url.value.trim();
-          const answer = await Promise.resolve(address)
-            .then(bridgePolicy)
-            .catch(() => undefined);
-          if (!answer) throw new Error(t('localBridge.notReachable', { url: address }));
+          if (!(await answers(address))) throw new Error(t('localBridge.notReachable', { url: address }));
+          clearInterval(timer);
           await use(address);
         },
       },
     ],
+    { onClose: () => clearInterval(timer) },
   );
+  let checking = false;
+  const timer = setInterval(() => {
+    const address = url.value.trim();
+    if (checking || found.value || address === current) return;
+    checking = true;
+    void answers(address)
+      .then(async ok => {
+        if (!ok || url.value.trim() !== address || !modal.open || modal.element?.querySelector('[aria-busy]')) return;
+        found.value = true;
+        clearInterval(timer);
+        try {
+          await use(address);
+          modal.close();
+        } catch (e) {
+          watchError.value = e instanceof Error ? e.message : String(e);
+        }
+      })
+      .finally(() => {
+        checking = false;
+      });
+  }, WATCH_INTERVAL);
 }

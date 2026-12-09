@@ -588,6 +588,8 @@ export const de: Record<keyof typeof en, string> = {
   'localBridge.setUp': 'Einrichten',
   'localBridge.inUse': 'Andere Relays laufen über die Bridge auf diesem Computer ({url}).',
   'localBridge.required': 'Richte zuerst die Bridge auf diesem Computer ein.',
+  'localBridge.waiting': 'Warte, bis die Bridge läuft …',
+  'localBridge.found': 'Bridge gefunden.',
   'localBridge.current':
     'Relays, mit denen sich dieser Server nicht verbindet, laufen über die Bridge auf diesem Computer ({url}).',
   'localBridge.change': 'Bridge ändern',

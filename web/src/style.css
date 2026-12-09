@@ -2456,3 +2456,6 @@ button.emoji.more {
 .local-bridge-note {
   margin: -0.4rem 0 0;
 }
+.local-bridge-watch.ok {
+  color: var(--ok);
+}
