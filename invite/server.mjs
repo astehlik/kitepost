@@ -134,14 +134,18 @@ function page(lang, title, body, { script, switchLanguage = false, root = '', wi
   return `<!doctype html>
 <html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
-<title>${esc(title)}</title><link rel="stylesheet" href="${root}${versioned('style.css')}"></head>
-<body><main class="card${wide ? ' wide' : ''}"><div class="card-head"><img class="card-logo" src="${root}${versioned('icon.svg')}" alt="">
+<title>${esc(title)}</title><link rel="icon" href="${root}${versioned('icon.svg')}" type="image/svg+xml">
+<link rel="stylesheet" href="${root}${versioned('style.css')}"></head>
+<body><main class="card${wide ? ' wide' : ''}"><div class="card-head">${LOGO}
 <div class="card-tools">${select}</div></div>${body}</main>${scripts.map(s => `<script src="${root}${versioned(s)}" type="module"></script>`).join('')}</body></html>`;
 }
 
+/** The mark of the web client (components/Logo.tsx), coloured by the stylesheet. */
+const LOGO = `<svg class="logo card-logo" viewBox="0 0 64 64" aria-hidden="true"><path class="logo-ribbons" d="M39 15Q47 13 51 7.5M40 17Q49 17 55 13"/><path class="logo-cap" d="M22.5 19A9.5 11 0 0 1 41.5 19Z"/><path class="logo-seam" d="M25.5 14Q32 11.5 38.5 14"/><path class="logo-body" d="M8 32a12 12 0 0 1 12-12h24a12 12 0 0 1 12 12v10a12 12 0 0 1-12 12H24l-11 8 2-9.5A12 12 0 0 1 8 42z"/><circle class="logo-face" cx="23.5" cy="30.5" r="3.6"/><circle class="logo-face" cx="40.5" cy="30.5" r="3.6"/><path class="logo-face logo-mouth" d="M24.5 39.5H39.5L32 45.5Z"/></svg>`;
+
 const SECURITY_HEADERS = {
   'Content-Security-Policy':
-    "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+    "default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'Cache-Control': 'no-store',
@@ -468,6 +472,11 @@ const STATIC = {
   'setup.js': ['text/javascript; charset=utf-8', new URL('./public/setup.js', import.meta.url)],
   'lang.js': ['text/javascript; charset=utf-8', new URL('./public/lang.js', import.meta.url)],
   'icon.svg': ['image/svg+xml', new URL('./public/icon.svg', import.meta.url)],
+  'fonts/BricolageGrotesque.woff2': ['font/woff2', new URL('./public/fonts/BricolageGrotesque.woff2', import.meta.url)],
+  'fonts/OFL-BricolageGrotesque.txt': [
+    'text/plain; charset=utf-8',
+    new URL('./public/fonts/OFL-BricolageGrotesque.txt', import.meta.url),
+  ],
 };
 
 /** Content hashes of the static files; a changed file gets a new URL, so its long cache time does no harm. */

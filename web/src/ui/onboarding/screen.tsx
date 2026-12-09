@@ -2,6 +2,7 @@ import type { VNodeChild } from 'vue';
 import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../../i18n';
 import { root } from '../lib/dom';
 import { Icon } from '../components/Icon';
+import { Logo } from '../components/Logo';
 import { showPage } from '../page';
 
 export interface ScreenOptions {
@@ -26,7 +27,7 @@ export function screen(o: ScreenOptions, body: () => VNodeChild) {
                   <Icon d={o.badge} />
                 </span>
               ) : (
-                <img class="card-logo" src="./icon.svg" alt="" />
+                <Logo class="card-logo" />
               )}
               <select
                 class="card-lang"

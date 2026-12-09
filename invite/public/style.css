@@ -1,23 +1,25 @@
 /* The colours of the web client (web/src/style.css). */
 :root {
-  --bg: #f4f5f7;
-  --card: #ffffff;
-  --text: #1c1e21;
-  --muted: #65676b;
-  --line: #dfe1e5;
-  --accent: #364e59;
+  --bg: #f4efe6;
+  --card: #fffdf9;
+  --text: #1e2633;
+  --muted: #5a6170;
+  --line: #e3ddd0;
+  --accent: #c2412a;
   --on-accent: #ffffff;
   --danger: #b3261e;
+  --stamp: #e2553b;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #18191a;
-    --card: #242526;
-    --text: #e4e6eb;
-    --muted: #a8abaf;
-    --line: #3a3b3c;
-    --accent: #5f8a9c;
+    --bg: #141a24;
+    --card: #1e2633;
+    --text: #ede8df;
+    --muted: #a9afbb;
+    --line: #323b4a;
+    --accent: #f08a73;
+    --on-accent: #1e2633;
     --danger: #f2b8b5;
   }
 }
@@ -34,6 +36,13 @@
     U+1F000-1FAFF, U+E0020-E007F;
 }
 
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('fonts/BricolageGrotesque.woff2') format('woff2');
+  font-weight: 400 800;
+  font-display: swap;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -46,6 +55,7 @@ body {
   color: var(--text);
   font:
     15px/1.45 'Color Emoji',
+    'Bricolage Grotesque',
     system-ui,
     -apple-system,
     'Segoe UI',
@@ -77,6 +87,32 @@ body {
   display: block;
   width: 48px;
   height: 48px;
+}
+.logo-ribbons {
+  fill: none;
+  stroke: var(--stamp);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.logo-cap {
+  fill: var(--stamp);
+}
+.logo-seam {
+  fill: none;
+  stroke: var(--card);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.logo-body {
+  fill: var(--text);
+}
+.logo-face {
+  fill: var(--card);
+}
+.logo-mouth {
+  stroke: var(--card);
+  stroke-width: 3;
+  stroke-linejoin: round;
 }
 h1 {
   margin-top: 0;

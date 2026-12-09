@@ -1,28 +1,30 @@
 :root {
-  --bg: #f4f5f7;
-  --panel: #ffffff;
-  --text: #1c1e21;
-  --muted: #65676b;
-  --border: #dfe1e5;
-  --accent: #364e59;
+  --bg: #f4efe6;
+  --panel: #fffdf9;
+  --text: #1e2633;
+  --muted: #5a6170;
+  --border: #e3ddd0;
+  --accent: #c2412a;
   --accent-text: #ffffff;
-  --out: #e1f3e8;
-  --in: #ffffff;
+  --out: #f6e0d6;
+  --in: #fffdf9;
   --danger: #b3261e;
   --ok: #2e7d32;
+  --stamp: #e2553b;
   color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #18191a;
-    --panel: #242526;
-    --text: #e4e6eb;
-    --muted: #a8abaf;
-    --border: #3a3b3c;
-    --accent: #5f8a9c;
-    --out: #2c4a3a;
-    --in: #303133;
+    --bg: #141a24;
+    --panel: #1e2633;
+    --text: #ede8df;
+    --muted: #a9afbb;
+    --border: #323b4a;
+    --accent: #f08a73;
+    --accent-text: #1e2633;
+    --out: #4a302b;
+    --in: #262f3e;
     --danger: #f2b8b5;
     --ok: #81c784;
   }
@@ -33,14 +35,15 @@
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #18191a;
-  --panel: #242526;
-  --text: #e4e6eb;
-  --muted: #a8abaf;
-  --border: #3a3b3c;
-  --accent: #5f8a9c;
-  --out: #2c4a3a;
-  --in: #303133;
+  --bg: #141a24;
+  --panel: #1e2633;
+  --text: #ede8df;
+  --muted: #a9afbb;
+  --border: #323b4a;
+  --accent: #f08a73;
+  --accent-text: #1e2633;
+  --out: #4a302b;
+  --in: #262f3e;
   --danger: #f2b8b5;
   --ok: #81c784;
 }
@@ -58,6 +61,13 @@
     U+1F000-1FAFF, U+E0020-E007F;
 }
 
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('./fonts/BricolageGrotesque.woff2') format('woff2');
+  font-weight: 400 800;
+  font-display: swap;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -71,6 +81,7 @@ body {
   color: var(--text);
   font:
     15px/1.4 'Color Emoji',
+    'Bricolage Grotesque',
     system-ui,
     -apple-system,
     'Segoe UI',
@@ -91,7 +102,36 @@ body {
   place-items: center;
   min-height: 100%;
 }
-.boot img {
+.logo {
+  display: block;
+}
+.logo-ribbons {
+  fill: none;
+  stroke: var(--stamp);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.logo-cap {
+  fill: var(--stamp);
+}
+.logo-seam {
+  fill: none;
+  stroke: var(--panel);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.logo-body {
+  fill: var(--text);
+}
+.logo-face {
+  fill: var(--panel);
+}
+.logo-mouth {
+  stroke: var(--panel);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.boot .logo {
   animation: pulse 1s ease-in-out infinite alternate;
 }
 /* Shown by index.html when a script or style of the app was blocked. */
@@ -241,7 +281,7 @@ button[aria-busy='true']::after {
 @media (prefers-reduced-motion: reduce) {
   button[aria-busy='true'],
   button[aria-busy='true']::after,
-  .boot img {
+  .boot .logo {
     animation-duration: 3s;
   }
   .attachment .media.loading {
@@ -2181,7 +2221,7 @@ button.emoji.more {
   z-index: 50;
   display: grid;
   grid-template-rows: 1fr auto;
-  background: #1c1e21;
+  background: #1e2633;
   color: #fff;
 }
 .call-screen .remote {
@@ -2282,7 +2322,7 @@ button.emoji.more {
 }
 .call-button.off svg {
   background: #fff;
-  stroke: #1c1e21;
+  stroke: #1e2633;
 }
 .call-button.accept svg {
   background: #2e7d32;

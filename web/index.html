@@ -6,6 +6,10 @@
     <meta name="referrer" content="no-referrer" />
     <title>Postmännche</title>
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="./icons/favicon-32.png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="theme-color" content="#1E2633" />
     <script>
       // Explains a start that failed because a script or style of this page was blocked. It runs
       // before the app and its texts are loaded, so it has its own; the CSP allows it by its hash.
@@ -64,7 +68,18 @@
   <body>
     <div id="app">
       <main class="boot" role="progressbar" aria-label="Postmännche">
-        <img src="./icon.svg" alt="" width="56" height="56" />
+        <svg class="logo" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true">
+          <path class="logo-ribbons" d="M39 15Q47 13 51 7.5M40 17Q49 17 55 13" />
+          <path class="logo-cap" d="M22.5 19A9.5 11 0 0 1 41.5 19Z" />
+          <path class="logo-seam" d="M25.5 14Q32 11.5 38.5 14" />
+          <path
+            class="logo-body"
+            d="M8 32a12 12 0 0 1 12-12h24a12 12 0 0 1 12 12v10a12 12 0 0 1-12 12H24l-11 8 2-9.5A12 12 0 0 1 8 42z"
+          />
+          <circle class="logo-face" cx="23.5" cy="30.5" r="3.6" />
+          <circle class="logo-face" cx="40.5" cy="30.5" r="3.6" />
+          <path class="logo-face logo-mouth" d="M24.5 39.5H39.5L32 45.5Z" />
+        </svg>
       </main>
     </div>
     <script type="module" src="/src/main.ts"></script>

@@ -146,6 +146,18 @@ function webxdcComponents(): Component[] {
   }));
 }
 
+function fontComponents(): Component[] {
+  return [
+    {
+      name: 'Bricolage Grotesque',
+      version: '1.001',
+      license: 'OFL-1.1',
+      source: 'https://github.com/ateliertriay/bricolage',
+      texts: [readFileSync(join(WEB, 'src/fonts/OFL-BricolageGrotesque.txt'), 'utf8')],
+    },
+  ];
+}
+
 function render(sections: [title: string, components: Component[]][]): string {
   const label = (c: Component) => (c.version ? `${c.name} ${c.version}` : c.name);
   const width = Math.max(...sections.flatMap(([, list]) => list.map(c => label(c).length)));
@@ -176,7 +188,7 @@ function render(sections: [title: string, components: Component[]][]): string {
 const byName = (a: Component, b: Component) =>
   a.name < b.name ? -1 : a.name > b.name ? 1 : a.version < b.version ? -1 : a.version > b.version ? 1 : 0;
 
-/** Writes licenses.txt with the licence texts of all bundled npm packages, crates and webxdc apps. */
+/** Writes licenses.txt with the licence texts of all bundled npm packages, crates, webxdc apps and fonts. */
 export function thirdPartyLicenses(): Plugin {
   return {
     name: 'postmaennche-licenses',
@@ -196,6 +208,7 @@ export function thirdPartyLicenses(): Plugin {
         ['JavaScript packages', npm],
         ['Rust crates in the WebAssembly', rust],
         ['Webxdc apps', webxdcComponents().sort(byName)],
+        ['Fonts', fontComponents()],
       ]);
       this.emitFile({ type: 'asset', fileName: 'licenses.txt', source });
     },
