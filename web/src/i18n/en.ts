@@ -567,6 +567,7 @@ export const en = {
   'localBridge.howToStart': 'Start the bridge',
   'localBridge.tooOld':
     'The bridge at {url} is too old for this version of Postmännche. Download it again and start the new one.',
+  'localBridge.forRelays': 'Your profile uses relays that this server does not connect to: {hosts}.',
   'localBridge.current': 'Relays that this server does not connect to go through the bridge on this computer ({url}).',
   'localBridge.change': 'Change bridge',
   'localBridge.unused': 'No relay needs the bridge on this computer ({url}) any more.',

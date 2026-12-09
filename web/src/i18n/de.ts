@@ -595,6 +595,7 @@ export const de: Record<keyof typeof en, string> = {
   'localBridge.howToStart': 'Bridge starten',
   'localBridge.tooOld':
     'Die Bridge unter {url} ist zu alt für diese Version von Postmännche. Lade sie neu herunter und starte die neue.',
+  'localBridge.forRelays': 'Dein Profil nutzt Relays, mit denen sich dieser Server nicht verbindet: {hosts}.',
   'localBridge.current':
     'Relays, mit denen sich dieser Server nicht verbindet, laufen über die Bridge auf diesem Computer ({url}).',
   'localBridge.change': 'Bridge ändern',

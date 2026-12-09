@@ -53,7 +53,12 @@ const WATCH_INTERVAL = 2000;
  * answers. An address is taken as soon as the bridge starts there, unless it already answered when
  * the dialog opened: then the user is changing a running bridge.
  */
-export function localBridgeDialog(ov: Overlays, current: string | undefined, use: (url: string) => unknown) {
+export function localBridgeDialog(
+  ov: Overlays,
+  current: string | undefined,
+  use: (url: string) => unknown,
+  o: { intro?: () => string; onClose?: () => void } = {},
+) {
   const system = ref<System>(guessSystem());
   const url = ref(current ?? LOCAL_BRIDGE_DEFAULT);
   const found = ref(false);
@@ -73,6 +78,7 @@ export function localBridgeDialog(ov: Overlays, current: string | undefined, use
       const cmd = command(s, port());
       return (
         <div class="local-bridge">
+          {o.intro ? <p>{o.intro()}</p> : null}
           <p>{t('localBridge.intro')}</p>
           <Field label={t('localBridge.system')}>
             <select
@@ -145,7 +151,12 @@ export function localBridgeDialog(ov: Overlays, current: string | undefined, use
         },
       },
     ],
-    { onClose: () => clearInterval(timer) },
+    {
+      onClose: () => {
+        clearInterval(timer);
+        o.onClose?.();
+      },
+    },
   );
   let running = current;
   if (current)

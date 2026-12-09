@@ -111,11 +111,27 @@ def test_backup_import_through_the_local_bridge(page, local_bridge, make_account
     local_sockets = sockets_to_local_bridge(page)
     set_passphrase(page)
     import_backup(page, str(next(tmp_path.glob("*.tar"))))
+    dialog = page.locator("dialog", has_text="Bridge on this computer")
+    expect(dialog).to_contain_text(f"Your profile uses relays that this server does not connect to: {RELAY}.")
+    dialog.get_by_label("Address of the bridge").fill(local_bridge)
+    expect(dialog).to_be_hidden()
+    expect(page.locator(".status.ok")).to_be_visible()
+    assert local_sockets()
+
+
+def test_backup_import_without_the_local_bridge(page, local_bridge, make_account, tmp_path):
+    phone = make_account("Alice Phone")
+    phone.stop_io()
+    phone.export_backup(str(tmp_path), "")
+    phone.start_io()
+    refuse_test_relay(page)
+    set_passphrase(page)
+    import_backup(page, str(next(tmp_path.glob("*.tar"))))
+    page.locator("dialog", has_text="Bridge on this computer").get_by_role("button", name="Cancel").click()
     expect(page.locator(".way .error")).to_contain_text(f"This server does not connect to {RELAY}.")
     dialog = set_up_local_bridge(page, local_bridge)
     expect(dialog).to_be_hidden()
     expect(page.locator(".status.ok")).to_be_visible()
-    assert local_sockets()
 
 
 def test_without_local_bridges_nothing_is_offered(page):

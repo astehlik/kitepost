@@ -25,6 +25,23 @@ const setUp = (then?: () => unknown) =>
     void then?.();
   });
 
+/**
+ * Asks for the bridge on this computer when some of `hosts` need it and none is set up yet; resolves
+ * once it is set up or the user closed the dialog.
+ */
+export function askLocalBridge(hosts: string[]) {
+  return new Promise<void>(resolve => {
+    localBridgeDialog(
+      pageOverlays(),
+      undefined,
+      url => {
+        setupLocalBridge.value = url;
+      },
+      { intro: () => t('localBridge.forRelays', { hosts: hosts.join(', ') }), onClose: resolve },
+    );
+  });
+}
+
 /** The button that sets up the bridge on this computer and then calls `retry`. */
 export function localBridgeOffer(retry: () => unknown) {
   return (

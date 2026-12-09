@@ -7,7 +7,15 @@ import { t } from '../../i18n';
 import { blockedByCsp, whenBlockedByCsp } from '../../net/csp';
 import { BridgeBlocked, RelayNotAllowed } from '../../net/tlssocket';
 import { LocalBridgeDown } from '../../net/route';
-import { localBridgeNote, localBridgeOffer, needsLocalBridge, setupLocalBridge } from './local-bridge-offer';
+import {
+  askLocalBridge,
+  localBridgeNote,
+  localBridgeOffer,
+  needsLocalBridge,
+  setupLocalBridge,
+} from './local-bridge-offer';
+import { bridgePolicy, relayAllowed } from '../../net/policy';
+import { LOCAL_BRIDGE } from '../lib/config';
 import { Store } from '../../store';
 import { importKeypair, publicKeyInfo } from '../../wasm';
 import { startMain } from '../main/MainView';
@@ -37,6 +45,13 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
     const profile = await readBackup(fileReader(blob), blob.size, importKeypair, publicKeyInfo, text => {
       status.value = text;
     });
+    // Asked before signing in: a transfer cannot be repeated once the other device stopped offering it.
+    if (LOCAL_BRIDGE && !setupLocalBridge.value) {
+      const policy = await bridgePolicy(advanced.url());
+      const hosts = [profile.host, ...profile.extraRelays.map(r => r.host)];
+      const refused = [...new Set(hosts.filter(h => !relayAllowed(policy, h)))];
+      if (refused.length) await askLocalBridge(refused);
+    }
     status.value = t('import.signingIn', { addr: profile.addr });
     const bridges = { server: advanced.url(), local: setupLocalBridge.value };
     return DcClient.importBackup(store, profile, bridges).catch(e => {
