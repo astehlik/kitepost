@@ -11,6 +11,8 @@
   --danger: #b3261e;
   --ok: #2e7d32;
   --stamp: #e2553b;
+  --field: #ffffff;
+  --field-border: #8f877a;
   color-scheme: light dark;
 }
 
@@ -27,6 +29,8 @@
     --in: #262f3e;
     --danger: #f2b8b5;
     --ok: #81c784;
+    --field: #141a24;
+    --field-border: #6b778b;
   }
 }
 
@@ -46,6 +50,8 @@
   --in: #262f3e;
   --danger: #f2b8b5;
   --ok: #81c784;
+  --field: #141a24;
+  --field-border: #6b778b;
 }
 
 /* Text fonts like DejaVu Sans draw some emojis in black and win over the color font. ZWJ, variation
@@ -200,8 +206,8 @@ textarea {
   width: 100%;
   padding: 0.5rem 0.6rem;
   border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg);
+  border: 1px solid var(--field-border);
+  background: var(--field);
   color: var(--text);
 }
 textarea {
@@ -211,9 +217,14 @@ select {
   font: inherit;
   padding: 0.4rem 0.5rem;
   border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg);
+  border: 1px solid var(--field-border);
+  background: var(--field);
   color: var(--text);
+}
+:is(input, textarea, select):disabled {
+  border-color: var(--border);
+  background: var(--bg);
+  color: var(--muted);
 }
 .card-head {
   display: flex;

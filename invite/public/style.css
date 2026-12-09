@@ -9,6 +9,8 @@
   --on-accent: #ffffff;
   --danger: #b3261e;
   --stamp: #e2553b;
+  --field: #ffffff;
+  --field-border: #8f877a;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -21,6 +23,8 @@
     --accent: #f08a73;
     --on-accent: #1e2633;
     --danger: #f2b8b5;
+    --field: #141a24;
+    --field-border: #6b778b;
   }
 }
 /* Text fonts like DejaVu Sans draw some emojis in black and win over the color font. ZWJ, variation
@@ -346,10 +350,15 @@ textarea {
   font: inherit;
   padding: 0.5rem 0.6rem;
   border-radius: 8px;
-  border: 1px solid var(--line);
-  background: var(--bg);
+  border: 1px solid var(--field-border);
+  background: var(--field);
   color: var(--text);
   width: 100%;
+}
+:is(input, select, textarea):disabled {
+  border-color: var(--line);
+  background: var(--bg);
+  color: var(--muted);
 }
 form.grid {
   display: grid;
