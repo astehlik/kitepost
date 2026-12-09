@@ -110,7 +110,8 @@ A new language needs:
 - `web/src/i18n/<code>.ts` (the compiler reports missing keys)
 - an entry in `invite/i18n.mjs`
 - `site/index.<code>.html`
-- the language code in the maps of `docker/site/default.conf.template`
+- the language code in the map and the locations of `docker/site/default.conf.template`
 
-The web client, landing page and invite pages share the chosen language through the cookie
-`postmaennche_lang`.
+The web client and the invite pages share the chosen language through the cookie
+`postmaennche_lang`. The landing page sets no cookie: its pages live at `/de/` and `/en/`, and
+`/` redirects by `Accept-Language`.

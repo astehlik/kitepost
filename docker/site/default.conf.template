@@ -1,25 +1,7 @@
-# Language: ?lang= from the switch (remembered in a cookie that the app and invite pages share),
-# then that cookie, then Accept-Language.
-map $arg_lang $site_lang_arg {
-    ~^(en|de)$ $1;
-    default "";
-}
-map $cookie_postmaennche_lang $site_lang_cookie {
-    ~^(en|de)$ $1;
-    default "";
-}
-map $http_accept_language $site_lang_accept {
+# The pages live at /de/ and /en/; / redirects by Accept-Language, so no cookie is needed.
+map $http_accept_language $site_lang {
     ~*^de de;
     default en;
-}
-map "$site_lang_arg:$site_lang_cookie:$site_lang_accept" $site_lang {
-    ~^(?<l>en|de): $l;
-    ~^:(?<l>en|de): $l;
-    ~:(?<l>\w+)$ $l;
-}
-map $site_lang_arg $site_lang_set_cookie {
-    "" "";
-    default "postmaennche_lang=$site_lang_arg; Path=/; Max-Age=31536000; SameSite=Lax";
 }
 # With IMPRINT_ADDRESS set, the footer links the built-in page legal; otherwise IMPRINT_URL and PRIVACY_URL.
 map "${IMPRINT_ADDRESS}" $site_imprint_href {
@@ -46,7 +28,7 @@ server {
     add_header Referrer-Policy no-referrer always;
 
     # Lets the app live at any path without editing the HTML; empty legal links stay hidden.
-    sub_filter 'href="app/"' 'href="${APP_URL}"';
+    sub_filter 'href="../app/"' 'href="${APP_URL}"';
     sub_filter 'href="@IMPRINT_URL@"' 'href="$site_imprint_href"';
     sub_filter 'href="@PRIVACY_URL@"' 'href="$site_privacy_href"';
     sub_filter '@IMPRINT_ADDRESS@' '${IMPRINT_ADDRESS}';
@@ -57,25 +39,32 @@ server {
         add_header Content-Security-Policy "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
         add_header X-Content-Type-Options nosniff always;
         add_header Referrer-Policy no-referrer always;
-        add_header Vary "Accept-Language, Cookie" always;
+        add_header Vary Accept-Language always;
         add_header Cache-Control "no-cache" always;
-        add_header Set-Cookie $site_lang_set_cookie;
-        try_files /index.$site_lang.html =404;
+        return 302 /$site_lang/;
     }
 
-    location = /legal {
+    location ~ ^/(?<page_lang>de|en)/$ {
+        add_header Content-Security-Policy "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy no-referrer always;
+        add_header Cache-Control "no-cache" always;
+        try_files /index.$page_lang.html =404;
+    }
+
+    location ~ ^/(?<page_lang>de|en)/legal$ {
         if ($site_imprint_href != "legal#imprint") {
             return 404;
         }
         add_header Content-Security-Policy "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
         add_header X-Content-Type-Options nosniff always;
         add_header Referrer-Policy no-referrer always;
-        add_header Vary "Accept-Language, Cookie" always;
         add_header Cache-Control "no-cache" always;
-        add_header Set-Cookie $site_lang_set_cookie;
-        try_files /legal.$site_lang.html =404;
+        try_files /legal.$page_lang.html =404;
     }
-    location ^~ /legal. {
+
+    # Only through the language paths, where the relative links resolve.
+    location ~ ^/(index|legal)\. {
         return 404;
     }
 

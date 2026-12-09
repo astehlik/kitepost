@@ -1,4 +1,4 @@
-// Same choice as the landing page and the web app: ?lang=, then the shared cookie, then Accept-Language.
+// Same choice as the web app: ?lang=, then the shared cookie, then Accept-Language.
 
 const COOKIE = 'postmaennche_lang';
 
