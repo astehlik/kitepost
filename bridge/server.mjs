@@ -7,7 +7,53 @@ import { lookup } from 'node:dns/promises';
 import { isIP, BlockList } from 'node:net';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
+import { isSea } from 'node:sea';
+import { parseArgs } from 'node:util';
 import { WebSocketServer } from 'ws';
+
+const USAGE = `Usage: postmaennche-bridge --origin <url> [--port <port>] [--host <address>]
+
+Runs the bridge of the Postmännche web client on this computer, so that the web client at <url>
+reaches relays that its server does not connect to. It listens on 127.0.0.1, port 8793; in a
+container, use --host 0.0.0.0 and publish the port on 127.0.0.1 only.`;
+
+function readArgs() {
+  try {
+    return parseArgs({
+      options: {
+        origin: { type: 'string', multiple: true },
+        port: { type: 'string' },
+        host: { type: 'string' },
+        help: { type: 'boolean', short: 'h' },
+      },
+    }).values;
+  } catch (e) {
+    console.error(`${e.message}\n\n${USAGE}`);
+    process.exit(2);
+  }
+}
+const args = readArgs();
+if (args.help || (isSea() && !args.origin)) {
+  console.log(USAGE);
+  process.exit(args.help ? 0 : 2);
+}
+/** Started by a user with --origin: serves only that web client, from this computer. */
+const LOCAL = !!args.origin;
+if (LOCAL) {
+  try {
+    process.env.ALLOWED_ORIGINS = args.origin.map(o => new URL(o).origin).join(',');
+  } catch {
+    console.error(`Not a URL: ${args.origin.join(' ')}\n\n${USAGE}`);
+    process.exit(2);
+  }
+  Object.assign(process.env, {
+    PORT: args.port ?? '8793',
+    HOST: args.host ?? '127.0.0.1',
+    STATIC_DIR: '',
+    TRUST_PROXY: '',
+    MAX_CONNECTIONS_PER_IP: process.env.MAX_CONNECTIONS_PER_IP ?? '64',
+  });
+}
 
 const PORT = Number(process.env.PORT ?? 8080);
 const HOST = process.env.HOST ?? '127.0.0.1';
@@ -236,8 +282,10 @@ server.on('upgrade', (req, socket, head) => {
   const url = new URL(req.url, 'http://x');
   const origin = req.headers.origin ?? '';
   const host = TRUST_PROXY ? (req.headers['x-forwarded-host'] ?? req.headers.host) : req.headers.host;
-  const sameOrigin = origin === `http://${host}` || origin === `https://${host}`;
+  // A local bridge serves no pages of its own; matching the Host header would let DNS rebinding in.
+  const sameOrigin = !LOCAL && (origin === `http://${host}` || origin === `https://${host}`);
   if (!(sameOrigin || ALLOWED_ORIGINS.includes(origin))) {
+    if (LOCAL) console.warn(`Refused ${origin || 'a client without origin'}: start the bridge with --origin ${origin}`);
     socket.destroy();
     return;
   }
@@ -321,8 +369,19 @@ async function relay(ws, req, url) {
   tcp.on('error', () => ws.close(1011, 'tcp error'));
 }
 
+server.on('error', e => {
+  console.error(e.code === 'EADDRINUSE' ? `Port ${PORT} is in use. Is the bridge already running?` : e.message);
+  process.exit(1);
+});
 server.listen(PORT, HOST, () => {
-  console.log(`postmaennche bridge listening on http://${HOST}:${PORT}${STATIC_DIR ? ` (static: ${STATIC_DIR})` : ''}`);
+  if (LOCAL)
+    console.log(
+      `Postmännche bridge for ${ALLOWED_ORIGINS.join(', ')} is running on ws://${HOST}:${PORT}/\nKeep it running while you use Postmännche; stop it with Ctrl+C.`,
+    );
+  else
+    console.log(
+      `postmaennche bridge listening on http://${HOST}:${PORT}${STATIC_DIR ? ` (static: ${STATIC_DIR})` : ''}`,
+    );
 });
 
 // As PID 1 in a container, Node ignores SIGTERM without a handler and is killed after the stop timeout.

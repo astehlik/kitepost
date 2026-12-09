@@ -10,7 +10,9 @@
   and WebP images are shown inline.
 - **Bridge:** connects only to ports 993 and 465 on public IP addresses. It checks the IP after DNS
   resolution, which blocks DNS rebinding. It also checks the Origin, limits connections per IP and
-  can be restricted to your relays with `BRIDGE_ALLOWED_HOSTS`.
+  can be restricted to your relays with `BRIDGE_ALLOWED_HOSTS`. A bridge on the user's computer
+  (`--origin`) listens on 127.0.0.1, accepts only the given origins and never its own Host header,
+  so a website cannot reach it through DNS rebinding.
 - **Device transfer** runs end-to-end encrypted over iroh (QUIC). The QR code carries the key; the
   iroh relay forwards only ciphertext. An iroh relay on another origin must be listed in
   `CONNECT_SRC`.

@@ -13,4 +13,5 @@ COPY package.json server.mjs ./
 USER node
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://127.0.0.1:8080/healthz || exit 1
-CMD ["node", "server.mjs"]
+# Arguments go to the bridge, e.g. `docker run <image> --origin <url> --host 0.0.0.0` for a local bridge.
+ENTRYPOINT ["node", "server.mjs"]
