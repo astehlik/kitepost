@@ -111,7 +111,7 @@ export function createCalls(main: Main) {
     const m = client.callById(msgId);
     if (!m) return;
     const hide = client.notifyDetails === 'none';
-    notification = new Notification(hide ? 'Kitepost' : client.chatTitle(chat), {
+    notification = new Notification(hide ? 'Postmännche' : client.chatTitle(chat), {
       body: callText(m),
       tag: `call:${msgId}`,
       requireInteraction: true,

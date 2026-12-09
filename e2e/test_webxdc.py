@@ -75,7 +75,7 @@ def test_vote_in_poll_from_delta_chat(web, dora):
     updates = wait_updates(poll, 2)
     assert updates[1]["payload"]["vote"] == [1]
     assert updates[1]["info"] == "Webby voted in 'When do we meet?'"
-    kitepost_voter = updates[1]["payload"]["sender"]
+    postmaennche_voter = updates[1]["payload"]["sender"]
 
     vote(poll, "dora", 0)
     expect(app.locator("#resultsTotalVotes")).to_have_text("2")
@@ -87,10 +87,10 @@ def test_vote_in_poll_from_delta_chat(web, dora):
     page.get_by_role("button", name="Close").click()
     app = open_app(page, "When do we meet?")
     expect(app.locator("#resultsTotalVotes")).to_have_text("2")
-    assert app.locator("body").evaluate("() => webxdc.selfAddr") == kitepost_voter
+    assert app.locator("body").evaluate("() => webxdc.selfAddr") == postmaennche_voter
 
 
-def test_start_poll_in_kitepost(web, dora):
+def test_start_poll_in_postmaennche(web, dora):
     page = web.page
     page.get_by_role("button", name="Attach", exact=True).click()
     page.get_by_role("menuitem", name="Poll").click()
@@ -127,7 +127,7 @@ def test_unknown_app_stays_a_file(web, dora, tmp_path):
     dora.chat.send_message(file=str(path))
     msg = web.page.locator(".msg.in", has_text="other.xdc")
     expect(msg.locator(".webxdc-unsupported")).to_have_text(
-        "Kitepost runs only selected apps. Open this one in Delta Chat."
+        "Postmännche runs only selected apps. Open this one in Delta Chat."
     )
     expect(msg.locator("button.webxdc")).to_have_count(0)
     expect(web.page.locator(".chatlist li", has_text="Dora").first).to_contain_text("📱 Other")
@@ -165,7 +165,7 @@ def test_app_runs_sandboxed(web, dora):
         frame = page.frame_locator(".webxdc-app iframe").locator("body")
         assert frame.evaluate("() => origin") == "null"
         assert frame.evaluate(
-            "() => { try { indexedDB.open('kitepost'); return 'opened' } catch (e) { return e.name } }"
+            "() => { try { indexedDB.open('postmaennche'); return 'opened' } catch (e) { return e.name } }"
         ) == ("SecurityError")
         frame.evaluate(
             f"""() => document.body.insertAdjacentHTML('beforeend',

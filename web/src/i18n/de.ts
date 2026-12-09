@@ -14,7 +14,7 @@ export const de: Record<keyof typeof en, string> = {
   block: 'Blockieren',
   me: 'Ich',
 
-  'unlock.title': 'Kitepost entsperren',
+  'unlock.title': 'Postmännche entsperren',
   'unlock.button': 'Entsperren',
   'loading.title': 'Deine Chats werden geöffnet',
   'loading.hint': 'Große Profile brauchen einige Sekunden.',
@@ -28,15 +28,15 @@ export const de: Record<keyof typeof en, string> = {
   'remember.label': 'In diesem Browser entsperrt bleiben',
   'remember.hint':
     'Dieser Browser öffnet deine Chats dann ohne Passphrase. Wer dieses Browserprofil benutzen kann, kann sie lesen. Nutze das nur auf deinem eigenen Gerät.',
-  'update.available': 'Eine neue Version von Kitepost ist verfügbar.',
+  'update.available': 'Eine neue Version von Postmännche ist verfügbar.',
   'update.hint': 'Ohne „In diesem Browser entsperrt bleiben“ brauchst du danach wieder deine Passphrase.',
   'update.reload': 'Neu laden',
   'integrity.blocked':
-    'Der Server hat eine Datei geliefert, die von dieser Kitepost-Version abweicht. Sie wurde blockiert.',
+    'Der Server hat eine Datei geliefert, die von dieser Postmännche-Version abweicht. Sie wurde blockiert.',
   'integrity.hint':
     'Das kann an einem Proxy liegen, der Dateien verändert, oder an einem manipulierten Server. Lade die Seite neu; wenn es wieder passiert, sag dem Betreiber dieses Servers Bescheid.',
 
-  'welcome.title': 'Willkommen bei Kitepost',
+  'welcome.title': 'Willkommen bei Postmännche',
   'welcome.text':
     'Deine Chats werden verschlüsselt in diesem Browser gespeichert, damit niemand sonst sie lesen kann, der ihn benutzt. Wähle dafür eine Passphrase: ein Passwort, das nur dieser Browser kennt. Du brauchst sie, um deine Chats zu öffnen. Sie verlässt dieses Gerät nie und lässt sich nicht zurücksetzen.',
   'passphrase.label': 'Passphrase',
@@ -290,7 +290,7 @@ export const de: Record<keyof typeof en, string> = {
   'attach.file': 'Datei',
   'webxdc.poll': 'Umfrage',
   'webxdc.open': 'App öffnen',
-  'webxdc.unsupported': 'Kitepost führt nur ausgewählte Apps aus. Öffne diese in Delta Chat.',
+  'webxdc.unsupported': 'Postmännche führt nur ausgewählte Apps aus. Öffne diese in Delta Chat.',
   'chat.send': 'Senden',
   'chat.tooLargeTitle': 'Datei zu groß',
   'chat.tooLargeText': 'Es können Dateien bis 10 MB gesendet werden.',
@@ -321,7 +321,7 @@ export const de: Record<keyof typeof en, string> = {
   'call.unmute': 'Stummschaltung aufheben',
   'call.cameraOn': 'Kamera einschalten',
   'call.cameraOff': 'Kamera ausschalten',
-  'call.noMicrophone': 'Das Mikrofon ist nicht verfügbar. Erlaube Kitepost im Browser, es zu verwenden.',
+  'call.noMicrophone': 'Das Mikrofon ist nicht verfügbar. Erlaube Postmännche im Browser, es zu verwenden.',
   'call.noCamera': 'Die Kamera ist nicht verfügbar.',
   'call.unsupported': 'Dieser Browser kann keine Anrufe führen.',
   'notify.reacted': '{name} hat mit {reaction} auf deine Nachricht reagiert',

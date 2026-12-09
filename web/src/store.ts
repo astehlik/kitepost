@@ -3,9 +3,13 @@ import { t } from './i18n';
 // non-extractable key derived from the user's passphrase, so profile data at rest is
 // unreadable without it.
 
-const DB_NAME = 'kitepost';
+const DB_NAME = 'postmaennche';
+/** The database of builds before the rename to Postmännche, moved by migrate(). */
+const OLD_DB_NAME = 'kitepost';
 const PBKDF2_ITERATIONS = 600_000;
+/** Sealed into every profile at creation, so it keeps the old name. */
 const VERIFIER = 'kitepost-verifier-v1';
+const MIGRATE_BATCH = 50;
 const REMEMBERED = 'remembered-key';
 
 interface Sealed {
@@ -20,7 +24,79 @@ function req<T>(r: IDBRequest<T>): Promise<T> {
   });
 }
 
-function openDb(): Promise<IDBDatabase> {
+function openOldDb(): Promise<IDBDatabase | undefined> {
+  const r = indexedDB.open(OLD_DB_NAME, 1);
+  // Aborting the upgrade keeps open() from creating the database when it does not exist.
+  r.onupgradeneeded = () => r.transaction?.abort();
+  return req(r).catch(() => undefined);
+}
+
+function done(tx: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
+/**
+ * Copies the profile from the old database in batches and the salt last, so an interrupted copy
+ * repeats at the next start; the old database is deleted once the salt is copied.
+ */
+async function migrate(db: IDBDatabase) {
+  if ((await req(db.transaction('meta').objectStore('meta').get('salt'))) !== undefined) {
+    indexedDB.deleteDatabase(OLD_DB_NAME);
+    return;
+  }
+  const old = await openOldDb();
+  if (!old) return;
+  try {
+    const meta = old.transaction('meta').objectStore('meta');
+    const [metaKeys, metaValues] = await Promise.all([req(meta.getAllKeys()), req(meta.getAll())]);
+    if (!metaKeys.includes('salt')) return;
+    let range: IDBKeyRange | undefined;
+    for (;;) {
+      const records = old.transaction('records').objectStore('records');
+      const [keys, values] = await Promise.all([
+        req(records.getAllKeys(range, MIGRATE_BATCH)),
+        req(records.getAll(range, MIGRATE_BATCH)),
+      ]);
+      if (keys.length === 0) break;
+      const tx = db.transaction('records', 'readwrite');
+      keys.forEach((key, i) => tx.objectStore('records').put(values[i], key));
+      await done(tx);
+      range = IDBKeyRange.lowerBound(keys.at(-1), true);
+    }
+    const tx = db.transaction('meta', 'readwrite');
+    metaKeys.forEach((key, i) => {
+      if (key !== 'salt') tx.objectStore('meta').put(metaValues[i], key);
+    });
+    tx.objectStore('meta').put(metaValues[metaKeys.indexOf('salt')], 'salt');
+    await done(tx);
+  } finally {
+    old.close();
+  }
+  indexedDB.deleteDatabase(OLD_DB_NAME);
+}
+
+let migrated: Promise<void> | undefined;
+
+async function openDb(): Promise<IDBDatabase> {
+  const db = await openNewDb();
+  migrated ??= migrate(db).catch((e: unknown) => {
+    migrated = undefined;
+    throw e;
+  });
+  try {
+    await migrated;
+  } catch (e) {
+    db.close();
+    throw e;
+  }
+  return db;
+}
+
+function openNewDb(): Promise<IDBDatabase> {
   const r = indexedDB.open(DB_NAME, 1);
   r.onupgradeneeded = () => {
     r.result.createObjectStore('meta');
@@ -117,10 +193,7 @@ export class Store {
     tx.objectStore('meta').delete(REMEMBERED);
     tx.objectStore('meta').put(salt, 'salt');
     tx.objectStore('meta').put(verifier, 'verifier');
-    await new Promise((resolve, reject) => {
-      tx.oncomplete = resolve;
-      tx.onerror = () => reject(tx.error);
-    });
+    await done(tx);
     return new Store(db, key);
   }
 

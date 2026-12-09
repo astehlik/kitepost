@@ -150,8 +150,8 @@ function render(sections: [title: string, components: Component[]][]): string {
   const label = (c: Component) => (c.version ? `${c.name} ${c.version}` : c.name);
   const width = Math.max(...sections.flatMap(([, list]) => list.map(c => label(c).length)));
   let out =
-    'Third-party software in Kitepost\n\n' +
-    'Kitepost is licensed under the Mozilla Public License 2.0. This web app contains the following\n' +
+    'Third-party software in Postmännche\n\n' +
+    'Postmännche is licensed under the Mozilla Public License 2.0. This web app contains the following\n' +
     'software by others, under the licences reproduced below.\n';
   // Identical texts appear once, with every component that ships them.
   const texts = new Map<string, { text: string; users: Set<string> }>();
@@ -179,7 +179,7 @@ const byName = (a: Component, b: Component) =>
 /** Writes licenses.txt with the licence texts of all bundled npm packages, crates and webxdc apps. */
 export function thirdPartyLicenses(): Plugin {
   return {
-    name: 'kitepost-licenses',
+    name: 'postmaennche-licenses',
     apply: 'build',
     generateBundle(_, bundle) {
       if (!existsSync(WASM_LICENSES)) throw new Error('src/wasm/licenses is missing: run ./build-wasm.sh');

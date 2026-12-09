@@ -1,4 +1,4 @@
-"""Checks the files of a Kitepost web client against its build.json and prints commit and digest.
+"""Checks the files of a Postmännche web client against its build.json and prints commit and digest.
 
 Usage: verify-build.py <URL of the web client or a directory such as web/dist>
 

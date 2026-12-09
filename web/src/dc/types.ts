@@ -42,7 +42,7 @@ export interface Config {
   bccSelf?: boolean;
   /** Request and send read receipts, on unless turned off, like core's mdns_enabled. */
   readReceipts?: boolean;
-  /** Pins received before Kitepost knew them were applied from the mail still on the server. */
+  /** Pins received before Postmännche knew them were applied from the mail still on the server. */
   pinsRepaired?: boolean;
   /** What notifications show, like Delta Chat's setting; everything when unset. */
   notifyDetails?: 'sender' | 'none';
@@ -70,7 +70,7 @@ export interface Contact {
   nickname?: string;
   publicKey: string;
   relays: string[];
-  /** Connected via SecureJoin in Kitepost; current core no longer records this, so imports lack it. */
+  /** Connected via SecureJoin in Postmännche; current core no longer records this, so imports lack it. */
   verified: boolean;
   blocked: boolean;
   /** Deleted while still in a chat, like core's Origin::Hidden; not in the contact list. */
@@ -202,7 +202,7 @@ export interface AuthToken {
   token: string;
   grpid: string;
   created: number;
-  /** Set for tokens another device created; Kitepost's own share `Config.inviteNumber`. */
+  /** Set for tokens another device created; Postmännche's own share `Config.inviteNumber`. */
   invitenumber?: string;
 }
 

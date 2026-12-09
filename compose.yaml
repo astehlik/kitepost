@@ -1,4 +1,4 @@
-name: kitepost
+name: postmaennche
 
 x-hardening: &hardening
   restart: unless-stopped

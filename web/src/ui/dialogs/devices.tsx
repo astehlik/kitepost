@@ -213,9 +213,9 @@ export const PhoneSetup = defineComponent({
   },
 });
 
-const TRANSFER_BASE = 'kitepost.transferBase';
+const TRANSFER_BASE = 'postmaennche.transferBase';
 
-/** Offers the profile to another Kitepost, or a patched Delta Chat, through the relay's iroh relay. */
+/** Offers the profile to another Postmännche, or a patched Delta Chat, through the relay's iroh relay. */
 const Transfer = defineComponent({
   props: { client: { type: Object as PropType<DcClient>, required: true } },
   setup(props) {

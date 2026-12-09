@@ -26,7 +26,7 @@ def test_offers_reload_after_a_deploy(web):
     deploy_new_version(page)
     return_to_tab(page)
     bar = page.locator(".update-bar")
-    expect(bar).to_contain_text("A new version of Kitepost is available.")
+    expect(bar).to_contain_text("A new version of Postmännche is available.")
     with page.expect_navigation():
         bar.get_by_role("button", name="Reload").click()
     expect(page.locator(".update-bar")).to_have_count(0)
@@ -48,5 +48,5 @@ def test_bar_follows_the_language(web):
     expect(page.locator(".update-bar")).to_contain_text("A new version")
     page.get_by_role("button", name="Settings").click()
     page.get_by_label("Language").select_option("de")
-    expect(page.locator(".update-bar")).to_contain_text("Eine neue Version von Kitepost ist verfügbar.")
+    expect(page.locator(".update-bar")).to_contain_text("Eine neue Version von Postmännche ist verfügbar.")
     expect(page.locator(".update-bar").get_by_role("button", name="Neu laden")).to_be_visible()

@@ -1,7 +1,7 @@
-// window.webxdc of the apps Kitepost ships; ui/main/chat/Webxdc.tsx answers in the parent window.
+// window.webxdc of the apps Postmännche ships; ui/main/chat/Webxdc.tsx answers in the parent window.
 (() => {
   const params = new URLSearchParams(location.search);
-  const unsupported = () => Promise.reject(new Error('not supported in Kitepost'));
+  const unsupported = () => Promise.reject(new Error('not supported in Postmännche'));
   let listener;
   let ready;
   addEventListener('message', ev => {
@@ -9,7 +9,7 @@
     for (const update of ev.data.updates) listener(update);
     if (ev.data.initial) ready?.();
   });
-  // Links would replace the app; Kitepost's frame-src keeps the frame on Kitepost's origin anyway.
+  // Links would replace the app; Postmännche's frame-src keeps the frame on Postmännche's origin anyway.
   document.addEventListener(
     'click',
     ev => {
@@ -35,7 +35,7 @@
     sendToChat: unsupported,
     importFiles: unsupported,
     joinRealtimeChannel() {
-      throw new Error('not supported in Kitepost');
+      throw new Error('not supported in Postmännche');
     },
   };
 })();

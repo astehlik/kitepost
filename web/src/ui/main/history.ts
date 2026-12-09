@@ -1,7 +1,7 @@
 import { watch } from 'vue';
 import type { Main } from './state';
 
-const ENTRY = { kitepostOpen: true };
+const ENTRY = { postmaenncheOpen: true };
 
 /**
  * Keeps one history entry while a chat or view is open, so that the browser's back button, e.g. on
@@ -10,7 +10,7 @@ const ENTRY = { kitepostOpen: true };
 export function syncHistory(main: Main) {
   const { nav } = main;
   // After a reload the page may start on top of the entry the previous page pushed.
-  let pushed = history.state?.kitepostOpen === true;
+  let pushed = history.state?.postmaenncheOpen === true;
   let ownBack = false;
 
   const isOpen = () => !!nav.chat || !!nav.view;
@@ -38,7 +38,7 @@ export function syncHistory(main: Main) {
       ownBack = false;
       return;
     }
-    if (history.state?.kitepostOpen === true) {
+    if (history.state?.postmaenncheOpen === true) {
       // Forward onto an entry while nothing is open: step back off it again.
       if (isOpen()) {
         pushed = true;

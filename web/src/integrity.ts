@@ -2,7 +2,7 @@ import { toBase64 } from './dc/base64';
 import { t } from './i18n';
 
 /** Dispatched on window when the server delivered a file that differs from the build. */
-export const INTEGRITY_EVENT = 'kitepost:integrity';
+export const INTEGRITY_EVENT = 'postmaennche:integrity';
 
 /** A file was blocked because it differs from the build, not because of the network. */
 export class IntegrityError extends Error {

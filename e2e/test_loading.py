@@ -6,13 +6,13 @@ from helpers import PASSPHRASE
 def hold_core(page):
     """Holds back the core WebAssembly until the returned function is called."""
     held = []
-    page.route("**/kitepost_core_bg-*.wasm", lambda route: held.append(route))
+    page.route("**/postmaennche_core_bg-*.wasm", lambda route: held.append(route))
 
     def release():
         assert held, "the core was not requested"
         for route in held:
             route.continue_()
-        page.unroute("**/kitepost_core_bg-*.wasm")
+        page.unroute("**/postmaennche_core_bg-*.wasm")
 
     return release
 

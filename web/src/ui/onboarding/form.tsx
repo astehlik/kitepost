@@ -42,7 +42,7 @@ export const passwordManagerUsername = () => (
     type="text"
     name="username"
     autocomplete="username"
-    value="Kitepost"
+    value="Postmännche"
     readonly
     tabindex="-1"
     aria-hidden="true"

@@ -2532,58 +2532,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "kitepost-backup"
-version = "0.1.0"
-dependencies = [
- "js-sys",
- "rusqlite",
- "sqlite-wasm-rs",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "kitepost-core"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "base64 0.23.1",
- "chrono",
- "getrandom 0.2.17",
- "getrandom 0.4.4",
- "hex",
- "mail-builder",
- "mailparse",
- "pgp",
- "qrcodegen",
- "rand 0.8.8",
- "rcgen 0.14.12",
- "rustls",
- "rustls-pki-types",
- "rustls-rustcrypto",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "smallvec",
- "wasm-bindgen",
- "webpki-roots 1.0.12",
-]
-
-[[package]]
-name = "kitepost-transfer"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "futures-lite",
- "getrandom 0.2.17",
- "getrandom 0.3.4",
- "iroh",
- "js-sys",
- "serde_json",
- "wasm-bindgen",
- "wasm-bindgen-futures",
-]
-
-[[package]]
 name = "lazy_static"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3655,6 +3603,58 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "postmaennche-backup"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "rusqlite",
+ "sqlite-wasm-rs",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "postmaennche-core"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64 0.23.1",
+ "chrono",
+ "getrandom 0.2.17",
+ "getrandom 0.4.4",
+ "hex",
+ "mail-builder",
+ "mailparse",
+ "pgp",
+ "qrcodegen",
+ "rand 0.8.8",
+ "rcgen 0.14.12",
+ "rustls",
+ "rustls-pki-types",
+ "rustls-rustcrypto",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "smallvec",
+ "wasm-bindgen",
+ "webpki-roots 1.0.12",
+]
+
+[[package]]
+name = "postmaennche-transfer"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "futures-lite",
+ "getrandom 0.2.17",
+ "getrandom 0.3.4",
+ "iroh",
+ "js-sys",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
 ]
 
 [[package]]

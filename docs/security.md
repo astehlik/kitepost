@@ -20,12 +20,12 @@
   (IMAP METADATA), or, like core, through `turn.delta.chat` for relays without one. A TURN server
   only forwards ciphertext but sees both IP addresses, as does the other side of a direct
   connection.
-- **Webxdc apps:** Kitepost runs only the apps it ships, currently the poll, pinned by SHA-256 in
+- **Webxdc apps:** Postmännche runs only the apps it ships, currently the poll, pinned by SHA-256 in
   `web/webxdc/apps.json`. A received `.xdc` file only selects the shipped copy with the same files;
   its own bytes never run. The app runs in a sandboxed frame with an opaque origin, so it cannot
-  reach Kitepost's storage. Its CSP lists the hashes of the app's inline scripts and handlers and
-  allows nothing else, so markup that a chat member puts into a poll cannot run code. Kitepost's
-  own CSP keeps the frame on Kitepost's origin. Browsers let every script open WebRTC connections,
+  reach Postmännche's storage. Its CSP lists the hashes of the app's inline scripts and handlers and
+  allows nothing else, so markup that a chat member puts into a poll cannot run code. Postmännche's
+  own CSP keeps the frame on Postmännche's origin. Browsers let every script open WebRTC connections,
   which a CSP cannot prevent; only reviewed app code runs, and it does not use them.
 - **Subresource integrity:** `index.html` contains the hash of every script, style and
   WebAssembly file. The browser refuses any file that differs, so `index.html` alone decides which
@@ -44,7 +44,7 @@ certificates and are used for test relays.
 directory and fails if any file differs.
 
 Each build writes `build.json` with the commit, the SHA-256 of every file and a build digest over
-these hashes. Kitepost shows commit and digest under Settings → Version. The release notes list
+these hashes. Postmännche shows commit and digest under Settings → Version. The release notes list
 them too.
 
 To check what a server delivers:

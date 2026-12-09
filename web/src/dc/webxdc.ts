@@ -1,6 +1,6 @@
 import { zipEntries, zipRead, type Inflate } from './zip';
 
-/** An app Kitepost ships unpacked, see `web/webxdc/apps.json`. */
+/** An app Postmännche ships unpacked, see `web/webxdc/apps.json`. */
 export interface WebxdcApp {
   /** Its directory in the build, e.g. `webxdc/poll-1.0.2/`. */
   dir: string;

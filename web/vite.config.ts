@@ -17,7 +17,7 @@ const jsxRuntime = fileURLToPath(new URL('./src/jsx/jsx-runtime.ts', import.meta
  */
 function serviceWorker(): Plugin {
   return {
-    name: 'kitepost-service-worker',
+    name: 'postmaennche-service-worker',
     apply: 'build',
     writeBundle: {
       sequential: true,
@@ -36,7 +36,7 @@ function serviceWorker(): Plugin {
         };
         for (const chunk of Object.values(bundle))
           if (chunk.type === 'chunk' && chunk.isEntry && chunk.name === 'index') add(chunk.fileName);
-        for (const name of Object.keys(bundle)) if (/kitepost_core_bg-.*\.wasm$/.test(name)) files.add(name);
+        for (const name of Object.keys(bundle)) if (/postmaennche_core_bg-.*\.wasm$/.test(name)) files.add(name);
         const list = [...files].sort();
         const hashes = Object.fromEntries(
           Object.keys(bundle)
@@ -68,7 +68,7 @@ function wasmIntegrity(): Plugin {
   const id = 'virtual:wasm-integrity';
   const dir = fileURLToPath(new URL('./src/wasm/', import.meta.url));
   return {
-    name: 'kitepost-wasm-integrity',
+    name: 'postmaennche-wasm-integrity',
     resolveId: source => (source === id ? `\0${id}` : undefined),
     load(resolved) {
       if (resolved !== `\0${id}`) return;
@@ -89,7 +89,7 @@ function wasmIntegrity(): Plugin {
  */
 function subresourceIntegrity(): Plugin {
   return {
-    name: 'kitepost-sri',
+    name: 'postmaennche-sri',
     apply: 'build',
     writeBundle: {
       sequential: true,
@@ -165,7 +165,7 @@ async function shippedApps(): Promise<Shipped[]> {
         icon: icon && dir + icon,
         files: [...files].map(([name, data]) => [name, data.length, sha256(data)]),
       };
-      // Like Delta Chat, Kitepost provides webxdc.js itself.
+      // Like Delta Chat, Postmännche provides webxdc.js itself.
       files.set('webxdc.js', shim);
       return { app, xdc, files };
     }),
@@ -210,7 +210,7 @@ function webxdcApps(): Plugin<{ csp(): Promise<string> }> {
   let loaded: Promise<Shipped[]> | undefined;
   const apps = () => (loaded ??= shippedApps());
   return {
-    name: 'kitepost-webxdc',
+    name: 'postmaennche-webxdc',
     api: { csp: async () => webxdcCsp(await apps()) },
     resolveId: source => (source === id ? `\0${id}` : undefined),
     async load(resolved) {
@@ -261,7 +261,7 @@ function buildInfo(webxdc: ReturnType<typeof webxdcApps>): Plugin {
   let outDir = '';
   let written = false;
   return {
-    name: 'kitepost-build-info',
+    name: 'postmaennche-build-info',
     apply: 'build',
     configResolved(config) {
       outDir = config.build.outDir;
@@ -282,9 +282,9 @@ function buildInfo(webxdc: ReturnType<typeof webxdcApps>): Plugin {
       for (const path of paths) files[path] = sha256(readFileSync(join(outDir, path)));
       const digest = sha256(paths.map(path => `${files[path]}  ${path}\n`).join(''));
       // Docker builds have no .git; CI passes the commit and the repository URL as build arguments.
-      const commit = process.env.KITEPOST_COMMIT || git('rev-parse', 'HEAD');
-      const modified = !process.env.KITEPOST_COMMIT && git('status', '--porcelain', '--untracked-files=no') !== '';
-      const repository = process.env.KITEPOST_REPOSITORY || undefined;
+      const commit = process.env.POSTMAENNCHE_COMMIT || git('rev-parse', 'HEAD');
+      const modified = !process.env.POSTMAENNCHE_COMMIT && git('status', '--porcelain', '--untracked-files=no') !== '';
+      const repository = process.env.POSTMAENNCHE_REPOSITORY || undefined;
       // The CSP allows the inline scripts (import map, start error) by these hashes.
       const html = readFileSync(join(outDir, 'index.html'), 'utf8');
       const inlineScriptHashes = [...html.matchAll(INLINE_SCRIPT)].map(([, script]) => sri(script ?? ''));
@@ -309,11 +309,11 @@ export default defineConfig(({ mode }) => ({
     __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',
   },
   // tsc checks JSX against Vue's types; the bundle uses our runtime, which passes children as slots.
-  oxc: { jsx: { runtime: 'automatic', importSource: 'kitepost-jsx' } },
+  oxc: { jsx: { runtime: 'automatic', importSource: 'postmaennche-jsx' } },
   resolve: {
     alias: {
-      'kitepost-jsx/jsx-runtime': jsxRuntime,
-      'kitepost-jsx/jsx-dev-runtime': jsxRuntime,
+      'postmaennche-jsx/jsx-runtime': jsxRuntime,
+      'postmaennche-jsx/jsx-dev-runtime': jsxRuntime,
     },
   },
   server: {

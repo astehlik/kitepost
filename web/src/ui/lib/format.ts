@@ -5,7 +5,7 @@ export function formatFingerprint(fp: string): string {
   return (fp.match(/.{1,4}/g) ?? []).join(' ');
 }
 
-const DATE_LOCALE = 'kitepost-date-locale';
+const DATE_LOCALE = 'postmaennche-date-locale';
 
 export const DATE_LOCALES = ['auto', 'en-US', 'en-GB', 'de-DE'] as const;
 

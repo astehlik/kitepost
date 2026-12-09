@@ -1,8 +1,9 @@
-# Kitepost
+# Postmännche
 
-End-to-end encrypted chat in the browser, for the Delta Chat network. Kitepost runs entirely in
+End-to-end encrypted chat in the browser, for the Delta Chat network. Postmännche runs entirely in
 the browser and works with the official Delta Chat apps: chats, groups, invite links and polls. It
-is an independent project, not affiliated with Delta Chat.
+is an independent project, not affiliated with Delta Chat. The name is Hessian for "little
+postman".
 
 Encryption, keys, MIME and TLS are Rust compiled to WebAssembly. They reuse code and crates from
 [chatmail/core](https://github.com/chatmail/core) (rPGP, mailparse, mail-builder, rustls).
@@ -16,14 +17,14 @@ browser, so the bridge sees only ciphertext.
 
 Audio and video calls work with the Delta Chat apps in one-to-one chats.
 
-Kitepost is available in English and German.
+Postmännche is available in English and German.
 
 ## Devices
 
-- **New profile:** Kitepost shows a QR code. Scan it with Delta Chat on your phone to add each
+- **New profile:** Postmännche shows a QR code. Scan it with Delta Chat on your phone to add each
   other as contacts.
 - **Profile from the phone:** in Delta Chat, choose Settings → Chats and media → Export backup,
-  then "Import backup…" in Kitepost. Both devices then stay in sync like two Delta Chat devices.
+  then "Import backup…" in Postmännche. Both devices then stay in sync like two Delta Chat devices.
 - **Profile to the phone:** Settings → Set up phone. It hands the profile over through the invite
   service. Without it, use Settings → Export backup, then "Restore from backup" in Delta Chat.
 - **Another browser:** Settings → "Transfer to another device". Keep both browsers open until the
@@ -39,7 +40,7 @@ Not supported yet: encrypted backups, broadcast channels and webxdc apps other t
 [slothfulchat](https://github.com/experintellia/slothfulchat-web) also brings Delta Chat to the
 browser. As of December 2026:
 
-|                     | Kitepost                                                     | slothfulchat                                                  |
+|                     | Postmännche                                                  | slothfulchat                                                  |
 | ------------------- | ------------------------------------------------------------ | ------------------------------------------------------------- |
 | Approach            | Own implementation of the protocol, reusing core's crates    | The whole Delta Chat core in WebAssembly, with a patch stack  |
 | Interface           | Written for the browser and phones                           | Delta Chat Desktop's interface                                |

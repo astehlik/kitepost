@@ -350,7 +350,7 @@ export class DcClient extends EventTarget {
       for (const [addr, uids] of Object.entries(byRelay)) c[key].set(addr, new Set(uids));
     }
     c.mdnQueue = (await store.get<typeof c.mdnQueue>('mdnQueue')) ?? [];
-    // Kitepost has no contact list to start a chat with oneself, so "Saved messages" always exists.
+    // Postmännche has no contact list to start a chat with oneself, so "Saved messages" always exists.
     await c.selfChat();
     return c;
   }
@@ -784,7 +784,7 @@ export class DcClient extends EventTarget {
     return typeof id?.Grpid === 'string' ? this.groupByGrpid(id.Grpid) : undefined;
   }
 
-  /** Like core's unarchive_if_not_muted(); Kitepost has no muting. */
+  /** Like core's unarchive_if_not_muted(); Postmännche has no muting. */
   private unarchive(chat: Chat) {
     if (chat.visibility === 'archived') chat.visibility = undefined;
   }
@@ -1796,7 +1796,7 @@ export class DcClient extends EventTarget {
 
   // ---------------------------------------------------------------- webxdc
 
-  /** The app Kitepost ships that `a` contains, recognised by the files in it. */
+  /** The app Postmännche ships that `a` contains, recognised by the files in it. */
   webxdcApp(a: Attachment): Promise<WebxdcApp | undefined> {
     if (!isWebxdc(a.filename)) return Promise.resolve(undefined);
     if (a.webxdc) return Promise.resolve(webxdcApps.find(app => app.dir === a.webxdc!.app));
@@ -2158,7 +2158,7 @@ export class DcClient extends EventTarget {
     await this.applyMessage(p, mid, chat, 'self');
   }
 
-  /** The sync items Kitepost can apply, see core src/sync.rs. */
+  /** The sync items Postmännche can apply, see core src/sync.rs. */
   private async applySync(json: string | null) {
     let items: { data?: Record<string, unknown> }[] = [];
     try {
@@ -3130,7 +3130,7 @@ export class DcClient extends EventTarget {
     if (started.length) await this.replaceMessages(started[0].chatId, started);
   }
 
-  /** Like core's receive_imf(): only members change pins; Kitepost also keeps them to their chat. */
+  /** Like core's receive_imf(): only members change pins; Postmännche also keeps them to their chat. */
   private async applyPin(p: ParsedMessage, target: Message, chat: Chat, from: string) {
     const member = from === 'self' || chat.left || chat.type !== 'group' || chat.members.includes(from);
     if (member && pinnable(target))
@@ -3138,7 +3138,7 @@ export class DcClient extends EventTarget {
   }
 
   /**
-   * Kitepost before pinning stored pin messages without their target and does not fetch mail
+   * Postmännche before pinning stored pin messages without their target and does not fetch mail
    * twice, so this applies them once from the copies still on the server.
    */
   private async repairPins(imap: ImapClient) {

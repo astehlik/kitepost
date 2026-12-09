@@ -58,7 +58,7 @@ export const Sidebar = defineComponent({
       version();
       if (!client.sortedChats().some(c => c.visibility === 'archived')) showArchived.value = false;
       const unread = client.sortedChats().reduce((n, c) => n + c.unread, 0);
-      document.title = unread ? `(${unread}) Kitepost` : 'Kitepost';
+      document.title = unread ? `(${unread}) Postmännche` : 'Postmännche';
     });
 
     function profile() {

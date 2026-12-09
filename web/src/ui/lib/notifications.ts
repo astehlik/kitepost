@@ -1,4 +1,4 @@
-const NOTIFY_LATER = 'kitepost-notify-later';
+const NOTIFY_LATER = 'postmaennche-notify-later';
 
 export function notificationState(): NotificationPermission | 'unsupported' {
   return 'Notification' in window ? Notification.permission : 'unsupported';

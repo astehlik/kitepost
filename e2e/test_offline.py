@@ -16,7 +16,7 @@ def test_app_starts_offline(browser):
                 break
             page.wait_for_timeout(200)
         cached = page.evaluate("""async () => {
-          const keys = (await caches.keys()).filter(k => k.startsWith('kitepost-'));
+          const keys = (await caches.keys()).filter(k => k.startsWith('postmaennche-'));
           return keys.length === 1 ? (await (await caches.open(keys[0])).keys()).map(r => new URL(r.url).pathname) : keys;
         }""")
         assert any(p.endswith(".wasm") for p in cached) and any(p.endswith("/index.html") for p in cached), cached

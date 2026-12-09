@@ -1,4 +1,4 @@
-const THEME = 'kitepost-theme';
+const THEME = 'postmaennche-theme';
 
 export const THEMES = ['auto', 'light', 'dark'] as const;
 

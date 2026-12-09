@@ -12,7 +12,7 @@ export const en = {
   block: 'Block',
   me: 'Me',
 
-  'unlock.title': 'Unlock Kitepost',
+  'unlock.title': 'Unlock Postmännche',
   'unlock.button': 'Unlock',
   'loading.title': 'Opening your chats',
   'loading.hint': 'Large profiles take a few seconds.',
@@ -24,14 +24,14 @@ export const en = {
   'remember.label': 'Stay unlocked in this browser',
   'remember.hint':
     'This browser then opens your chats without the passphrase. Anyone who can use this browser profile can read them, so only use this on your own device.',
-  'update.available': 'A new version of Kitepost is available.',
+  'update.available': 'A new version of Postmännche is available.',
   'update.hint': 'Without “Stay unlocked in this browser” you will need your passphrase again.',
   'update.reload': 'Reload',
-  'integrity.blocked': 'The server delivered a file that differs from this version of Kitepost. It was blocked.',
+  'integrity.blocked': 'The server delivered a file that differs from this version of Postmännche. It was blocked.',
   'integrity.hint':
     'A proxy that changes files or a manipulated server can cause this. Reload the page; if it happens again, tell the operator of this server.',
 
-  'welcome.title': 'Welcome to Kitepost',
+  'welcome.title': 'Welcome to Postmännche',
   'welcome.text':
     'Your chats are stored encrypted in this browser, so that nobody else who uses it can read them. Choose a passphrase for this: a password that only this browser knows. You need it to open your chats. It never leaves this device and cannot be reset.',
   'passphrase.label': 'Passphrase',
@@ -275,7 +275,7 @@ export const en = {
   'attach.file': 'File',
   'webxdc.poll': 'Poll',
   'webxdc.open': 'Open app',
-  'webxdc.unsupported': 'Kitepost runs only selected apps. Open this one in Delta Chat.',
+  'webxdc.unsupported': 'Postmännche runs only selected apps. Open this one in Delta Chat.',
   'chat.send': 'Send',
   'chat.tooLargeTitle': 'File too large',
   'chat.tooLargeText': 'Files up to 10 MB can be sent.',
@@ -306,7 +306,7 @@ export const en = {
   'call.unmute': 'Unmute',
   'call.cameraOn': 'Turn camera on',
   'call.cameraOff': 'Turn camera off',
-  'call.noMicrophone': 'The microphone is not available. Allow Kitepost to use it in your browser.',
+  'call.noMicrophone': 'The microphone is not available. Allow Postmännche to use it in your browser.',
   'call.noCamera': 'The camera is not available.',
   'call.unsupported': 'This browser cannot make calls.',
   'notify.reacted': '{name} reacted {reaction} to your message',

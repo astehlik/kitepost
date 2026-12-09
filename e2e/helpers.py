@@ -176,7 +176,7 @@ def mailbox_size(addr):
         [
             "docker",
             "exec",
-            "kitepost-test-chatmail",
+            "postmaennche-test-chatmail",
             "sh",
             "-c",
             f"ls /home/vmail/mail/{RELAY}/{addr}/cur /home/vmail/mail/{RELAY}/{addr}/new | grep -c .",
@@ -189,7 +189,7 @@ def mailbox_size(addr):
 
 
 def relay_exec(*cmd):
-    subprocess.run(["docker", "exec", "kitepost-test-chatmail", *cmd], check=True)
+    subprocess.run(["docker", "exec", "postmaennche-test-chatmail", *cmd], check=True)
 
 
 def set_passphrase(page: Page, url=URL, continue_label="Continue"):

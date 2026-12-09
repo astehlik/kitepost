@@ -36,7 +36,7 @@ export function makeVcard(contacts: VcardContact[], now = new Date()): string {
     .join('\r\n');
 }
 
-/** Like core's contact_tools::parse_vcard(), for the properties Kitepost uses. */
+/** Like core's contact_tools::parse_vcard(), for the properties Postmännche uses. */
 export function parseVcard(text: string): VcardContact[] {
   const lines = text.replace(/\r?\n[\t ]/g, '').split(/\r?\n/);
   const property = (line: string, name: string): [string, string] | undefined => {

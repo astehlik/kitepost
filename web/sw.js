@@ -2,7 +2,7 @@
 const BUILD = '__BUILD__';
 const PRECACHE = __PRECACHE__;
 const HASHES = __HASHES__;
-const CACHE = `kitepost-${BUILD}`;
+const CACHE = `postmaennche-${BUILD}`;
 const scope = self.registration.scope;
 const local = path => new URL(path, scope).href;
 
@@ -26,7 +26,8 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     (async () => {
-      for (const key of await caches.keys()) if (key.startsWith('kitepost-') && key !== CACHE) await caches.delete(key);
+      for (const key of await caches.keys())
+        if (/^(postmaennche|kitepost)-/.test(key) && key !== CACHE) await caches.delete(key);
       await self.clients.claim();
     })(),
   );

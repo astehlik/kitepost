@@ -164,11 +164,11 @@ def test_transfer_by_code_to_another_instance(page, browser):
     instance = dialog.locator(".field", has_text="Web address").locator("input")
     expect(instance).to_have_value(URL)
     expect(dialog.locator(".warning")).to_be_hidden()
-    instance.fill("http://kitepost.example.org/app/")
+    instance.fill("http://postmaennche.example.org/app/")
     expect(dialog.locator(".transfer-code .error")).to_contain_text("https://")
-    instance.fill("https://kitepost.example.org/app")
+    instance.fill("https://postmaennche.example.org/app")
     expect(dialog.get_by_label("Transfer link")).to_have_value(
-        re.compile(r"^https://kitepost\.example\.org/app/#transfer=DCBACKUP")
+        re.compile(r"^https://postmaennche\.example\.org/app/#transfer=DCBACKUP")
     )
     expect(dialog.locator(".warning")).to_contain_text("operator you trust")
     capture_clipboard(page)
@@ -192,7 +192,7 @@ def test_transfer_by_code_to_another_instance(page, browser):
     page.get_by_role("button", name="Settings").first.click()
     page.get_by_role("button", name="Transfer to another device").click()
     expect(page.locator("dialog").locator(".field", has_text="Web address").locator("input")).to_have_value(
-        "https://kitepost.example.org/app"
+        "https://postmaennche.example.org/app"
     )
 
 

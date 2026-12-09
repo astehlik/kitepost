@@ -1,6 +1,6 @@
 const PARAM = 'transfer=';
 
-/** The link that opens Kitepost at `base` and takes over the profile; the code stays in the fragment. */
+/** The link that opens Postmännche at `base` and takes over the profile; the code stays in the fragment. */
 export function transferLink(base: string, code: string): string {
   const url = new URL(base);
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && isLocal(url.hostname))) throw new Error('not https');
@@ -39,7 +39,7 @@ export function transferRelayHost(code: string): string | undefined {
   }
 }
 
-/** The Kitepost instance a link was built for, normalized for comparison. */
+/** The Postmännche instance a link was built for, normalized for comparison. */
 export function instanceOf(base: string): string | undefined {
   try {
     const url = new URL(base);

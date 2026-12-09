@@ -29,7 +29,7 @@ RUN pnpm install --frozen-lockfile
 COPY web/ ./
 COPY --from=wasm /src/web/src/wasm src/wasm
 # For build.json; the context has no .git.
-ARG KITEPOST_COMMIT KITEPOST_REPOSITORY
+ARG POSTMAENNCHE_COMMIT POSTMAENNCHE_REPOSITORY
 RUN pnpm run build
 # The CSP allows the inline scripts of index.html by their hashes; the webxdc apps get their own.
 COPY docker/app/default.conf.template /src/

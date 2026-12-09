@@ -23,7 +23,7 @@ export function notify(main: Main, chat: Chat, d: Incoming) {
     const kind = a?.webxdc ? webxdcTitle(a.webxdc) : attachmentKind(a?.mime ?? '');
     body = `${group ? `${sender}: ` : ''}${m.text || kind}`;
   } else if (details === 'sender' && group) body = `${sender}: ${body}`;
-  const title = details === 'none' ? 'Kitepost' : client.chatTitle(chat);
+  const title = details === 'none' ? 'Postmännche' : client.chatTitle(chat);
   const n = new Notification(title, {
     body: body.length > 200 ? `${body.slice(0, 199)}…` : body,
     tag: chat.id,

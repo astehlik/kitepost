@@ -1,6 +1,6 @@
 // Same choice as the landing page and the web app: ?lang=, then the shared cookie, then Accept-Language.
 
-const COOKIE = 'kitepost_lang';
+const COOKIE = 'postmaennche_lang';
 
 const en = {
   langName: 'English',

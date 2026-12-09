@@ -19,9 +19,9 @@ def german(browser):
 def test_web_client_in_german(german, make_account):
     page = german.new_page()
     page.goto(URL)
-    expect(page.get_by_role("heading", name="Willkommen bei Kitepost")).to_be_visible()
+    expect(page.get_by_role("heading", name="Willkommen bei Postmännche")).to_be_visible()
     page.get_by_label("Sprache").select_option("en")
-    expect(page.get_by_role("heading", name="Welcome to Kitepost")).to_be_visible()
+    expect(page.get_by_role("heading", name="Welcome to Postmännche")).to_be_visible()
     page.get_by_label("Language").select_option("de")
 
     page.locator('input[type="password"]').nth(0).fill("correct horse battery")
@@ -49,7 +49,7 @@ def test_web_client_in_german(german, make_account):
     expect(page.locator(".nav-actions")).to_contain_text("My invite")
     expect(page.locator(".settings h2")).to_have_text("Settings")
     page.reload()
-    expect(page.get_by_role("heading", name="Unlock Kitepost")).to_be_visible()
+    expect(page.get_by_role("heading", name="Unlock Postmännche")).to_be_visible()
 
 
 @pytest.mark.local_relay
@@ -65,12 +65,12 @@ def test_invite_pages_in_german(german, context):
     expect(friend.get_by_role("button", name="Meine Adresse erstellen")).to_be_visible()
     friend.get_by_label("Sprache").select_option("en")
     expect(friend.get_by_role("button", name="Create my address")).to_be_visible()
-    assert {c["name"]: c["value"] for c in german.cookies()}["kitepost_lang"] == "en"
+    assert {c["name"]: c["value"] for c in german.cookies()}["postmaennche_lang"] == "en"
 
 
 def test_switching_the_language_keeps_what_was_typed(page):
     page.goto(URL)
     page.locator('input[type="password"]').nth(0).fill("typed text")
     page.locator(".card-lang").select_option("de")
-    expect(page.locator(".card h1")).to_have_text("Willkommen bei Kitepost")
+    expect(page.locator(".card h1")).to_have_text("Willkommen bei Postmännche")
     expect(page.locator('input[type="password"]').nth(0)).to_have_value("typed text")

@@ -124,7 +124,7 @@ def test_deleting_the_profile_waits_for_tabs_of_older_builds(page):
     page.reload()
     # Like an open tab of a build that does not close its connection on versionchange.
     page.evaluate("""() => new Promise(resolve => {
-      const r = indexedDB.open('kitepost');
+      const r = indexedDB.open('postmaennche');
       r.onsuccess = () => { window.oldTab = r.result; resolve(); };
     })""")
     page.get_by_role("button", name="Forgot passphrase? Delete profile").click()

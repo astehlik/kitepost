@@ -450,7 +450,7 @@ def test_saved_copies_are_imported(imported):
 
 
 @pytest.mark.local_relay
-def test_pins_from_before_kitepost_knew_them_are_repaired(page, make_account, tmp_path):
+def test_pins_from_before_postmaennche_knew_them_are_repaired(page, make_account, tmp_path):
     phone = make_account("Alice Phone")
     bob = make_account("Bob")
     bob.secure_join(phone.get_qr_code())
@@ -468,7 +468,7 @@ def test_pins_from_before_kitepost_knew_them_are_repaired(page, make_account, tm
     phone.export_backup(str(tmp_path), "")
     phone.start_io()
 
-    # The state Kitepost kept before it knew pins: nothing pinned, the pin message as a plain one.
+    # The state Postmännche kept before it knew pins: nothing pinned, the pin message as a plain one.
     backup = next(tmp_path.glob("*.tar"))
     with tarfile.open(backup) as tar:
         tar.extractall(tmp_path / "old", filter="data")

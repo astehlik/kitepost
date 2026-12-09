@@ -807,7 +807,7 @@ def test_images_open_in_a_lightbox(web, dora, tmp_path):
 
 
 FILE_RECORDS = """() => new Promise((resolve, reject) => {
-    const open = indexedDB.open('kitepost');
+    const open = indexedDB.open('postmaennche');
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
         const keys = open.result.transaction('records').objectStore('records').getAllKeys(IDBKeyRange.bound('file/', 'file/\\uffff'));
@@ -934,11 +934,13 @@ def test_links(web, dora):
     page.context.route(
         "https://*.test/**", lambda route: route.fulfill(body="<title>target</title>", content_type="text/html")
     )
-    dora.chat.send_text("see https://kitepost.test/a_(b). or https://bank.test@evil.test/ but not javascript:alert(1)")
-    msg = page.locator(".msg.in", has_text="see https://kitepost.test")
+    dora.chat.send_text(
+        "see https://postmaennche.test/a_(b). or https://bank.test@evil.test/ but not javascript:alert(1)"
+    )
+    msg = page.locator(".msg.in", has_text="see https://postmaennche.test")
     links = msg.locator(".text a")
-    expect(links).to_have_text(["https://kitepost.test/a_(b)", "https://bank.test@evil.test/"])
-    expect(links.first).to_have_attribute("href", "https://kitepost.test/a_(b)")
+    expect(links).to_have_text(["https://postmaennche.test/a_(b)", "https://bank.test@evil.test/"])
+    expect(links.first).to_have_attribute("href", "https://postmaennche.test/a_(b)")
     for i in range(2):
         expect(links.nth(i)).to_have_attribute("target", "_blank")
         expect(links.nth(i)).to_have_attribute("rel", "noopener noreferrer")
@@ -1011,9 +1013,13 @@ def test_notifications_show_sender_and_content(web, dora, tmp_path):
     page.get_by_label("Notifications show").select_option(label="No details")
     dora.chat.send_text("secret")
     note = next_note(page, 6)
-    assert note == {"title": "Kitepost", "body": "New message", "tag": note["tag"], "icon": False, "renotify": True}, (
-        note
-    )
+    assert note == {
+        "title": "Postmännche",
+        "body": "New message",
+        "tag": note["tag"],
+        "icon": False,
+        "renotify": True,
+    }, note
 
     page.evaluate("window.notes[5].onclick()")
     expect(page.locator(".chathead strong")).to_have_text("Dora")
@@ -1043,7 +1049,7 @@ def test_notification_permission_is_asked_on_request(web):
     page.get_by_role("button", name="Settings").click()
     expect(page.locator(".settings")).to_contain_text("Blocked in this browser")
 
-    page.evaluate("localStorage.removeItem('kitepost-notify-later')")
+    page.evaluate("localStorage.removeItem('postmaennche-notify-later')")
     reload_and_unlock(page)
     expect(bar).to_be_visible()
     page.get_by_role("button", name="Settings").click()
@@ -1639,9 +1645,9 @@ def test_storage_unlock_and_stay_unlocked(web):
     page.get_by_role("button", name="Settings").click()
     expect(page.get_by_label("Stay unlocked in this browser")).to_be_checked()
     page.get_by_role("button", name="Lock", exact=True).click()
-    expect(page.get_by_role("heading", name="Unlock Kitepost")).to_be_visible()
+    expect(page.get_by_role("heading", name="Unlock Postmännche")).to_be_visible()
     page.reload()
-    expect(page.get_by_role("heading", name="Unlock Kitepost")).to_be_visible()
+    expect(page.get_by_role("heading", name="Unlock Postmännche")).to_be_visible()
     assert addr_of(web.phone)
 
 

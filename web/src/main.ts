@@ -1,3 +1,4 @@
+import './rename';
 import './style.css';
 import { initCore } from './wasm';
 import { boot } from './ui/onboarding/boot';

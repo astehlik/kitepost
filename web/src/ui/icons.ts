@@ -48,7 +48,7 @@ export const STATE_ICONS = {
   failed: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5v5.5M12 16.5h.01',
 };
 
-/** The ways to set up Kitepost, also on the settings' device cards. */
+/** The ways to set up Postmännche, also on the settings' device cards. */
 export const WAY_ICONS = {
   new: 'M15 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20M8.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19 8v6M22 11h-6',
   deltaChat: 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',

@@ -4,7 +4,7 @@ map $arg_lang $site_lang_arg {
     ~^(en|de)$ $1;
     default "";
 }
-map $cookie_kitepost_lang $site_lang_cookie {
+map $cookie_postmaennche_lang $site_lang_cookie {
     ~^(en|de)$ $1;
     default "";
 }
@@ -19,7 +19,7 @@ map "$site_lang_arg:$site_lang_cookie:$site_lang_accept" $site_lang {
 }
 map $site_lang_arg $site_lang_set_cookie {
     "" "";
-    default "kitepost_lang=$site_lang_arg; Path=/; Max-Age=31536000; SameSite=Lax";
+    default "postmaennche_lang=$site_lang_arg; Path=/; Max-Age=31536000; SameSite=Lax";
 }
 
 server {

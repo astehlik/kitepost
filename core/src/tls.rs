@@ -191,7 +191,7 @@ mod tests {
     use rustls::ServerConnection;
     use rustls::pki_types::PrivateKeyDer;
 
-    const HOST: &str = "_kitepost.test";
+    const HOST: &str = "_postmaennche.test";
 
     fn server() -> ServerConnection {
         let cert = rcgen::generate_simple_self_signed(vec![HOST.into()]).unwrap();

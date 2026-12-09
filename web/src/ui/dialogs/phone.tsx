@@ -67,7 +67,7 @@ export const PhoneWizard = defineComponent({
   setup(props) {
     const ov = useOverlays();
     const { client } = props;
-    /** Kitepost runs on the phone itself: no codes to scan, the backup file lands on this device. */
+    /** Postmännche runs on the phone itself: no codes to scan, the backup file lands on this device. */
     const here = onPhone();
     const canHandoff = props.canHandoff && !here;
     const path = ref<Step[]>(['ask']);
@@ -80,7 +80,7 @@ export const PhoneWizard = defineComponent({
     };
     /** The phone already has a profile, so this one is added as a further one. */
     const adding = ref(false);
-    /** The handoff code is shown, which the phone may fetch without Kitepost noticing it. */
+    /** The handoff code is shown, which the phone may fetch without Postmännche noticing it. */
     const codeShown = ref(false);
     const root = ref<HTMLElement>();
     watch(

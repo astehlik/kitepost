@@ -23,7 +23,7 @@ Delta Chat: a profile with several relays connects to each of them.
 
 ### Images
 
-CI publishes `ghcr.io/<owner>/kitepost-{site,app,bridge,invite}` after all jobs on `main` passed:
+CI publishes `ghcr.io/<owner>/postmaennche-{site,app,bridge,invite}` after all jobs on `main` passed:
 
 - `edge`: the latest commit on `main`
 - `sha-<commit>`: every tested commit
@@ -54,7 +54,7 @@ DOMAIN=web.example.org docker compose --profile caddy up -d
 
 ## Same hostname as a chatmail relay
 
-The relay's nginx owns port 443. Add Kitepost's locations to its HTTPS server.
+The relay's nginx owns port 443. Add Postmännche's locations to its HTTPS server.
 `e2e/relay/compose.yaml` shows the setup.
 
 - Use `docker/chatmail/nginx-hook.sh` as entrypoint of the chatmail container. On every start it

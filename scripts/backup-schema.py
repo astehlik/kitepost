@@ -1,5 +1,5 @@
 """Writes web/src/dc/backup-schema.sql: the database of a fresh profile of the pinned
-deltachat-rpc-server (e2e/requirements.txt), which Kitepost fills when exporting a backup.
+deltachat-rpc-server (e2e/requirements.txt), which Postmännche fills when exporting a backup.
 
 Usage: work/venv/bin/python -I scripts/backup-schema.py
 """

@@ -26,7 +26,7 @@ export async function startApp(client: DcClient, chatId: string, app: WebxdcApp)
 }
 
 /**
- * Runs an app Kitepost ships in a sandboxed frame. It has an opaque origin and its CSP lets only
+ * Runs an app Postmännche ships in a sandboxed frame. It has an opaque origin and its CSP lets only
  * the app's own code run; it reaches the instance only through these messages.
  */
 export async function openApp(ov: Overlays, client: DcClient, id: string, app: WebxdcApp) {
@@ -89,7 +89,7 @@ export async function openApp(ov: Overlays, client: DcClient, id: string, app: W
   );
 }
 
-/** A webxdc instance in the chat; apps Kitepost does not ship stay a file to download. */
+/** A webxdc instance in the chat; apps Postmännche does not ship stay a file to download. */
 export const WebxdcCard = defineComponent({
   props: {
     m: { type: Object as PropType<Message>, required: true },

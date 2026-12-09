@@ -3,13 +3,13 @@
 import { BACKUP_VERSION } from './backup-export';
 import { fetchWasm } from '../wasm';
 
-type TransferModule = typeof import('../wasm/kitepost_transfer.js');
+type TransferModule = typeof import('../wasm/postmaennche_transfer.js');
 let mod: Promise<TransferModule> | undefined;
 
 function load(): Promise<TransferModule> {
-  mod ??= import('../wasm/kitepost_transfer.js').then(async m => {
-    const url = new URL('../wasm/kitepost_transfer_bg.wasm', import.meta.url);
-    await m.default({ module_or_path: fetchWasm(url, 'kitepost_transfer_bg.wasm') });
+  mod ??= import('../wasm/postmaennche_transfer.js').then(async m => {
+    const url = new URL('../wasm/postmaennche_transfer_bg.wasm', import.meta.url);
+    await m.default({ module_or_path: fetchWasm(url, 'postmaennche_transfer_bg.wasm') });
     return m;
   });
   return mod;

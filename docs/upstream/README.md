@@ -60,7 +60,7 @@ which core uses for webxdc realtime channels. The patch uses that relay for the 
 
 No third-party relay is involved: the data only passes the user's own chatmail server, end-to-end
 encrypted by QUIC between the devices and authenticated by the node id and auth token from the QR
-code. Kitepost's `e2e/test_transfer.py` tests the patched provider against the browser receiver
+code. Postmännche's `e2e/test_transfer.py` tests the patched provider against the browser receiver
 and the patched getter against the browser provider.
 
 ## 0004: the backup getter can wait a minute after the transfer is done
@@ -69,7 +69,7 @@ and the patched getter against the browser provider.
 
 **Title:** imex: get_backup2() waits for the idle timeout when the provider's close is lost
 
-No patch yet; this describes a problem found with Kitepost's browser receiver, which follows the same
+No patch yet; this describes a problem found with Postmännche's browser receiver, which follows the same
 protocol as `get_backup2()` in `src/imex/transfer.rs`.
 
 After importing, the getter writes the one-byte acknowledgement, calls `finish()` and then awaits
@@ -82,9 +82,9 @@ getter waits for the QUIC idle timeout, which `get_backup2()` sets to 60 seconds
 The import is already complete at that point and `ImexProgress(1000)` has been emitted, but
 `get_backup()` returns up to a minute later and keeps the ongoing process allocated until then.
 
-Kitepost saw this over the iroh relay (`RelayMode::Custom`, see 0003) in about 3 of 100 transfers
+Postmännche saw this over the iroh relay (`RelayMode::Custom`, see 0003) in about 3 of 100 transfers
 in `e2e/test_transfer.py::test_second_device_by_qr`; logging showed the wait in `stopped()`.
-Direct connections were not tested. Kitepost now gives the acknowledgement and closing the
+Direct connections were not tested. Postmännche now gives the acknowledgement and closing the
 endpoint at most three seconds (`core/transfer/src/lib.rs`, `receive()`).
 
 Possible fixes, either is enough:

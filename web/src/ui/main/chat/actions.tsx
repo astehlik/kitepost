@@ -52,7 +52,7 @@ export function chatActions(main: Main, pane: PaneControls) {
     );
   }
 
-  /** Like core's MsgId::get_info(), as far as Kitepost keeps the data. */
+  /** Like core's MsgId::get_info(), as far as Postmännche keeps the data. */
   function infoDialog(m: Message) {
     const rows: [string, VNodeChild][] = [
       [t('info.sent'), `${formatDateTime(m.timestamp)} · ${authorName(client, m.from)}`],

@@ -7,7 +7,7 @@ from helpers import PASSPHRASE, URL, open_chat
 # An empty custom section keeps the module valid, so only the integrity check can reject it.
 WASM_SECTION = b"\x00\x05\x04test"
 MARKER = b"\n;globalThis.altered = true;\n"
-BLOCKED = "The server delivered a file that differs from this version of Kitepost."
+BLOCKED = "The server delivered a file that differs from this version of Postmännche."
 
 
 def alter_chunks(page, entry):
@@ -54,7 +54,7 @@ def test_altered_webassembly_is_not_used(web):
         loads.append(route)
         route.fulfill(body=route.fetch().body() + WASM_SECTION, content_type="application/wasm")
 
-    page.route("**/kitepost_core_bg-*.wasm", serve)
+    page.route("**/postmaennche_core_bg-*.wasm", serve)
     page.reload()
     page.locator('input[type="password"]').fill(PASSPHRASE)
     page.get_by_role("button", name="Unlock").click()
@@ -72,7 +72,7 @@ def test_start_stops_at_an_altered_script(page):
     page.goto(URL)
     alert = page.get_by_role("alert")
     expect(alert.get_by_role("heading")).to_have_text(
-        "Kitepost was not started: the server delivered a file that differs from this version."
+        "Postmännche was not started: the server delivered a file that differs from this version."
     )
     assert page.evaluate("() => globalThis.altered") is None
     with page.expect_navigation():
@@ -80,14 +80,14 @@ def test_start_stops_at_an_altered_script(page):
 
 
 def test_start_error_without_the_script_names_the_connection(page):
-    page.context.add_cookies([{"name": "kitepost_lang", "value": "de", "url": URL}])
+    page.context.add_cookies([{"name": "postmaennche_lang", "value": "de", "url": URL}])
     page.route("**/assets/index-*.js", lambda route: route.abort())
     page.goto(URL)
-    expect(page.get_by_role("alert").get_by_role("heading")).to_have_text("Kitepost konnte nicht geladen werden.")
+    expect(page.get_by_role("alert").get_by_role("heading")).to_have_text("Postmännche konnte nicht geladen werden.")
 
 
 def test_app_starts_below_the_error_when_only_a_style_is_altered(page):
     alter(page, "**/assets/index-*.css", b"\nbody { color: red; }\n", "text/css")
     page.goto(URL)
-    expect(page.get_by_role("alert").get_by_role("heading")).to_contain_text("Kitepost was not started")
+    expect(page.get_by_role("alert").get_by_role("heading")).to_contain_text("Postmännche was not started")
     expect(page.get_by_role("button", name="Continue")).to_be_visible()

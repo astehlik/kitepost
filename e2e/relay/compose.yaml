@@ -1,10 +1,10 @@
 # Local chatmail relay for tests, set up like production (nginx hook, deploy on every start).
 # Underscore domains get self-signed certificates and skip DNS checks.
-name: kitepost-test-relay
+name: postmaennche-test-relay
 services:
   chatmail:
     image: ghcr.io/chatmail/docker:main
-    container_name: kitepost-test-chatmail
+    container_name: postmaennche-test-chatmail
     cgroup: host
     tty: true
     tmpfs: [/tmp, /run, /run/lock]
@@ -34,7 +34,7 @@ services:
   # Plain-HTTP iroh relay for "Add second device" tests; the real one needs DNS and a trusted certificate.
   iroh:
     image: ghcr.io/chatmail/docker:main
-    container_name: kitepost-test-iroh
+    container_name: postmaennche-test-iroh
     entrypoint: ["/usr/local/bin/iroh-relay", "--dev", "--config-path", "/etc/iroh-relay.toml"]
     volumes:
       - ./iroh-relay.toml:/etc/iroh-relay.toml:ro
@@ -48,7 +48,7 @@ services:
   invite:
     build:
       context: ../../invite
-    container_name: kitepost-test-invite
+    container_name: postmaennche-test-invite
     environment:
       MAIL_DOMAIN: _chatmail.test
       MAILBOXES_DIR: /vmail/mail/_chatmail.test
@@ -73,7 +73,7 @@ services:
   playwright:
     image: mcr.microsoft.com/playwright:v1.65.2-noble
     profiles: [webkit]
-    container_name: kitepost-pw-server
+    container_name: postmaennche-pw-server
     init: true
     user: pwuser
     network_mode: host

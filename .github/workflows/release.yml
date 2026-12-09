@@ -81,7 +81,7 @@ jobs:
           {
             echo "Build digest of the web client: \`$digest\`"
             echo
-            echo "Kitepost shows it under Settings → Version. To check what a server delivers, run"
+            echo "Postmännche shows it under Settings → Version. To check what a server delivers, run"
             echo "\`python3 scripts/verify-build.py https://<server>/<path of the app>/\`; it must print this digest."
             echo
             echo "Files of the web client (\`sha256sum\` format):"

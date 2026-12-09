@@ -29,7 +29,7 @@ pub fn parse_qr(qr: &str) -> Result<BackupQr> {
     let version: u32 = version.parse().context("invalid backup QR code version")?;
     ensure!(
         (2..=MAX_BACKUP_VERSION).contains(&version),
-        "this Delta Chat version is newer than Kitepost supports"
+        "this Delta Chat version is newer than Postmännche supports"
     );
     let (auth_token, node_addr) = payload.split_once('&').context("invalid backup QR code")?;
     let node_addr: NodeAddr =

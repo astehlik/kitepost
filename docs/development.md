@@ -88,14 +88,14 @@ if that is missing.
 
 ## Adding a webxdc app
 
-Kitepost runs only the webxdc apps in `web/webxdc/`. The build checks each archive against its
-SHA-256 in `apps.json`, unpacks it into `dist/webxdc/<name>/` with Kitepost's `webxdc.js`, and
+Postmännche runs only the webxdc apps in `web/webxdc/`. The build checks each archive against its
+SHA-256 in `apps.json`, unpacks it into `dist/webxdc/<name>/` with Postmännche's `webxdc.js`, and
 writes their CSP into `build.json` (`webxdcCsp`). The servers send that CSP for `webxdc/`.
 
 To add an app or a new version:
 
 - Download the release, add its `.xdc` file and an entry with its SHA-256, source and licence
-  (SPDX id) to `apps.json`. Keep the old version as long as chats may contain it: Kitepost recognises an
+  (SPDX id) to `apps.json`. Keep the old version as long as chats may contain it: Postmännche recognises an
   instance by the exact files of a shipped version.
 - Review the code. It must not open network connections (including WebRTC) or turn data from
   status updates into code. The CSP only stops code that peers smuggle in.
@@ -113,4 +113,4 @@ A new language needs:
 - the language code in the maps of `docker/site/default.conf.template`
 
 The web client, landing page and invite pages share the chosen language through the cookie
-`kitepost_lang`.
+`postmaennche_lang`.

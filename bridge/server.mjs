@@ -1,4 +1,4 @@
-// WebSocket -> TCP bridge for the Kitepost web client.
+// WebSocket -> TCP bridge for the Postmännche web client.
 // TLS is terminated in the browser, so this process only relays ciphertext.
 
 import { createServer } from 'node:http';
@@ -303,7 +303,7 @@ async function relay(ws, req, url) {
 }
 
 server.listen(PORT, HOST, () => {
-  console.log(`kitepost bridge listening on http://${HOST}:${PORT}${STATIC_DIR ? ` (static: ${STATIC_DIR})` : ''}`);
+  console.log(`postmaennche bridge listening on http://${HOST}:${PORT}${STATIC_DIR ? ` (static: ${STATIC_DIR})` : ''}`);
 });
 
 // As PID 1 in a container, Node ignores SIGTERM without a handler and is killed after the stop timeout.

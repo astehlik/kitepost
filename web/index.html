@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
-    <title>Kitepost</title>
+    <title>Postmännche</title>
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <script>
       // Explains a start that failed because a script or style of this page was blocked. It runs
@@ -21,26 +21,30 @@
             const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await res.arrayBuffer()));
             altered = res.ok && 'sha256-' + btoa(String.fromCharCode(...digest)) !== integrity;
           } catch {}
-          let lang = /(?:^|; )kitepost_lang=(\w+)/.exec(document.cookie)?.[1];
+          let lang = /(?:^|; )postmaennche_lang=(\w+)/.exec(document.cookie)?.[1];
           try {
-            lang ??= localStorage.getItem('kitepost-lang');
+            lang ??= localStorage.getItem('postmaennche-lang');
           } catch {}
           const de = lang ? lang === 'de' : navigator.language.toLowerCase().startsWith('de');
           const text = de
             ? altered
               ? [
-                  'Kitepost wurde nicht gestartet: Der Server hat eine Datei geliefert, die von dieser Version abweicht.',
+                  'Postmännche wurde nicht gestartet: Der Server hat eine Datei geliefert, die von dieser Version abweicht.',
                   'Das kann an einem Proxy liegen, der Dateien verändert, oder an einem manipulierten Server. Lade die Seite neu; wenn es wieder passiert, sag dem Betreiber dieses Servers Bescheid.',
                   'Neu laden',
                 ]
-              : ['Kitepost konnte nicht geladen werden.', 'Prüfe die Verbindung und lade die Seite neu.', 'Neu laden']
+              : [
+                  'Postmännche konnte nicht geladen werden.',
+                  'Prüfe die Verbindung und lade die Seite neu.',
+                  'Neu laden',
+                ]
             : altered
               ? [
-                  'Kitepost was not started: the server delivered a file that differs from this version.',
+                  'Postmännche was not started: the server delivered a file that differs from this version.',
                   'A proxy that changes files or a manipulated server can cause this. Reload the page; if it happens again, tell the operator of this server.',
                   'Reload',
                 ]
-              : ['Kitepost could not be loaded.', 'Check the connection and reload the page.', 'Reload'];
+              : ['Postmännche could not be loaded.', 'Check the connection and reload the page.', 'Reload'];
           const main = document.createElement('main');
           main.className = 'boot boot-error';
           main.setAttribute('role', 'alert');
@@ -59,7 +63,7 @@
   </head>
   <body>
     <div id="app">
-      <main class="boot" role="progressbar" aria-label="Kitepost">
+      <main class="boot" role="progressbar" aria-label="Postmännche">
         <img src="./icon.svg" alt="" width="56" height="56" />
       </main>
     </div>

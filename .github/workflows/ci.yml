@@ -79,7 +79,7 @@ jobs:
           file: docker/app/Dockerfile
           target: wasm-toolchain
           load: true
-          tags: kitepost-wasm-toolchain
+          tags: postmaennche-wasm-toolchain
           cache-from: type=gha,scope=app
 
       # The app image's toolchain in another path, cargo home and user; "Reproducible build" compares the results.
@@ -87,7 +87,7 @@ jobs:
         run: >-
           docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD"
           -e CARGO_HOME="$PWD/work/cargo"
-          kitepost-wasm-toolchain ./build-wasm.sh
+          postmaennche-wasm-toolchain ./build-wasm.sh
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -141,8 +141,8 @@ jobs:
       - name: Type-check and build
         working-directory: web
         env:
-          KITEPOST_COMMIT: ${{ github.sha }}
-          KITEPOST_REPOSITORY: ${{ github.server_url }}/${{ github.repository }}
+          POSTMAENNCHE_COMMIT: ${{ github.sha }}
+          POSTMAENNCHE_REPOSITORY: ${{ github.server_url }}/${{ github.repository }}
         run: pnpm run build
 
       - name: Build digest
@@ -224,8 +224,8 @@ jobs:
           file: ${{ matrix.dockerfile }}
           push: false
           build-args: |
-            KITEPOST_COMMIT=${{ github.sha }}
-            KITEPOST_REPOSITORY=${{ github.server_url }}/${{ github.repository }}
+            POSTMAENNCHE_COMMIT=${{ github.sha }}
+            POSTMAENNCHE_REPOSITORY=${{ github.server_url }}/${{ github.repository }}
           cache-from: |
             type=registry,ref=${{ env.CACHE_REF }}
             type=gha,scope=${{ matrix.image }}
@@ -241,8 +241,8 @@ jobs:
           file: docker/app/Dockerfile
           target: web-out
           build-args: |
-            KITEPOST_COMMIT=${{ github.sha }}
-            KITEPOST_REPOSITORY=${{ github.server_url }}/${{ github.repository }}
+            POSTMAENNCHE_COMMIT=${{ github.sha }}
+            POSTMAENNCHE_REPOSITORY=${{ github.server_url }}/${{ github.repository }}
           outputs: type=local,dest=work/web-image
           provenance: false
 
@@ -338,7 +338,7 @@ jobs:
         if: failure()
         run: |
           docker compose -f e2e/relay/compose.yaml logs --no-color | tail -n 300
-          docker exec kitepost-test-chatmail journalctl --no-pager -n 200 || true
+          docker exec postmaennche-test-chatmail journalctl --no-pager -n 200 || true
 
   zizmor:
     name: Workflow security (zizmor)
@@ -402,8 +402,8 @@ jobs:
           file: ${{ matrix.dockerfile }}
           push: true
           build-args: |
-            KITEPOST_COMMIT=${{ github.sha }}
-            KITEPOST_REPOSITORY=${{ github.server_url }}/${{ github.repository }}
+            POSTMAENNCHE_COMMIT=${{ github.sha }}
+            POSTMAENNCHE_REPOSITORY=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=registry,ref=ghcr.io/${{ github.repository }}-${{ matrix.image }}:buildcache
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

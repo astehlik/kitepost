@@ -8,7 +8,7 @@ if [ "$(wasm-bindgen --version 2>/dev/null)" = "wasm-bindgen $version" ]; then
 elif [ "$($bindgen --version 2>/dev/null)" != "wasm-bindgen $version" ]; then
   cargo install wasm-bindgen-cli --version "$version" --locked --root tools
 fi
-# ring (iroh, in kitepost-transfer) and SQLite (kitepost-backup) need clang and llvm-ar for wasm32.
+# ring (iroh, in postmaennche-transfer) and SQLite (postmaennche-backup) need clang and llvm-ar for wasm32.
 export CC_wasm32_unknown_unknown="${CC_wasm32_unknown_unknown:-clang}" AR_wasm32_unknown_unknown="${AR_wasm32_unknown_unknown:-llvm-ar}"
 command -v "$CC_wasm32_unknown_unknown" >/dev/null || { echo "clang is required, e.g. apt install clang llvm" >&2; exit 1; }
 # Inside core/, so rustup and cargo pick up rust-toolchain.toml and .cargo/config.toml.
@@ -21,9 +21,9 @@ sysroot=$(rustc --print sysroot)
 rust_src="$sysroot/lib/rustlib/src/rust"
 rustc_commit=$(rustc -vV | sed -n 's/^commit-hash: //p')
 remap="target.wasm32-unknown-unknown.rustflags=['--remap-path-prefix=$cargo_home=/cargo', '--remap-path-prefix=$rust_src=/rustc/$rustc_commit']"
-cargo build --locked --config "$remap" --target wasm32-unknown-unknown --release -p kitepost-core -p kitepost-transfer -p kitepost-backup
+cargo build --locked --config "$remap" --target wasm32-unknown-unknown --release -p postmaennche-core -p postmaennche-transfer -p postmaennche-backup
 cd ..
-for crate in kitepost_core kitepost_transfer kitepost_backup; do
+for crate in postmaennche_core postmaennche_transfer postmaennche_backup; do
   "$bindgen" --target web --out-dir web/src/wasm "core/target/wasm32-unknown-unknown/release/$crate.wasm"
 done
 # Licence files of the crates in the WebAssembly, for licenses.txt (web/licenses.ts).
@@ -31,8 +31,8 @@ licenses=web/src/wasm/licenses
 rm -rf "$licenses" && mkdir -p "$licenses/crates"
 cp "$sysroot/share/doc/rust/COPYRIGHT-library.html" "$licenses/rust-std.html"
 (cd core && cargo tree --locked --target wasm32-unknown-unknown -e normal,no-proc-macro --prefix none \
-  --format '{p}|{l}|{r}' -p kitepost-core -p kitepost-transfer -p kitepost-backup) |
-  sed -n 's/ (\*)$//; /^kitepost-/d; /./p' | sort -u | while IFS='|' read -r package license repository; do
+  --format '{p}|{l}|{r}' -p postmaennche-core -p postmaennche-transfer -p postmaennche-backup) |
+  sed -n 's/ (\*)$//; /^postmaennche-/d; /./p' | sort -u | while IFS='|' read -r package license repository; do
   name=${package% v*} version=${package##* v}
   dir=$(ls -d "$cargo_home"/registry/src/*/"$name-$version" | head -1)
   mkdir "$licenses/crates/$name-$version"
