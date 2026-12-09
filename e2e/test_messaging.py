@@ -1112,6 +1112,25 @@ def test_pinning_both_ways(web, dora):
     expect(page.locator(".msg.in", has_text="pin me second")).to_have_class(re.compile("flash"))
 
 
+def test_jumping_back_keeps_the_flash(web, dora):
+    page = web.page
+    for text in ("jump one", "jump two"):
+        msg = dora.chat.send_text(text)
+        dora.acc._rpc.set_pinned_message_state(dora.acc.id, msg.id, True)
+    bar = page.locator(".pinbar")
+    expect(bar).to_contain_text("Pinned message 2 of 2")
+    two = page.locator(".msg.in", has_text="jump two")
+    start = time.monotonic()
+    bar.click()
+    expect(two).to_have_class(re.compile("flash"))
+    bar.click()
+    page.wait_for_timeout(500)
+    bar.click()
+    # The first jump's flash would end 1.2 s after it; the last one must still flash then.
+    page.wait_for_timeout(max(0, 1400 - (time.monotonic() - start) * 1000))
+    expect(two).to_have_class(re.compile("flash"), timeout=200)
+
+
 def test_group_changes_in_core_show_info_messages(web, dora):
     page = web.page
     group = dora.acc.create_group("Before")

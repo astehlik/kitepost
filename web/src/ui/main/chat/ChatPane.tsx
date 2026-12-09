@@ -129,6 +129,7 @@ export const ChatPane = defineComponent({
     const version = () => main.version(...CHAT_CHANGES(chatId));
     const selected = reactive(new Set<string>());
     const flash = ref<string>();
+    let flashTimer: number | undefined;
     const jump = reactive<JumpState>({ visible: false, unseen: 0 });
     const pinnedAt = ref<{ ids: string; id: string }>();
     const list = ref<HTMLElement>();
@@ -223,9 +224,8 @@ export const ChatPane = defineComponent({
       if (!node) return;
       scroll?.center(node);
       flash.value = id;
-      setTimeout(() => {
-        if (flash.value === id) flash.value = undefined;
-      }, 1200);
+      clearTimeout(flashTimer);
+      flashTimer = window.setTimeout(() => (flash.value = undefined), 1200);
     }
 
     const toggleSelected = (id: string) => {
@@ -324,6 +324,7 @@ export const ChatPane = defineComponent({
 
     onBeforeUnmount(() => {
       clearTimeout(readTimer);
+      clearTimeout(flashTimer);
       seen?.disconnect();
       scroll?.stop();
       older?.disconnect();
