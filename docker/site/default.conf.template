@@ -21,6 +21,15 @@ map $site_lang_arg $site_lang_set_cookie {
     "" "";
     default "postmaennche_lang=$site_lang_arg; Path=/; Max-Age=31536000; SameSite=Lax";
 }
+# With IMPRINT_ADDRESS set, the footer links the built-in page legal; otherwise IMPRINT_URL and PRIVACY_URL.
+map "${IMPRINT_ADDRESS}" $site_imprint_href {
+    "" "${IMPRINT_URL}";
+    default "legal#imprint";
+}
+map "${IMPRINT_ADDRESS}" $site_privacy_href {
+    "" "${PRIVACY_URL}";
+    default "legal#privacy";
+}
 
 server {
     listen 8080;
@@ -38,8 +47,9 @@ server {
 
     # Lets the app live at any path without editing the HTML; empty legal links stay hidden.
     sub_filter 'href="app/"' 'href="${APP_URL}"';
-    sub_filter 'href="@IMPRINT_URL@"' 'href="${IMPRINT_URL}"';
-    sub_filter 'href="@PRIVACY_URL@"' 'href="${PRIVACY_URL}"';
+    sub_filter 'href="@IMPRINT_URL@"' 'href="$site_imprint_href"';
+    sub_filter 'href="@PRIVACY_URL@"' 'href="$site_privacy_href"';
+    sub_filter '@IMPRINT_ADDRESS@' '${IMPRINT_ADDRESS}';
     sub_filter_once off;
 
     location = / {
@@ -51,6 +61,22 @@ server {
         add_header Cache-Control "no-cache" always;
         add_header Set-Cookie $site_lang_set_cookie;
         try_files /index.$site_lang.html =404;
+    }
+
+    location = /legal {
+        if ($site_imprint_href != "legal#imprint") {
+            return 404;
+        }
+        add_header Content-Security-Policy "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy no-referrer always;
+        add_header Vary "Accept-Language, Cookie" always;
+        add_header Cache-Control "no-cache" always;
+        add_header Set-Cookie $site_lang_set_cookie;
+        try_files /legal.$site_lang.html =404;
+    }
+    location ^~ /legal. {
+        return 404;
     }
 
     location / {

@@ -582,6 +582,44 @@ details p {
   display: none;
 }
 
+.legal {
+  max-width: 760px;
+  padding-block: 48px 96px;
+}
+.legal h1 {
+  margin-block: 8px 40px;
+  font-size: clamp(36px, 5vw, 56px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+.legal h2 {
+  margin-bottom: 16px;
+  font-size: clamp(28px, 3.4vw, 36px);
+}
+.legal section + section {
+  margin-top: 56px;
+}
+.legal h3 {
+  margin-block: 28px 8px;
+  font-size: 19px;
+}
+.legal p,
+.legal address {
+  color: var(--soft);
+  line-height: 1.6;
+}
+.legal address {
+  margin-top: 12px;
+  white-space: pre-line;
+  font-style: normal;
+  color: var(--text);
+}
+.legal code {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 0.9em;
+}
+
 @media (max-width: 640px) {
   .wrap {
     padding-inline: 20px;
