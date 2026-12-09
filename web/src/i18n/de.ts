@@ -154,8 +154,7 @@ export const de: Record<keyof typeof en, string> = {
     'Dieser Browser hat schon ein Profil, deshalb wurde der Übertragungslink nicht verwendet. Um das Profil zu ersetzen, lösche es hier zuerst.',
   'transfer.welcome': 'Wähle zuerst eine Passphrase. Danach wird dein Profil vom anderen Gerät übernommen.',
   'transfer.orFile': 'Kein Link? Backup-Datei verwenden',
-  'import.loginFailed':
-    'Die Anmeldung bei {host} ist fehlgeschlagen: {error}. Dieser Server darf sich vielleicht nicht mit diesem Relay verbinden.',
+  'import.loginFailed': 'Die Anmeldung bei {host} ist fehlgeschlagen: {error}',
   'import.signingIn': 'Anmelden als {addr}…',
 
   'connect.text':
@@ -550,8 +549,10 @@ export const de: Record<keyof typeof en, string> = {
   'relays.invalid': 'Gib eine E-Mail-Adresse ein.',
   'relays.known': 'Diese Adresse ist schon eines deiner Relays.',
   'relays.limit': 'Du kannst höchstens {n} Relays haben.',
-  'relays.unreachable':
-    '{host} ist nicht erreichbar. Das Relay ist vielleicht ausgefallen, oder dieser Server verbindet sich nur mit bestimmten Relays.',
+  'relays.unreachable': '{host} ist nicht erreichbar. Das Relay ist vielleicht ausgefallen.',
+  'net.relayNotAllowed': 'Dieser Server verbindet sich nicht mit {host}. Bitte den Betreiber, dieses Relay zuzulassen.',
+  'net.bridgeBlocked':
+    'Diese Seite darf sich nicht mit der Bridge unter {origin} verbinden. Nur die Bridge dieses Servers ist nutzbar, außer sein Betreiber lässt eine andere zu.',
   'relays.loginFailed': 'Das Relay hat die Adresse oder das Passwort abgelehnt.',
   'relays.remove': 'Relay entfernen',
   'relays.removeAsk': 'Relay „{addr}“ entfernen?',

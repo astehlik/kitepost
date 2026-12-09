@@ -4,6 +4,7 @@ import { DcClient } from '../../dc/client';
 import { receiveBackup } from '../../dc/transfer';
 import { parseTransfer, transferRelayHost } from '../../dc/transfer-link';
 import { t } from '../../i18n';
+import { BridgeBlocked, RelayNotAllowed } from '../../net/tlssocket';
 import { Store } from '../../store';
 import { importKeypair, publicKeyInfo } from '../../wasm';
 import { startMain } from '../main/MainView';
@@ -32,6 +33,7 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
     });
     status.value = t('import.signingIn', { addr: profile.addr });
     return DcClient.importBackup(store, profile, advanced.url()).catch(e => {
+      if (e instanceof RelayNotAllowed || e instanceof BridgeBlocked) throw e;
       throw new Error(t('import.loginFailed', { host: profile.host, error: message(e) }));
     });
   };

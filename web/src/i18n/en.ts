@@ -144,8 +144,7 @@ export const en = {
     'This browser already has a profile, so the transfer link was not used. To replace the profile, delete it here first.',
   'transfer.welcome': 'Choose a passphrase first. Then your profile is taken over from the other device.',
   'transfer.orFile': 'No link? Use a backup file',
-  'import.loginFailed':
-    'Signing in to {host} failed: {error}. This server may not be allowed to connect to that relay.',
+  'import.loginFailed': 'Signing in to {host} failed: {error}',
   'import.signingIn': 'Signing in as {addr}…',
 
   'connect.text':
@@ -524,8 +523,10 @@ export const en = {
   'relays.invalid': 'Enter an e-mail address.',
   'relays.known': 'This address is already one of your relays.',
   'relays.limit': 'You can have at most {n} relays.',
-  'relays.unreachable':
-    '{host} cannot be reached. The relay may be down, or this server only connects to certain relays.',
+  'relays.unreachable': '{host} cannot be reached. The relay may be down.',
+  'net.relayNotAllowed': 'This server does not connect to {host}. Ask its operator to allow this relay.',
+  'net.bridgeBlocked':
+    'This page may not connect to the bridge at {origin}. Only this server’s own bridge can be used, unless its operator allows another one.',
   'relays.loginFailed': 'The relay rejected the address or the password.',
   'relays.remove': 'Remove relay',
   'relays.removeAsk': 'Remove relay "{addr}"?',

@@ -2,6 +2,7 @@ import { MessageStore } from './message-store';
 import { getLanguage, t, type Key } from '../i18n';
 import { ImapClient } from '../net/imap';
 import { SmtpClient, SmtpError } from '../net/smtp';
+import { BridgeBlocked, RelayNotAllowed } from '../net/tlssocket';
 import { Store } from '../store';
 import { relayFromCore, type BackupProfile } from './backup';
 import { backupFileName, buildBackup, loginParams } from './backup-export';
@@ -2307,7 +2308,8 @@ export class DcClient extends EventTarget {
   }
 
   private async checkLogin(addr: string, password: string, host: string) {
-    const imap = await ImapClient.connect(this.config.bridgeUrl, host).catch(() => {
+    const imap = await ImapClient.connect(this.config.bridgeUrl, host).catch(e => {
+      if (e instanceof RelayNotAllowed || e instanceof BridgeBlocked) throw e;
       throw new Error(t('relays.unreachable', { host }));
     });
     try {
