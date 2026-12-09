@@ -517,10 +517,15 @@ def test_new_messages_leave_the_chat_in_place(web, dora):
 
 
 def test_composer_order_like_android(web, dora):
-    order = web.page.locator(".composer").evaluate(
+    page = web.page
+    order = lambda: page.locator(".composer").evaluate(
         "c => [...c.children].filter(e => e.checkVisibility()).map(e => e.getAttribute('aria-label') || (e.querySelector('textarea') ? 'input' : e.textContent))"
     )
-    assert order == ["Insert emoji", "input", "Attach", "Send"], order
+    assert order() == ["Insert emoji", "input", "Attach", "Record voice message"]
+    page.locator(".composer textarea").press_sequentially("hi")
+    assert order() == ["Insert emoji", "input", "Attach", "Send"]
+    page.locator(".composer textarea").press("Enter")
+    expect(page.get_by_role("button", name="Record voice message")).to_be_visible()
 
 
 def test_composer_grows_up_to_a_limit(web, dora):

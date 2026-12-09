@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from deltachat_rpc_client import DeltaChat, EventType
+from deltachat_rpc_client.const import ViewType
 from playwright.sync_api import expect
 
 from helpers import (
@@ -47,6 +48,10 @@ def test_export_restores_in_core(web, dora, rpc, make_account, tmp_path):
     read = wait_text(dora.acc, "hello dora")
     dora.acc.mark_seen_messages([dora.acc.get_message_by_id(read.id)])
     expect(own_state(page, "hello dora")).to_have_attribute("data-state", "read")
+    page.get_by_role("button", name="Record voice message").click()
+    expect(page.locator(".composer .recording")).to_contain_text("0:01")
+    page.locator(".composer").get_by_role("button", name="Send").click()
+    expect(page.locator(".msg.out .audio-player .toggle")).to_be_enabled()
     new_chat(page, "New group")
     (tmp_path / "group.png").write_bytes(solid_png(64, 64))
     page.locator("dialog input[type=file]").set_input_files(str(tmp_path / "group.png"))
@@ -125,6 +130,8 @@ def test_export_restores_in_core(web, dora, rpc, make_account, tmp_path):
         assert copy.chat_id == chats["Saved messages"].id and copy.original_msg_id == quoted.id, copy
         pic = next(s for s in snaps if s.text == "hello dora")
         assert pic.file_name == "dot.png" and Path(pic.file).read_bytes() == PNG, pic
+        voice = next(s for s in snaps if s.view_type == ViewType.VOICE)
+        assert voice.duration >= 1000, voice
         receipts = rpc.get_message_read_receipts(restored.id, pic.id)
         dora_id = restored.get_contact_by_addr(addr_of(dora.acc)).id
         assert [r["contactId"] for r in receipts] == [dora_id], receipts

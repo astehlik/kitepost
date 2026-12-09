@@ -284,7 +284,8 @@ button[aria-busy='true']::after {
   .boot .logo {
     animation-duration: 3s;
   }
-  .attachment .media.loading {
+  .attachment .media.loading,
+  .composer .recording .dot {
     animation: none;
   }
 }
@@ -1010,6 +1011,33 @@ small {
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
+}
+.composer .record svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.composer .recording {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.4rem;
+  font-variant-numeric: tabular-nums;
+}
+.composer .recording span:not(.dot) {
+  flex: 1;
+}
+.composer .recording .dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--stamp);
+  animation: pulse 0.6s ease-in-out infinite alternate;
 }
 .chips {
   display: flex;

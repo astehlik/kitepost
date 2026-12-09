@@ -1,4 +1,4 @@
-import { defineComponent, onMounted, ref, shallowRef } from 'vue';
+import { defineComponent, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import type { Message } from '../../../dc/types';
 import { t } from '../../../i18n';
 import type { AttachmentData } from '../../../wasm';
@@ -17,6 +17,9 @@ import { showMenu, type MenuItem } from '../../overlays/menu';
 import { ICONS } from '../../icons';
 import webxdcApps from 'virtual:webxdc-apps';
 import { appTitle, startApp } from './Webxdc';
+import { Icon } from '../../components/Icon';
+import { formatDuration } from '../../components/AudioPlayer';
+import { canRecord, record, type Recording } from '../../lib/recorder';
 
 const MAX_UPLOAD = 10 * 1024 * 1024;
 
@@ -39,15 +42,63 @@ export const Composer = defineComponent({
     const attachments = shallowRef<AttachmentData[]>([]);
     /** What the next message replies to or which message it edits. */
     const context = shallowRef<{ kind: 'reply' | 'edit'; m: Message }>();
+    /** The input has text; without it and without files the send button records a voice message, like Android. */
+    const typed = ref(false);
+    const setText = (text: string) => {
+      input.value!.value = text;
+      typed.value = !!text.trim();
+    };
+    const recording = shallowRef<Recording>();
+    const elapsed = ref(0);
+    let ticker: ReturnType<typeof setInterval> | undefined;
+
+    async function startRecording() {
+      if (context.value?.kind === 'edit') setContext();
+      try {
+        const r = await record();
+        recording.value = r;
+        elapsed.value = 0;
+        ticker = setInterval(() => (elapsed.value = (performance.now() - r.startedAt) / 1000), 250);
+      } catch (e) {
+        errorDialog(ov, e);
+      }
+    }
+
+    function endRecording() {
+      const r = recording.value;
+      clearInterval(ticker);
+      recording.value = undefined;
+      return r;
+    }
+
+    async function sendRecording() {
+      const r = endRecording()!;
+      const quoted = context.value?.m;
+      const before = client.messages.get(props.chatId)?.length ?? 0;
+      try {
+        const voice = await r.stop();
+        if (voice.data_b64.length * 0.75 > MAX_UPLOAD)
+          return void textDialog(ov, t('chat.tooLargeTitle'), t('chat.tooLargeText'), [
+            { label: t('ok'), primary: true },
+          ]);
+        setContext();
+        await client.sendText(props.chatId, '', voice, quoted);
+      } catch (e) {
+        if ((client.messages.get(props.chatId)?.length ?? 0) > before) return console.warn(e);
+        errorDialog(ov, e);
+      }
+    }
+
+    onBeforeUnmount(() => endRecording()?.cancel());
 
     function setContext(kind?: 'reply' | 'edit', m?: Message) {
       const box = input.value!;
-      if (context.value?.kind === 'edit' && kind !== 'edit') box.value = '';
+      if (context.value?.kind === 'edit' && kind !== 'edit') setText('');
       context.value = kind && m ? { kind, m } : undefined;
       if (!kind || !m) return;
       if (kind === 'edit') {
         attachments.value = [];
-        box.value = m.text;
+        setText(m.text);
       }
       box.focus();
     }
@@ -58,12 +109,13 @@ export const Composer = defineComponent({
         await client.sendEdit(props.chatId, m.id, text);
       } catch (e) {
         setContext('edit', m);
-        input.value!.value = text;
+        setText(text);
         errorDialog(ov, e);
       }
     }
 
     async function send() {
+      if (recording.value) return sendRecording();
       const box = input.value!;
       const text = box.value.trim();
       const editing = context.value?.kind === 'edit' ? context.value.m : undefined;
@@ -72,7 +124,7 @@ export const Composer = defineComponent({
       const atts = attachments.value;
       const quoted = context.value?.m;
       const before = client.messages.get(props.chatId)?.length ?? 0;
-      box.value = '';
+      setText('');
       attachments.value = [];
       setContext();
       try {
@@ -82,7 +134,7 @@ export const Composer = defineComponent({
       } catch (e) {
         // A message that was created shows its error itself.
         if ((client.messages.get(props.chatId)?.length ?? 0) > before) return console.warn(e);
-        if (input.value && !input.value.value) input.value.value = text;
+        if (input.value && !input.value.value) setText(text);
         if (quoted && context.value?.kind !== 'reply') setContext('reply', quoted);
         errorDialog(ov, e);
       }
@@ -171,6 +223,7 @@ export const Composer = defineComponent({
     return () => {
       const { left } = props;
       const c = context.value;
+      const rec = recording.value;
       const cancel = t(c?.kind === 'edit' ? 'chat.editCancel' : 'chat.replyCancel');
       return (
         <footer class="composer">
@@ -179,7 +232,7 @@ export const Composer = defineComponent({
             type="button"
             title={t('chat.emoji')}
             aria-label={t('chat.emoji')}
-            disabled={left}
+            disabled={left || !!rec}
             onClick={pickEmoji}
           >
             😊
@@ -220,8 +273,28 @@ export const Composer = defineComponent({
                 >{`📎 ${a.filename} ✕`}</button>
               ))}
             </div>
+            {rec ? (
+              <div class="recording" role="status">
+                <span class="dot" aria-hidden="true" />
+                <span>{`${t('voice.recording')} ${formatDuration(elapsed.value)}`}</span>
+                <button
+                  type="button"
+                  class="icon"
+                  title={t('voice.discard')}
+                  aria-label={t('voice.discard')}
+                  onClick={() => {
+                    endRecording()?.cancel();
+                    input.value!.focus();
+                  }}
+                >
+                  ✕
+                </button>
+              </div>
+            ) : null}
             <textarea
               ref={input}
+              hidden={!!rec}
+              onInput={(ev: Event) => (typed.value = !!(ev.target as HTMLTextAreaElement).value.trim())}
               rows={1}
               placeholder={left ? t('chat.notMember') : t('chat.message')}
               disabled={left}
@@ -233,7 +306,7 @@ export const Composer = defineComponent({
             class="icon"
             title={t('chat.attach')}
             aria-label={t('chat.attach')}
-            disabled={left}
+            disabled={left || !!rec}
             onClick={(ev: MouseEvent) =>
               showMenu(
                 ov,
@@ -253,9 +326,22 @@ export const Composer = defineComponent({
             📎
           </button>
           <input type="file" multiple hidden ref={file} onChange={onFiles} />
-          <button class="primary" disabled={left} onClick={() => void send()}>
-            {t('chat.send')}
-          </button>
+          {canRecord() && !rec && !typed.value && !attachments.value.length && c?.kind !== 'edit' ? (
+            <button
+              class="primary record"
+              type="button"
+              title={t('voice.record')}
+              aria-label={t('voice.record')}
+              disabled={left}
+              onClick={() => void startRecording()}
+            >
+              <Icon d={ICONS.mic} />
+            </button>
+          ) : (
+            <button class="primary" disabled={left} onClick={() => void send()}>
+              {t('chat.send')}
+            </button>
+          )}
         </footer>
       );
     };

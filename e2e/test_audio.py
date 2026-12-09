@@ -5,10 +5,11 @@ import math
 import struct
 import wave
 
+from deltachat_rpc_client import EventType
 from deltachat_rpc_client.const import ViewType
 from playwright.sync_api import expect
 
-from helpers import open_chat, reload_and_unlock
+from helpers import open_chat, reload_and_unlock, wait_event
 
 
 def tone(seconds=2.0, rate=8000):
@@ -74,3 +75,28 @@ def test_audio_file_from_core_plays_inline(web, dora, tmp_path):
     expect(player.get_by_role("button", name="Play: song.wav")).to_be_enabled()
     expect(player.locator(".time")).to_have_text("0:03")
     expect(page.locator(".msg .attachment a.file")).to_have_text("📎 song.wav")
+
+
+def test_recorded_voice_message_arrives_as_voice(web, dora):
+    page = web.page
+    page.get_by_role("button", name="Record voice message").click()
+    expect(page.locator(".composer .recording")).to_contain_text("Recording 0:01")
+    page.locator(".composer").get_by_role("button", name="Send").click()
+    expect(page.locator(".composer .recording")).to_have_count(0)
+    expect(page.locator(".msg.out .audio-player")).to_be_visible()
+    expect(page.locator(".msg.out .meta .state")).to_have_attribute("data-state", "sent")
+
+    ev = wait_event(dora.acc, EventType.INCOMING_MSG)
+    snap = dora.acc.get_message_by_id(ev.msg_id).get_snapshot()
+    assert snap.view_type == ViewType.VOICE
+    assert snap.duration >= 1000
+
+
+def test_recording_can_be_discarded(web, dora):
+    page = web.page
+    page.get_by_role("button", name="Record voice message").click()
+    expect(page.locator(".composer .recording")).to_be_visible()
+    page.get_by_role("button", name="Discard recording").click()
+    expect(page.locator(".composer .recording")).to_have_count(0)
+    expect(page.locator(".composer textarea")).to_be_visible()
+    expect(page.locator(".msg.out")).to_have_count(0)

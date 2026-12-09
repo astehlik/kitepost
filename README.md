@@ -1,9 +1,9 @@
 # Postmännche
 
 End-to-end encrypted chat in the browser, for the Delta Chat network. Postmännche runs entirely in
-the browser and works with the official Delta Chat apps: chats, groups, invite links and polls. It
-is an independent project, not affiliated with Delta Chat. The name is Hessian for "little
-postman". Project page: [www.postmaennche.de](https://www.postmaennche.de).
+the browser and works with the official Delta Chat apps: chats, groups, voice messages, invite links
+and polls. It is an independent project, not affiliated with Delta Chat. The name is Hessian for
+"little postman". Project page: [www.postmaennche.de](https://www.postmaennche.de).
 
 Encryption, keys, MIME and TLS are Rust compiled to WebAssembly. They reuse code and crates from
 [chatmail/core](https://github.com/chatmail/core) (rPGP, mailparse, mail-builder, rustls).
@@ -44,7 +44,7 @@ browser. As of December 2026:
 | ------------------- | ------------------------------------------------------------ | ------------------------------------------------------------- |
 | Approach            | Own implementation of the protocol, reusing core's crates    | The whole Delta Chat core in WebAssembly, with a patch stack  |
 | Interface           | Written for the browser and phones                           | Delta Chat Desktop's interface                                |
-| Features            | Chats, groups, invite links, polls; missing ones listed above | Delta Chat core's full set                                    |
+| Features            | Chats, groups, voice messages, invite links, polls; missing ones listed above | Delta Chat core's full set                                    |
 | Calls               | Audio and video, one-to-one                                  | Audio and video, one-to-one                                   |
 | Connection to relay | Bridge from WebSocket to TCP, TLS ends in the browser        | Bridge from WebSocket to TCP, TLS ends in the browser         |
 | Local data          | Encrypted with a passphrase                                  | Not encrypted; opt-in encryption is proposed                  |
