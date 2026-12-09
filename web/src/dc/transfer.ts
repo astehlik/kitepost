@@ -15,6 +15,12 @@ function load(): Promise<TransferModule> {
   return mod;
 }
 
+const aborted = (signal: AbortSignal) =>
+  new Promise<void>(resolve => {
+    if (signal.aborted) resolve();
+    signal.addEventListener('abort', () => resolve(), { once: true });
+  });
+
 /**
  * Downloads the backup offered by the QR code and passes it to `importBackup`. The other
  * device only reports success if the import succeeded.
@@ -23,8 +29,10 @@ export async function receiveBackup(
   qr: string,
   progress: (received: number, total: number) => void,
   importBackup: (backup: Blob) => Promise<void>,
+  signal: AbortSignal,
 ): Promise<void> {
   const m = await load();
+  const cancel = aborted(signal);
   const chunks: Uint8Array[] = [];
   let failure: unknown;
   await m.receive_backup(
@@ -42,6 +50,7 @@ export async function receiveBackup(
         return false;
       }
     },
+    cancel,
   );
   if (failure) throw failure;
 }
@@ -58,10 +67,7 @@ export async function provideBackup(
   signal: AbortSignal,
 ): Promise<void> {
   const m = await load();
-  const cancel = new Promise<void>(resolve => {
-    if (signal.aborted) resolve();
-    signal.addEventListener('abort', () => resolve(), { once: true });
-  });
+  const cancel = aborted(signal);
   await m.provide_backup(
     relayUrl,
     BACKUP_VERSION,

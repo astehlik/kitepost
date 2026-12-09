@@ -106,7 +106,7 @@ fn without_trailing_dot(relay_url: &RelayUrl) -> Result<RelayUrl> {
     ))?)
 }
 
-async fn receive(qr: &str, on_data: &Function, confirm: &Function) -> Result<()> {
+async fn receive(qr: &str, on_data: &Function, confirm: &Function, cancel: Promise) -> Result<()> {
     let BackupQr {
         auth_token,
         node_addr,
@@ -120,13 +120,28 @@ async fn receive(qr: &str, on_data: &Function, confirm: &Function) -> Result<()>
         .relay_mode(RelayMode::Custom(relay_url.clone().into()))
         .bind()
         .await?;
-    let conn = endpoint
-        .connect(
-            NodeAddr::new(node_addr.node_id).with_relay_url(relay_url),
-            BACKUP_ALPN,
-        )
-        .await
-        .context("could not connect to the other device")?;
+    let cancelled = async {
+        JsFuture::from(cancel).await.map_err(js_err)?;
+        bail!("cancelled")
+    };
+    let conn = match async {
+        endpoint
+            .connect(
+                NodeAddr::new(node_addr.node_id).with_relay_url(relay_url),
+                BACKUP_ALPN,
+            )
+            .await
+            .context("could not connect to the other device")
+    }
+    .or(cancelled)
+    .await
+    {
+        Ok(conn) => conn,
+        Err(e) => {
+            endpoint.close().await;
+            return Err(e);
+        }
+    };
     let (mut send, mut recv) = conn.open_bi().await?;
     send.write_all(auth_token.as_bytes()).await?;
 
@@ -195,14 +210,16 @@ async fn sleep(ms: i32) {
 }
 
 /// Receives the tar stream, passing chunks to `on_data(chunk, received, total)`. Once complete,
-/// awaits `confirm()` and only acknowledges to the other device if it resolves to `true`.
+/// awaits `confirm()` and only acknowledges to the other device if it resolves to `true`. Rejects
+/// if `cancel` resolves before the other device answered.
 #[wasm_bindgen]
 pub async fn receive_backup(
     qr: String,
     on_data: Function,
     confirm: Function,
+    cancel: Promise,
 ) -> Result<(), JsError> {
-    receive(&qr, &on_data, &confirm)
+    receive(&qr, &on_data, &confirm, cancel)
         .await
         .map_err(|e| JsError::new(&format!("{e:#}")))
 }

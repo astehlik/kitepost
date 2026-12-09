@@ -138,8 +138,9 @@ export const en = {
     'In the other browser, choose “Settings → Transfer to another device” and scan the QR code shown there.',
   'transfer.invalid': 'This is not a transfer link.',
   'transfer.connecting': 'Connecting to the other device…',
-  'transfer.unreachable':
-    'The other device could not be reached through {host}. Is it still showing the code? If it is, this server may not be allowed to connect to {host}.',
+  'transfer.unreachable': 'The other device could not be reached through {host}. Is it still showing the code?',
+  'transfer.blocked':
+    'This server does not allow connections to {host}, which the other device uses for the transfer. Use a backup file instead.',
   'transfer.hasProfile':
     'This browser already has a profile, so the transfer link was not used. To replace the profile, delete it here first.',
   'transfer.welcome': 'Choose a passphrase first. Then your profile is taken over from the other device.',

@@ -4,6 +4,7 @@ import { DcClient } from '../../dc/client';
 import { receiveBackup } from '../../dc/transfer';
 import { parseTransfer, transferRelayHost } from '../../dc/transfer-link';
 import { t } from '../../i18n';
+import { blockedByCsp, whenBlockedByCsp } from '../../net/csp';
 import { BridgeBlocked, RelayNotAllowed } from '../../net/tlssocket';
 import { Store } from '../../store';
 import { importKeypair, publicKeyInfo } from '../../wasm';
@@ -40,6 +41,10 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
   const receiveFrom = async (transfer: string) => {
     let client: DcClient | undefined;
     let received = false;
+    const host = transferRelayHost(transfer) ?? '?';
+    // iroh retries a relay the CSP refuses until the user gives up.
+    const blocked = new AbortController();
+    void whenBlockedByCsp(host).then(() => blocked.abort());
     status.value = t(way === 'deltaChat' ? 'import.connecting' : 'transfer.connecting');
     try {
       await receiveBackup(
@@ -51,11 +56,12 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
         async blob => {
           client = await importFrom(blob);
         },
+        blocked.signal,
       );
     } catch (e) {
       if (received) throw e;
       console.warn('transfer failed', e);
-      throw new Error(t('transfer.unreachable', { host: transferRelayHost(transfer) ?? '?' }));
+      throw new Error(t((await blockedByCsp(host)) ? 'transfer.blocked' : 'transfer.unreachable', { host }));
     }
     return client;
   };

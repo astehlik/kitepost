@@ -1,8 +1,12 @@
 """What the client offers and says when the bridge allows only some relays or signup needs an invite."""
 
+import json
+
 from playwright.sync_api import expect
 
 from helpers import RELAY, set_passphrase
+
+ED25519_BASE_POINT = "58" + "66" * 31
 
 
 def test_login_explains_a_refused_relay(page):
@@ -28,3 +32,14 @@ def test_bridge_outside_the_csp_is_explained(page):
     form.locator(".field", has_text="Bridge URL").locator("input").fill("wss://bridge.example.org/bridge")
     page.get_by_role("button", name="Log in").click()
     expect(form.locator(".error")).to_contain_text("may not connect to the bridge at wss://bridge.example.org")
+
+
+def test_transfer_relay_outside_the_csp_is_explained(page):
+    code = "DCBACKUP5:tok3n&" + json.dumps(
+        {"node_id": ED25519_BASE_POINT, "relay_url": "https://iroh.example.org/", "direct_addresses": []}
+    )
+    set_passphrase(page)
+    page.get_by_role("button", name="My profile is in another browser").click()
+    page.locator(".way .field", has_text="Link or code from the other browser").locator("input").fill(code)
+    page.get_by_role("button", name="Take over profile").click()
+    expect(page.locator(".way .error")).to_contain_text("This server does not allow connections to iroh.example.org")

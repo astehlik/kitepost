@@ -148,8 +148,9 @@ export const de: Record<keyof typeof en, string> = {
     'Wähle im anderen Browser „Einstellungen → Auf anderes Gerät übertragen“ und scanne den angezeigten QR-Code.',
   'transfer.invalid': 'Das ist kein Übertragungslink.',
   'transfer.connecting': 'Verbinde mit dem anderen Gerät…',
-  'transfer.unreachable':
-    'Das andere Gerät war über {host} nicht erreichbar. Zeigt es den Code noch? Falls ja, darf sich dieser Server vielleicht nicht mit {host} verbinden.',
+  'transfer.unreachable': 'Das andere Gerät war über {host} nicht erreichbar. Zeigt es den Code noch?',
+  'transfer.blocked':
+    'Dieser Server erlaubt keine Verbindung zu {host}, worüber das andere Gerät überträgt. Verwende stattdessen eine Backup-Datei.',
   'transfer.hasProfile':
     'Dieser Browser hat schon ein Profil, deshalb wurde der Übertragungslink nicht verwendet. Um das Profil zu ersetzen, lösche es hier zuerst.',
   'transfer.welcome': 'Wähle zuerst eine Passphrase. Danach wird dein Profil vom anderen Gerät übernommen.',
