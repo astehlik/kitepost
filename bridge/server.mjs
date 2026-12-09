@@ -241,8 +241,12 @@ async function relay(ws, req, url) {
   const count = perIp.get(ip) ?? 0;
   const host = (url.searchParams.get('host') ?? '').toLowerCase();
   const port = Number(url.searchParams.get('port'));
-  if (count >= MAX_CONNECTIONS_PER_IP || !ALLOWED_PORTS.has(port) || !hostAllowed(host)) {
+  if (!ALLOWED_PORTS.has(port) || !hostAllowed(host)) {
     ws.close(1008, 'not allowed');
+    return;
+  }
+  if (count >= MAX_CONNECTIONS_PER_IP) {
+    ws.close(1013, 'too many connections');
     return;
   }
   perIp.set(ip, count + 1);
