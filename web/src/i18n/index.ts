@@ -8,7 +8,7 @@ export type Key = keyof typeof en;
 export const LANGUAGES: Record<Lang, string> = { en: 'English', de: 'Deutsch' };
 const MESSAGES: Record<Lang, Record<Key, string>> = { en, de };
 const STORAGE_KEY = 'postmaennche-lang';
-// Shared with the landing page and the invite pages on the same host.
+// Shared with the invite pages on the same host.
 const COOKIE = 'postmaennche_lang';
 
 function isLang(v: unknown): v is Lang {

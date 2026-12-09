@@ -3,7 +3,7 @@
 End-to-end encrypted chat in the browser, for the Delta Chat network. Postmännche runs entirely in
 the browser and works with the official Delta Chat apps: chats, groups, invite links and polls. It
 is an independent project, not affiliated with Delta Chat. The name is Hessian for "little
-postman".
+postman". Project page: [www.postmaennche.de](https://www.postmaennche.de).
 
 Encryption, keys, MIME and TLS are Rust compiled to WebAssembly. They reuse code and crates from
 [chatmail/core](https://github.com/chatmail/core) (rPGP, mailparse, mail-builder, rustls).

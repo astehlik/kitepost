@@ -38,7 +38,7 @@ jobs:
             echo "::error::tag $TAG is not v<major>.<minor>.<patch>[-<pre-release>]"
             exit 1
           fi
-          for image in site app bridge invite; do
+          for image in app bridge invite; do
             ref="ghcr.io/${GITHUB_REPOSITORY,,}-$image"
             docker buildx imagetools create "${tags[@]/#/--tag=$ref:}" "$ref:sha-$GITHUB_SHA"
           done

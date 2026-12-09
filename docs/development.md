@@ -9,7 +9,6 @@
 | `core/backup/`   | Rust → WebAssembly, loaded on demand: SQLite for backup import/export   |
 | `web/`           | TypeScript client: IMAP/SMTP, SecureJoin, encrypted IndexedDB, UI       |
 | `bridge/`        | Node WebSocket → TCP relay                                              |
-| `site/`          | Landing page                                                            |
 | `invite/`        | Invite service: one-time account links and the phone handoff            |
 | `docker/`        | Images, nginx templates, Caddyfile, chatmail nginx hook                 |
 | `e2e/`           | End-to-end tests and the local test relay                               |
@@ -109,9 +108,6 @@ A new language needs:
 
 - `web/src/i18n/<code>.ts` (the compiler reports missing keys)
 - an entry in `invite/i18n.mjs`
-- `site/index.<code>.html`
-- the language code in the map and the locations of `docker/site/default.conf.template`
 
 The web client and the invite pages share the chosen language through the cookie
-`postmaennche_lang`. The landing page sets no cookie: its pages live at `/de/` and `/en/`, and
-`/` redirects by `Accept-Language`.
+`postmaennche_lang`.

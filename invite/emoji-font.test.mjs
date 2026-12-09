@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-const sheets = ['../web/src/style.css', './public/style.css', '../site/landing/style.css'].map(path => [
+const sheets = ['../web/src/style.css', './public/style.css'].map(path => [
   path,
   readFileSync(new URL(path, import.meta.url), 'utf8'),
 ]);

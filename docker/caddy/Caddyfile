@@ -14,8 +14,5 @@
 		reverse_proxy app:8080
 	}
 
-	handle {
-		encode zstd gzip
-		reverse_proxy site:8080
-	}
+	redir / /app/ 302
 }

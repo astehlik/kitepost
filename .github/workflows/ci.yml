@@ -200,7 +200,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { image: site, context: ., dockerfile: docker/site/Dockerfile }
           - { image: app, context: ., dockerfile: docker/app/Dockerfile }
           - { image: bridge, context: bridge, dockerfile: bridge/Dockerfile }
           - { image: invite, context: invite, dockerfile: invite/Dockerfile }
@@ -370,7 +369,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { image: site, context: ., dockerfile: docker/site/Dockerfile }
           - { image: app, context: ., dockerfile: docker/app/Dockerfile }
           - { image: bridge, context: bridge, dockerfile: bridge/Dockerfile }
           - { image: invite, context: invite, dockerfile: invite/Dockerfile }
