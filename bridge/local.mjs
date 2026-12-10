@@ -125,7 +125,14 @@ const gui = () => `gui/${process.getuid()}`;
 
 /** Stops the copy that --install started, so it can be replaced or removed. */
 function stopInstalled(exe) {
-  if (win) tryRun('taskkill', '/F', '/IM', `${NAME}.exe`);
+  // Matched by path and not by name: taskkill /IM would also end this process. Waits so the file can be removed.
+  if (win)
+    tryRun(
+      'powershell.exe',
+      '-NoProfile',
+      '-Command',
+      `Get-Process -Name '${NAME}' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq '${exe.replaceAll("'", "''")}' -and $_.Id -ne ${process.pid} } | ForEach-Object { $_.Kill(); $_.WaitForExit(5000) }`,
+    );
   else if (mac) tryRun('launchctl', 'bootout', `${gui()}/${LAUNCH_AGENT}`);
   else {
     tryRun('systemctl', '--user', 'stop', NAME);
