@@ -371,6 +371,7 @@ export const de: Record<keyof typeof en, string> = {
   'profile.notifyNone': 'Keine Details',
   'notify.ask': 'Lass dich über neue Nachrichten benachrichtigen, solange diese Seite in einem Tab offen ist.',
   'notify.enable': 'Benachrichtigungen aktivieren',
+  'notify.turnOn': 'Einschalten',
   'notify.later': 'Später',
   'notify.granted': 'In diesem Browser erlaubt.',
   'notify.denied':

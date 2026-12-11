@@ -162,7 +162,7 @@ export const Sidebar = defineComponent({
                   }}
                 >
                   <button class="primary" onClick={busyClick(ov, askNotifications)}>
-                    {t('notify.enable')}
+                    {t('notify.turnOn')}
                   </button>
                 </StepActions>,
               ]

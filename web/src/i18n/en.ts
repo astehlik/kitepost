@@ -355,6 +355,7 @@ export const en = {
   'profile.notifyNone': 'No details',
   'notify.ask': 'Get notified about new messages while this page is open in a tab.',
   'notify.enable': 'Turn on notifications',
+  'notify.turnOn': 'Turn on',
   'notify.later': 'Later',
   'notify.granted': 'Allowed in this browser.',
   'notify.denied':
