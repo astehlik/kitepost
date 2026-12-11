@@ -195,7 +195,11 @@ export const Sidebar = defineComponent({
             <div class="row">
               <strong>{client.chatTitle(chat) || '…'}</strong>
               {chat.visibility === 'pinned' ? <MetaMark d={ICONS.pin} label={t('mark.pinnedChat')} /> : null}
-              {chat.unread ? <span class="badge">{String(chat.unread)}</span> : null}
+              {chat.unread ? (
+                <span class="badge">
+                  <span>{String(chat.unread)}</span>
+                </span>
+              ) : null}
             </div>
             <small>{preview}</small>
           </div>
@@ -237,7 +241,11 @@ export const Sidebar = defineComponent({
               <Icon d={ICONS.archive} />
               <strong>{t('list.archived')}</strong>
               <span class="count">{String(archived.length)}</span>
-              {archivedUnread ? <span class="badge">{String(archivedUnread)}</span> : null}
+              {archivedUnread ? (
+                <span class="badge">
+                  <span>{String(archivedUnread)}</span>
+                </span>
+              ) : null}
             </li>
           ) : null}
           {!inArchive && !rows.length && !archived.length ? (
