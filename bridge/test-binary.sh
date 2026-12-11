@@ -9,12 +9,12 @@ policy() { curl --retry 15 --retry-connrefused --retry-delay 1 -sf -H "Origin: $
 "$bin" --help >/dev/null
 "$bin" --origin "$origin" --port 8795 &
 pid=$!
-test "$(policy 8795)" = '{"hosts":[],"api":1}'
+test "$(policy 8795)" = '{"hosts":[],"api":2}'
 kill "$pid"
 wait "$pid" || true
 
 "$bin" --origin "$origin" --port 8796 --install
-test "$(policy 8796)" = '{"hosts":[],"api":1}'
+test "$(policy 8796)" = '{"hosts":[],"api":2}'
 "$bin" --uninstall
 sleep 2
 if curl -sf http://127.0.0.1:8796/healthz; then
