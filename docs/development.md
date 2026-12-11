@@ -52,7 +52,8 @@ RELAY=nine.testrun.org RELAY_IP= work/venv/bin/pytest e2e   # against a public r
   second pass. `E2E_WORKERS` sets the number of workers for `e2e/run-local.sh`.
 - Too many workers make chatmail refuse registrations for lack of memory.
 - Each test stops after 90 seconds. Failed tests leave a Playwright trace and a screenshot in
-  `work/test-results`. CI uploads them as the artifact `e2e-results`.
+  `work/test-results`. CI runs each browser in its own job and uploads them as the artifact
+  `e2e-results-<browser>`.
 - `e2e/test_transfer.py` needs a `deltachat-rpc-server` built with
   `docs/upstream/0003-backup-transfer-relay.patch`, set in `DC_RPC_SERVER`. Without it these tests
   are skipped.

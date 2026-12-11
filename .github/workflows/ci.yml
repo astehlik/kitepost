@@ -357,12 +357,19 @@ jobs:
         run: diff -r work/web-job work/web-image
 
   e2e:
-    name: End-to-end (local chatmail relay + Delta Chat core)
+    name: End-to-end in ${{ matrix.browser }} (local chatmail relay + Delta Chat core)
     needs: web
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:
       contents: read
+    # Firefox too: it renders some things differently, e.g. ships an older emoji font.
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox]
+    env:
+      BROWSER: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -392,9 +399,10 @@ jobs:
           (cd bridge && pnpm install --frozen-lockfile)
           python -m venv work/venv
           work/venv/bin/pip install -r e2e/requirements.txt
-          work/venv/bin/playwright install --with-deps chromium firefox
+          work/venv/bin/playwright install --with-deps "$BROWSER"
 
       - name: Lint Python
+        if: matrix.browser == 'chromium'
         run: |
           work/venv/bin/ruff check e2e scripts
           work/venv/bin/ruff format --check e2e scripts
@@ -403,16 +411,15 @@ jobs:
         run: docker compose -f e2e/relay/compose.yaml up -d --build --wait
 
       - name: End-to-end tests
-        # Firefox too: it renders some things differently, e.g. ships an older emoji font.
         run: |
-          work/venv/bin/pytest e2e -n 4 --browser chromium --browser firefox --junitxml=work/test-results/junit.xml
-          work/venv/bin/pytest e2e -m exclusive --browser chromium --browser firefox --junitxml=work/test-results/junit-exclusive.xml
+          work/venv/bin/pytest e2e -n 4 --browser "$BROWSER" --junitxml=work/test-results/junit.xml
+          work/venv/bin/pytest e2e -m exclusive --browser "$BROWSER" --junitxml=work/test-results/junit-exclusive.xml
 
       - name: Traces and screenshots
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-results
+          name: e2e-results-${{ matrix.browser }}
           path: work/test-results
           retention-days: 7
 
