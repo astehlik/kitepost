@@ -3,6 +3,7 @@ export const en = {
   cancel: 'Cancel',
   close: 'Close',
   continue: 'Continue',
+  stepOf: 'Step {n} of {total}: {title}',
   delete: 'Delete',
   ok: 'OK',
   save: 'Save',
@@ -38,23 +39,37 @@ export const en = {
   'passphrase.repeat': 'Repeat passphrase',
   'passphrase.mismatch': 'Passphrases do not match',
   'passphrase.title': 'Your mailbox key',
-  'connection.title': 'Show the postman the way …',
+  'connection.title': 'Show the postman the way\u00a0…',
   'connection.intro':
     'Postmännche reaches your chatmail relay through a bridge on this server. It only forwards the encrypted connection and cannot read it.',
-  'connection.anyRelay': 'This server connects to every chatmail relay.',
-  'connection.onlyRelays': 'This server connects only to these relays:',
-  'connection.invite': 'A new address on {host} needs an invite link. Ask the person who runs this server.',
+  'connection.invite': 'A new address @{host} needs an invite link. Ask the person who runs this server.',
   'connection.inviteRelay':
     'Your invite is for {host}, which this server does not connect to. Set up the bridge on this computer to use it.',
-  'connection.local': 'Other relays work through a bridge on this computer: a small program that you start yourself.',
-  'connection.done': 'Done',
+  'setup.step.connection': 'Connection',
+  'setup.step.passphrase': 'Passphrase',
+  'setup.step.profile': 'Profile',
   'connection.change': 'Change',
-  'connection.thisServer': 'of this server',
-  'connection.summary': 'Connected through the bridge {server}.',
-  'connection.summaryLocal':
-    'Connected through the bridge {server}, other relays through the bridge on this computer ({url}).',
+  'connection.question': 'Which address of your own do you want to use? That decides what needs setting up.',
+  'connection.serverAddressText': 'Works through this server, nothing to set up.',
+  'connection.inviteShort': 'A new address @{host} needs an invite link.',
+  'connection.otherAddressText':
+    'On another chatmail server, for example {example}. For this you start a small program on this computer that passes on the encrypted connection.',
+  'connection.useOtherAddress': 'Use another address',
+  'connection.supported': 'Supported addresses',
+  'connection.onlyAddress': 'Addresses {domain} work here.',
+  'connection.onlyAddresses': 'Only addresses that this server supports work here.',
+  'connection.summary': 'Set up for addresses {domain}.',
+  'connection.summarySupported': 'Set up for the addresses this server supports.',
+  'connection.ownAddress': 'An address {domain}',
+  'connection.supportedAddress': 'Another address this server supports',
+  'connection.supportedAddressText': 'Also works through this server, nothing to set up.',
+  'connection.otherAddress': 'A completely different address',
+  'connection.allAddresses': 'Everything through this computer',
+  'connection.allAddressesText':
+    'For every address. The small program on this computer passes on every connection, so this server does not see which chatmail server you use.',
+  'connection.summaryOther': 'Set up for other addresses, through the bridge on this computer ({url}).',
+  'connection.summaryAll': 'Set up for every address, through the bridge on this computer ({url}).',
   'connection.setUpLocal': 'Set it up',
-  'connection.otherRelay': 'Use another relay',
 
   'setup.title': 'Set up your profile',
   'setup.displayName': 'Display name',
@@ -79,9 +94,6 @@ export const en = {
     'Only for an address that no device uses yet. If you use it in Delta Chat already, choose “I already use Delta Chat”.',
   'setup.email': 'E-mail address',
   'setup.password': 'Password',
-  'setup.advanced': 'Advanced',
-  'setup.bridge': 'Bridge URL',
-  'setup.bridgeHint': 'WebSocket bridge that relays the end-to-end TLS stream.',
   'setup.create': 'Create profile',
 
   'import.file': 'Import backup…',
@@ -110,8 +122,8 @@ export const en = {
     'This profile exists only in this browser so far. Export a backup or set up your phone, so that your chats are not lost if the browser data is deleted.',
   'way.new': 'Create a new profile',
   'way.newInviteLocal':
-    'A new address on this server needs an invite link; ask the person who runs it. Without one, your profile is created on another relay through a bridge on this computer.',
-  'way.newInvite': 'To create a new profile on this server, you need an invite link. Ask the person who runs it.',
+    'A new address @{host} needs an invite link; ask the person who runs this server. Without one, you get an address on another chatmail server.',
+  'way.newInvite': 'A new address @{host} needs an invite link. Ask the person who runs this server.',
   'way.newShort': 'Get a new address of your own. It is created for you; you only enter a name.',
   'way.deltaChatShort':
     'Use your profile from Delta Chat on your phone or computer here too, with all chats and contacts.',
@@ -200,7 +212,6 @@ export const en = {
   'phone.replaceDetail':
     'This deletes the profile {addr} with its chats and keys from this browser. Then set up this browser with a backup of your phone: in Delta Chat, choose “Settings → Chats and media → Export backup”.',
   'phone.replaceButton': 'Delete profile',
-  'phone.stepOf': 'Step {n} of {total}: {title}',
   'phone.installTitle': 'Install Delta Chat',
   'phone.installText':
     "Scan this code with your phone's camera and install Delta Chat from your app store. All versions are on get.delta.chat.",
@@ -575,7 +586,6 @@ export const en = {
   'localBridge.notReachable':
     'The bridge does not answer at {url}. Is it running, and was it started with the address of this page?',
   'localBridge.more': 'More about the bridge on your computer',
-  'localBridge.inUse': 'Other relays go through the bridge on this computer ({url}).',
   'localBridge.required': 'Set up the bridge on this computer first.',
   'localBridge.waiting': 'Waiting for the bridge to start …',
   'localBridge.found': 'Bridge found.',

@@ -9,8 +9,10 @@ from playwright.sync_api import expect
 
 from helpers import (
     LOCAL_BRIDGE_PORT,
+    PASSPHRASE,
     RELAY,
     URL,
+    connection_card,
     import_backup,
     reload_and_unlock,
     set_passphrase,
@@ -137,8 +139,8 @@ def test_backup_import_without_the_local_bridge(page, local_bridge, make_account
 def test_without_local_bridges_nothing_is_offered(page):
     refuse_test_relay(page, local_bridge=False)
     page.goto(URL)
-    expect(page.locator("form.connection")).to_contain_text("This server connects only to these relays:")
-    expect(page.locator("form.connection")).not_to_contain_text("bridge on this computer")
+    expect(page.locator(".connection")).to_contain_text("Addresses @other.example.org work here.")
+    expect(page.locator(".connection")).not_to_contain_text("this computer")
     set_passphrase(page, connection=True)
     page.get_by_role("button", name="Log in with address and password").click()
     form = page.locator("form")
@@ -152,9 +154,9 @@ def test_without_local_bridges_nothing_is_offered(page):
 def test_setup_dialog_explains_each_system(page):
     refuse_test_relay(page)
     page.goto(URL)
-    connection = page.locator("form.connection")
-    expect(connection).to_contain_text("Other relays work through a bridge on this computer")
-    connection.get_by_role("button", name="Use a bridge on this computer").click()
+    local = connection_card(page, "A completely different address")
+    expect(local).to_contain_text("you start a small program on this computer")
+    local.click()
     dialog = page.locator("dialog", has_text="Bridge on this computer")
     system = dialog.get_by_label("Your system")
     command = dialog.locator("code.command")
@@ -208,18 +210,22 @@ def test_new_profile_on_another_relay_when_signup_needs_an_invite(page, local_br
     )
     local_sockets = sockets_to_local_bridge(page)
     page.goto(URL)
-    expect(page.locator("form.connection")).to_contain_text("A new address on other.example.org needs an invite link.")
-    set_passphrase(page, connection=True)
-    expect(page.locator(".ways")).to_contain_text("A new address on this server needs an invite link")
+    own = connection_card(page, "An address @other.example.org")
+    expect(own).to_contain_text("A new address @other.example.org needs an invite link.")
+    connection_card(page, "A completely different address").click()
+    dialog = page.locator("dialog", has_text="Bridge on this computer")
+    dialog.get_by_label("Address of the bridge").fill(local_bridge)
+    expect(dialog).to_be_hidden()
+    page.locator('input[type="password"]').nth(0).fill(PASSPHRASE)
+    page.locator('input[type="password"]').nth(1).fill(PASSPHRASE)
+    page.get_by_role("button", name="Continue").click()
+    expect(page.locator(".connection-summary")).to_contain_text(
+        f"Set up for other addresses, through the bridge on this computer ({local_bridge})."
+    )
     page.get_by_role("button", name="Create a new profile").click()
     form = page.locator("form")
-    expect(form).to_contain_text("Your address is created on another chatmail relay")
     form.locator(".field", has_text="Chatmail relay").locator("input").fill(RELAY)
     page.get_by_role("button", name="Create profile").click()
-    expect(form.locator(".error")).to_contain_text("Set up the bridge on this computer first.")
-
-    dialog = set_up_local_bridge(page, local_bridge)
-    expect(dialog).to_be_hidden()
     skip_phone(page)
     expect(page.locator(".status.ok")).to_be_visible()
     assert local_sockets()
@@ -263,8 +269,7 @@ def test_too_old_local_bridge_is_refused(page, local_bridge):
     old = f"http://127.0.0.1:{LOCAL_BRIDGE_PORT}/policy"
     page.route(old, lambda route: route.fulfill(json={"hosts": []}, headers={"Access-Control-Allow-Origin": "*"}))
     page.goto(URL)
-    connection = page.locator("form.connection")
-    connection.get_by_role("button", name="Use a bridge on this computer").click()
+    connection_card(page, "A completely different address").click()
     dialog = page.locator("dialog", has_text="Bridge on this computer")
     dialog.get_by_label("Address of the bridge").fill(local_bridge)
     expect(dialog.locator(".local-bridge-watch")).to_have_text(
@@ -275,4 +280,6 @@ def test_too_old_local_bridge_is_refused(page, local_bridge):
     expect(dialog.locator(".error").last).to_contain_text("is too old")
     page.unroute(old)
     expect(dialog).to_be_hidden()
-    expect(connection).to_contain_text(f"Other relays go through the bridge on this computer ({local_bridge}).")
+    expect(page.get_by_role("heading", name="Your mailbox key")).to_be_visible()
+    page.get_by_role("button", name="Back", exact=True).click()
+    expect(connection_card(page, "A completely different address")).to_be_visible()

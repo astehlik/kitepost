@@ -12,6 +12,8 @@ export interface ScreenOptions {
   wide?: boolean;
   /** The element to focus once the screen is shown. */
   focus?: string;
+  /** Where the screen stands in a sequence of steps, shown above the title. */
+  legend?: () => string;
 }
 
 /** Replaces the page with an onboarding card; changing the language redraws it and keeps what was typed. */
@@ -41,6 +43,7 @@ export function screen(o: ScreenOptions, body: () => VNodeChild) {
                 ))}
               </select>
             </div>
+            {o.legend ? <p class="step-legend">{o.legend()}</p> : null}
             <h1>{o.title()}</h1>
             {body()}
           </div>

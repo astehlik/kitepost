@@ -26,17 +26,16 @@ def test_invite_only_relay_offers_no_new_profile(page):
     set_passphrase(page, connection=True)
     expect(page.get_by_role("button", name="Log in with address and password")).to_be_visible()
     expect(page.get_by_role("button", name="Create a new profile")).to_have_count(0)
-    expect(page.locator(".ways")).to_contain_text("you need an invite link")
+    expect(page.locator(".ways")).to_contain_text(f"A new address @{RELAY} needs an invite link.")
 
 
 def test_several_allowed_relays_are_offered_in_a_select(page):
     restrict(page, ["a.example.org", "b.example.org", RELAY], defaultRelay=RELAY, signup="invite")
-    set_passphrase(page, connection=True)
+    set_passphrase(page, connection="Another address this server supports")
     page.get_by_role("button", name="Create a new profile").click()
     select = page.locator(".field", has_text="Chatmail relay").locator("select")
     expect(select.locator("option")).to_have_text(["a.example.org", "b.example.org"])
-    expect(page.locator("form").get_by_role("button", name="Use another relay")).to_be_visible()
-    expect(page.locator("summary", has_text="Advanced")).to_have_count(0)
+    expect(page.locator("form").get_by_role("button", name="Use another address")).to_be_visible()
 
 
 def test_only_allowed_relay_needs_no_input_and_others_are_marked(page):
@@ -72,7 +71,7 @@ def test_login_names_allowed_relays_and_explains_a_refused_one(page):
     set_passphrase(page, connection=True)
     page.get_by_role("button", name="Log in with address and password").click()
     form = page.locator("form")
-    expect(form).to_contain_text(f"This server connects only to these relays: {RELAY}")
+    expect(form).to_contain_text(f"Addresses @{RELAY} work here.")
     # The bridge never connects to IP addresses, so it refuses this one whatever it allows.
     form.locator(".field", has_text="E-mail address").locator("input").fill("someone@127.0.0.1")
     form.locator(".field", has_text="Password").locator("input").fill("secret")
@@ -83,20 +82,12 @@ def test_login_names_allowed_relays_and_explains_a_refused_one(page):
 
 
 def test_bridge_outside_the_csp_is_explained(page):
+    page.route("**/config.json", lambda route: route.fulfill(json={"bridgeUrl": "wss://bridge.example.org/bridge"}))
     set_passphrase(page)
     page.get_by_role("button", name="Log in with address and password").click()
     form = page.locator("form")
     form.locator(".field", has_text="E-mail address").locator("input").fill(f"someone@{RELAY}")
     form.locator(".field", has_text="Password").locator("input").fill("secret")
-    page.get_by_role("button", name="Back", exact=True).click()
-    page.locator(".connection-summary").get_by_role("button", name="Change").click()
-    connection = page.locator("form.connection")
-    connection.locator("summary", has_text="Advanced").click()
-    connection.locator(".field", has_text="Bridge URL").locator("input").fill("wss://bridge.example.org/bridge")
-    connection.get_by_role("button", name="Done").click()
-    expect(page.locator(".connection-summary")).to_contain_text("through the bridge wss://bridge.example.org/bridge")
-    page.get_by_role("button", name="Log in with address and password").click()
-    expect(form.locator(".field", has_text="E-mail address").locator("input")).to_have_value(f"someone@{RELAY}")
     page.get_by_role("button", name="Log in").click()
     expect(form.locator(".error")).to_contain_text("may not connect to the bridge at wss://bridge.example.org")
 

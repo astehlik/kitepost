@@ -45,7 +45,7 @@ export async function boot() {
   onboarding.login = takeLoginFromUrl();
   onboarding.transfer = takeTransferFromUrl();
   await loadRuntimeConfig();
-  await loadConnection();
+  loadConnection();
   if (!(await Store.exists()))
     return setupStep() === 'passphrase' || !connectionStepNeeded() ? renderPassphraseSetup() : renderConnection();
   const remembered = await Store.unlockRemembered();

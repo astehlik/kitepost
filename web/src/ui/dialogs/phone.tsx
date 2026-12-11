@@ -131,7 +131,7 @@ export const PhoneWizard = defineComponent({
     const numbered: Step[] = ['install', 'transfer', 'restore'];
     function heading(title: string) {
       const steps = numbered.filter(s => s !== 'install' || path.value.includes('install'));
-      return <p class="legend">{t('phone.stepOf', { n: steps.indexOf(step()) + 1, total: steps.length, title })}</p>;
+      return <p class="legend">{t('stepOf', { n: steps.indexOf(step()) + 1, total: steps.length, title })}</p>;
     }
 
     function content() {

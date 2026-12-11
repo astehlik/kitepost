@@ -30,11 +30,19 @@ export let runtime: Readonly<RuntimeConfig> = Object.freeze({ ...DEFAULTS });
 export const LOCAL_BRIDGE_DEFAULT = 'ws://127.0.0.1:8793/';
 
 /** The bridges a profile goes through and the relays they reach. */
+/**
+ * Which addresses the setup asked for: the server's own relay, the other relays its bridge reaches,
+ * other relays through the bridge on this computer, or every relay through that bridge.
+ */
+export type AddressScope = 'own' | 'supported' | 'other' | 'all';
+
 export class Connection {
   constructor(
     readonly bridges: Bridges,
     /** The relays `bridges.server` connects to. */
     readonly serverPolicy: BridgePolicy | undefined,
+    /** Unset when the setup did not ask, then every reachable relay is offered. */
+    readonly scope?: AddressScope,
   ) {}
 
   static async of(bridges: Bridges) {
@@ -43,7 +51,11 @@ export class Connection {
 
   /** The same server bridge with another bridge on this computer, or none. */
   withLocal(local: string | undefined) {
-    return new Connection({ server: this.bridges.server, local }, this.serverPolicy);
+    return new Connection({ server: this.bridges.server, local }, this.serverPolicy, this.scope);
+  }
+
+  withScope(scope: AddressScope | undefined, local: string | undefined) {
+    return new Connection({ server: this.bridges.server, local }, this.serverPolicy, scope);
   }
 
   /** With a bridge on this computer every relay is reachable, so its hosts are empty. */
@@ -51,6 +63,19 @@ export class Connection {
     return this.bridges.local ? { hosts: [] } : this.serverPolicy;
   }
 
+  /** The relays of the server's bridge other than the server's own. */
+  get otherServerRelays() {
+    return (this.serverPolicy?.hosts ?? []).filter(h => h !== runtime.defaultRelay);
+  }
+
+  /** The relays the chosen scope names; undefined when it allows any relay. */
+  get scopeRelays(): string[] | undefined {
+    if (this.scope === 'own') return [runtime.defaultRelay];
+    if (this.scope === 'supported') return this.otherServerRelays;
+    return fixedRelays(this.policy);
+  }
+
+  /** Signing in is not limited to the scope: an existing address works wherever the bridges reach. */
   reachesAnyRelay() {
     return !this.policy?.hosts.length;
   }
@@ -59,18 +84,23 @@ export class Connection {
     return relayAllowed(this.policy, host);
   }
 
+  private inScope(host: string) {
+    if (this.scope === 'other') return !this.serverPolicy?.hosts.includes(host);
+    return this.scopeRelays?.includes(host) ?? true;
+  }
+
   private openForNew(host: string) {
-    return this.reaches(host) && !(runtime.signup === 'invite' && host === runtime.defaultRelay);
+    return this.reaches(host) && this.inScope(host) && !(runtime.signup === 'invite' && host === runtime.defaultRelay);
   }
 
   /** The relays a new address can be chosen from, or undefined when any host can be typed in. */
   newAddressRelays() {
-    return fixedRelays(this.policy)?.filter(h => this.openForNew(h));
+    return this.scopeRelays?.filter(h => this.openForNew(h));
   }
 
   /** No relay of the server's bridge takes new addresses, so they go to others through the local bridge. */
   newAddressViaLocalBridge() {
-    return runtime.localBridge && this.newAddressRelays()?.length === 0;
+    return !this.scope && runtime.localBridge && this.newAddressRelays()?.length === 0;
   }
 
   /** The relay suggested for a new address; empty picks one automatically. */
@@ -89,7 +119,7 @@ export class Connection {
   }
 
   canCreateAddress() {
-    return this.newAddressRelays()?.length !== 0 || runtime.localBridge;
+    return this.newAddressRelays()?.length !== 0 || (!this.scope && runtime.localBridge);
   }
 }
 

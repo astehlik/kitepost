@@ -6,7 +6,7 @@ import { screen } from './screen';
 import { formJob, passwordManagerUsername, bind, rememberField, message } from './form';
 import { openStore } from './boot';
 import { renderAccountSetup } from './setup';
-import { connectionStepNeeded, renderConnection } from './connection';
+import { connectionStepNeeded, renderConnection, setupLegend } from './connection';
 import { leaveSetupUrl, setupStep } from './route';
 import { StepActions } from '../components/StepActions';
 import { onboarding } from './state';
@@ -84,7 +84,7 @@ export function renderPassphraseSetup() {
         renderConnection();
       }
     : undefined;
-  screen({ title: () => t('passphrase.title') }, () => (
+  screen({ title: () => t('passphrase.title'), legend: () => setupLegend('passphrase') }, () => (
     <form
       class={form.busy.value ? 'busy' : ''}
       onSubmit={form.submit(async () => {

@@ -195,11 +195,17 @@ def relay_exec(*cmd):
     subprocess.run(["docker", "exec", "postmaennche-test-chatmail", *cmd], check=True)
 
 
-def set_passphrase(page: Page, url=URL, continue_label="Continue", connection=False):
-    """Sets the passphrase of a new profile, after the connection step when the server shows one."""
+def connection_card(page: Page, title: str):
+    return page.locator(".connection .way-option", has_text=title)
+
+
+def set_passphrase(page: Page, url=URL, continue_label="Continue", connection: bool | str = False):
+    """Sets the passphrase of a new profile; with `connection` after the card of that title, or the first choice."""
     page.goto(url)
-    if connection:
-        page.locator("form.connection").get_by_role("button", name=continue_label).click()
+    if isinstance(connection, str):
+        connection_card(page, connection).click()
+    elif connection:
+        page.locator(".connection :is(.way-go, .step-forward button)").first.click()
     page.locator('input[type="password"]').nth(0).fill(PASSPHRASE)
     page.locator('input[type="password"]').nth(1).fill(PASSPHRASE)
     page.get_by_role("button", name=continue_label).click()

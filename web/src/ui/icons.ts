@@ -57,4 +57,12 @@ export const WAY_ICONS = {
   login:
     'M2.6 17.4A2 2 0 0 0 2 18.8V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.2a2 2 0 0 0 1.4-.6l.8-.8a6.5 6.5 0 1 0-4-4zM16.5 7.5h.01',
 };
+export const CONNECTION_ICONS = {
+  own: 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01',
+  supported:
+    'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9',
+  other: 'M3 4h18v12H3zM8 20h8M12 16v4',
+  all: 'M12 3l7 3v5c0 4.5-3 8.5-7 10c-4-1.5-7-5.5-7-10V6zM9 12l2 2 4-4',
+};
+
 export const EXPORT_ICON = 'M12 3v12M7 10l5 5 5-5M5 21h14';

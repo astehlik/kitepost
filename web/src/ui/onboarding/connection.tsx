@@ -1,20 +1,21 @@
-import { ref, shallowRef, watch } from 'vue';
+import { shallowRef, watch, type VNodeChild } from 'vue';
+import { RELAY_CANDIDATES } from '../../dc/autorelay';
 import { t } from '../../i18n';
 import { relayAllowed } from '../../net/policy';
 import type { Store } from '../../store';
-import { Field } from '../components/Field';
+import { ActionCard } from '../components/ActionCard';
 import { StepActions } from '../components/StepActions';
 import { localBridgeDialog } from '../dialogs/local-bridge';
-import { Connection, runtime, serverConnection } from '../lib/config';
+import { CONNECTION_ICONS } from '../icons';
+import { runtime, serverConnection, type AddressScope } from '../lib/config';
 import { pageOverlays } from '../overlays/host';
-import { bind, formJob } from './form';
 import { leaveSetupUrl, setupStep, showStepInUrl } from './route';
 import { screen } from './screen';
 import { renderAccountSetup } from './setup';
 import { onboarding } from './state';
 import { renderPassphraseSetup } from './unlock';
 
-const KEY = 'postmaennche-connection';
+const KEY = 'postmaennche-setup-connection';
 
 /** The connection a new profile gets; kept for the tab, so that a reload keeps it. */
 export const setupConnection = shallowRef(serverConnection);
@@ -23,25 +24,23 @@ export const setLocalBridge = (url: string | undefined) => {
   setupConnection.value = setupConnection.value.withLocal(url);
 };
 
-const connect = (server: string, local: string | undefined) =>
-  server === runtime.bridgeUrl
-    ? serverConnection.withLocal(local)
-    : Connection.of({ server }).then(c => c.withLocal(local));
+const choose = (scope: AddressScope, local?: string) => {
+  setupConnection.value = setupConnection.value.withScope(scope, local);
+};
 
-export async function loadConnection() {
-  let saved: { server?: unknown; local?: unknown } = {};
+export function loadConnection() {
+  let saved: { scope?: AddressScope; local?: string } = {};
   try {
     saved = JSON.parse(sessionStorage.getItem(KEY) ?? '{}') as typeof saved;
   } catch {
     // Storage can be blocked.
   }
-  setupConnection.value = await connect(
-    typeof saved.server === 'string' && saved.server ? saved.server : runtime.bridgeUrl,
-    runtime.localBridge && typeof saved.local === 'string' ? saved.local : undefined,
-  );
+  const local = runtime.localBridge ? saved.local : undefined;
+  const scope = saved.scope && connectionChoices().includes(saved.scope) ? saved.scope : undefined;
+  setupConnection.value = serverConnection.withScope(scope, local);
   watch(setupConnection, c => {
     try {
-      sessionStorage.setItem(KEY, JSON.stringify(c.bridges));
+      sessionStorage.setItem(KEY, JSON.stringify({ scope: c.scope, local: c.bridges.local }));
     } catch {
       // Storage can be blocked.
     }
@@ -58,16 +57,28 @@ export function forgetConnection() {
 
 const inviteHost = () => onboarding.login?.addr.split('@')[1];
 
-/** Asked only when there is something to choose; with an invite only when its relay needs it. */
-export function connectionStepNeeded() {
-  if (onboarding.transfer) return false;
-  const c = setupConnection.value;
-  const host = inviteHost();
-  if (host) return runtime.localBridge && !relayAllowed(c.serverPolicy, host);
-  return runtime.localBridge || !!c.serverPolicy?.hosts.length;
+/** The kinds of address the connection step offers; with only one there is nothing to choose. */
+export function connectionChoices(): AddressScope[] {
+  const hosts = serverConnection.serverPolicy?.hosts ?? [];
+  if (!hosts.length) return [];
+  return [
+    ...(hosts.includes(runtime.defaultRelay) ? (['own'] as const) : []),
+    ...(serverConnection.otherServerRelays.length ? (['supported'] as const) : []),
+    ...(runtime.localBridge ? (['other', 'all'] as const) : []),
+  ];
 }
 
-/** Opens the connection from a step of the profile setup; "Done" returns there. */
+export const connectionChoiceOffered = () => connectionChoices().length > 1;
+
+/** Asked only when the server's bridge limits the relays; with an invite only when its relay needs the local bridge. */
+export function connectionStepNeeded() {
+  if (onboarding.transfer) return false;
+  const host = inviteHost();
+  if (host) return runtime.localBridge && !relayAllowed(setupConnection.value.serverPolicy, host);
+  return !!setupConnection.value.serverPolicy?.hosts.length;
+}
+
+/** Opens the connection from a step of the profile setup; choosing returns there. */
 export function changeConnection(store: Store) {
   showStepInUrl('connection', { back: true });
   renderConnection(store);
@@ -79,75 +90,137 @@ function leaveConnection(store: Store) {
   renderAccountSetup(store);
 }
 
+type SetupStep = 'connection' | 'passphrase' | 'profile';
+
+/** "Step n of m" for the setup; without a connection to choose, the passphrase is the first step. */
+export function setupLegend(step: SetupStep) {
+  const steps: SetupStep[] = connectionStepNeeded()
+    ? ['connection', 'passphrase', 'profile']
+    : ['passphrase', 'profile'];
+  return t('stepOf', { n: steps.indexOf(step) + 1, total: steps.length, title: t(`setup.step.${step}`) });
+}
+
 /** Before the passphrase, or with `store` when changed during the profile setup. */
 export function renderConnection(store?: Store) {
-  const server = setupConnection.value.bridges.server;
-  const custom = ref(server === runtime.bridgeUrl ? '' : server);
-  const form = formJob();
-  const setUpLocal = () => localBridgeDialog(pageOverlays(), setupConnection.value.bridges.local, setLocalBridge);
-  const submit = form.submit(async () => {
-    const c = setupConnection.value;
-    setupConnection.value = await connect(custom.value.trim() || runtime.bridgeUrl, c.bridges.local);
+  const next = () => {
     if (store) return leaveConnection(store);
     // A step from elsewhere, e.g. the phone wizard's "Use the phone's profile instead", stays for after the passphrase.
     if (!setupStep()) showStepInUrl('passphrase', null, true);
     renderPassphraseSetup();
-  });
+  };
+  const viaServer = (scope: AddressScope) => {
+    choose(scope);
+    next();
+  };
+  const viaLocal = (scope: AddressScope) =>
+    localBridgeDialog(pageOverlays(), setupConnection.value.bridges.local, url => {
+      choose(scope, url);
+      next();
+    });
+  const choices = connectionChoices();
 
-  screen({ title: () => t('connection.title'), focus: '.step-forward button' }, () => {
-    const c = setupConnection.value;
-    const hosts = c.serverPolicy?.hosts ?? [];
-    const local = c.bridges.local;
-    const host = inviteHost();
-    return (
-      <form class={form.busy.value ? 'connection busy' : 'connection'} onSubmit={submit}>
-        <p>{t('connection.intro')}</p>
-        {hosts.length ? (
-          [
-            <p>{t('connection.onlyRelays')}</p>,
-            <ul class="relay-list">
-              {hosts.map(h => (
-                <li>{h}</li>
-              ))}
-            </ul>,
-          ]
-        ) : (
-          <p>{t('connection.anyRelay')}</p>
-        )}
-        {runtime.signup === 'invite' && runtime.defaultRelay && relayAllowed(c.serverPolicy, runtime.defaultRelay) ? (
-          <p class="hint">{t('connection.invite', { host: runtime.defaultRelay })}</p>
-        ) : null}
-        {host && !c.reaches(host) ? <p class="notice">{t('connection.inviteRelay', { host })}</p> : null}
-        {runtime.localBridge ? (
-          <div class="local-bridge-choice">
-            <p>{local ? t('localBridge.inUse', { url: local }) : t('connection.local')}</p>
-            <div class="row">
-              <button type="button" onClick={setUpLocal}>
-                {t(local ? 'localBridge.change' : 'localBridge.use')}
+  screen(
+    {
+      title: () => t('connection.title'),
+      legend: store ? undefined : () => setupLegend('connection'),
+      wide: choices.length > 1,
+      focus: '.way-go, .step-forward button',
+    },
+    () => {
+      const c = setupConnection.value;
+      const hosts = c.serverPolicy?.hosts ?? [];
+      const others = c.otherServerRelays;
+      const host = inviteHost();
+      const own = runtime.defaultRelay;
+      const example = RELAY_CANDIDATES.find(h => !hosts.includes(h));
+      const inviteOnly = runtime.signup === 'invite' && hosts.includes(own);
+      const invite = inviteOnly ? t('connection.invite', { host: own }) : '';
+      const cards: Record<AddressScope, () => VNodeChild> = {
+        own: () => (
+          <ActionCard
+            icon={CONNECTION_ICONS.own}
+            title={t('connection.ownAddress', { domain: `@${own}` })}
+            text={
+              inviteOnly
+                ? `${t('connection.serverAddressText')} ${t('connection.inviteShort', { host: own })}`
+                : t('connection.serverAddressText')
+            }
+            onClick={() => viaServer('own')}
+          />
+        ),
+        supported: () => (
+          <ActionCard
+            icon={CONNECTION_ICONS.supported}
+            title={
+              others.length === 1
+                ? t('connection.ownAddress', { domain: `@${others[0]}` })
+                : t('connection.supportedAddress')
+            }
+            text={t('connection.supportedAddressText')}
+            onClick={() => viaServer('supported')}
+            more={others.length === 1 ? undefined : supportedList(others)}
+          />
+        ),
+        other: () => (
+          <ActionCard
+            icon={CONNECTION_ICONS.other}
+            title={t('connection.otherAddress')}
+            text={t('connection.otherAddressText', { example: `@${example}` })}
+            onClick={() => viaLocal('other')}
+          />
+        ),
+        all: () => (
+          <ActionCard
+            icon={CONNECTION_ICONS.all}
+            title={t('connection.allAddresses')}
+            text={t('connection.allAddressesText')}
+            onClick={() => viaLocal('all')}
+          />
+        ),
+      };
+      return (
+        <div class="connection">
+          {choices.length > 1
+            ? [<p>{t('connection.question')}</p>, <div class="way-grid">{choices.map(k => cards[k]())}</div>]
+            : [
+                hosts.length === 1 ? (
+                  <p>{t('connection.onlyAddress', { domain: `@${hosts[0]}` })}</p>
+                ) : (
+                  [<p>{t('connection.onlyAddresses')}</p>, supportedList(hosts)]
+                ),
+                invite ? <p>{invite}</p> : null,
+                <p class="hint">{t('connection.intro')}</p>,
+              ]}
+          {host && !c.reaches(host) ? <p class="notice">{t('connection.inviteRelay', { host })}</p> : null}
+          {choices.length > 1 ? (
+            store ? (
+              <StepActions back={() => leaveConnection(store)} />
+            ) : null
+          ) : (
+            <StepActions>
+              <button class="primary" type="button" onClick={next}>
+                {t('continue')}
               </button>
-              {local ? (
-                <button type="button" onClick={() => setLocalBridge(undefined)}>
-                  {t('localBridge.remove')}
-                </button>
-              ) : null}
-            </div>
-          </div>
-        ) : null}
-        <details open={!!custom.value}>
-          <summary>{t('setup.advanced')}</summary>
-          <Field label={t('setup.bridge')} hint={t('setup.bridgeHint')}>
-            <input type="text" spellcheck="false" placeholder={runtime.bridgeUrl} {...bind(custom)} />
-          </Field>
-        </details>
-        {form.errorLine()}
-        <StepActions>
-          <button class="primary" type="submit">
-            {t(store ? 'connection.done' : 'continue')}
-          </button>
-        </StepActions>
-      </form>
-    );
-  });
+            </StepActions>
+          )}
+        </div>
+      );
+    },
+  );
+}
+
+/** The addresses the server's bridge supports, folded away because the list can be long. */
+export function supportedList(hosts: string[]) {
+  return (
+    <details class="supported">
+      <summary>{t('connection.supported')}</summary>
+      <ul>
+        {hosts.map(h => (
+          <li>@{h}</li>
+        ))}
+      </ul>
+    </details>
+  );
 }
 
 /** A link from a profile setup step to the connection. */

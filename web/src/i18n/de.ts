@@ -5,6 +5,7 @@ export const de: Record<keyof typeof en, string> = {
   cancel: 'Abbrechen',
   close: 'Schließen',
   continue: 'Weiter',
+  stepOf: 'Schritt {n} von {total}: {title}',
   delete: 'Löschen',
   ok: 'OK',
   save: 'Speichern',
@@ -43,25 +44,38 @@ export const de: Record<keyof typeof en, string> = {
   'passphrase.repeat': 'Passphrase wiederholen',
   'passphrase.mismatch': 'Die Passphrasen stimmen nicht überein',
   'passphrase.title': 'Dein Briefkasteschlüssl',
-  'connection.title': 'Sach em Postmännche, wo’s hin muss …',
+  'connection.title': 'Sach em Postmännche, wo’s hin muss\u00a0…',
   'connection.intro':
     'Des Postmännche erreicht dein Chatmail-Relay über eine Bridge auf diesem Server. Sie leitet die verschlüsselte Verbindung nur weiter und kann sie nicht lesen.',
-  'connection.anyRelay': 'Dieser Server verbindet sich mit jedem Chatmail-Relay.',
-  'connection.onlyRelays': 'Dieser Server verbindet sich nur mit diesen Relays:',
   'connection.invite':
-    'Für eine neue Adresse auf {host} brauchst du einen Einladungslink. Frag die Person, die diesen Server betreibt.',
+    'Für eine neue Adresse @{host} brauchst du einen Einladungslink. Frag die Person, die diesen Server betreibt.',
   'connection.inviteRelay':
     'Deine Einladung gilt für {host}, und damit verbindet sich dieser Server nicht. Richte dafür die Bridge auf diesem Computer ein.',
-  'connection.local':
-    'Andere Relays erreichst du über eine Bridge auf diesem Computer: ein kleines Programm, das du selbst startest.',
-  'connection.done': 'Fertig',
+  'setup.step.connection': 'Verbindung',
+  'setup.step.passphrase': 'Passphrase',
+  'setup.step.profile': 'Profil',
   'connection.change': 'Ändern',
-  'connection.thisServer': 'dieses Servers',
-  'connection.summary': 'Verbunden über die Bridge {server}.',
-  'connection.summaryLocal':
-    'Verbunden über die Bridge {server}, andere Relays über die Bridge auf diesem Computer ({url}).',
+  'connection.question': 'Welche eigene Adresse willst du nutzen? Danach richtet sich, was du einrichten musst.',
+  'connection.serverAddressText': 'Läuft über diesen Server, du musst nichts einrichten.',
+  'connection.inviteShort': 'Eine neue Adresse @{host} gibt’s nur mit Einladungslink.',
+  'connection.otherAddressText':
+    'Auf einem anderen Chatmail-Server, zum Beispiel {example}. Dafür startest du ein kleines Programm auf diesem Computer, das die verschlüsselte Verbindung weiterreicht.',
+  'connection.useOtherAddress': 'Andere Adresse verwenden',
+  'connection.supported': 'Unterstützte Adressen',
+  'connection.onlyAddress': 'Hier funktionieren Adressen {domain}.',
+  'connection.onlyAddresses': 'Hier funktionieren nur Adressen, die von diesem Server unterstützt werden.',
+  'connection.summary': 'Eingerichtet für Adressen {domain}.',
+  'connection.summarySupported': 'Eingerichtet für die Adressen, die von diesem Server unterstützt werden.',
+  'connection.ownAddress': 'Eine Adresse {domain}',
+  'connection.supportedAddress': 'Eine andere Adresse, die dieser Server unterstützt',
+  'connection.supportedAddressText': 'Läuft auch über diesen Server, du musst nichts einrichten.',
+  'connection.otherAddress': 'Eine ganz andere Adresse',
+  'connection.allAddresses': 'Alles über diesen Computer',
+  'connection.allAddressesText':
+    'Für jede Adresse. Das kleine Programm auf diesem Computer reicht alle Verbindungen weiter, so sieht dieser Server nicht, welchen Chatmail-Server du nutzt.',
+  'connection.summaryOther': 'Eingerichtet für andere Adressen, über die Bridge auf diesem Computer ({url}).',
+  'connection.summaryAll': 'Eingerichtet für alle Adressen, über die Bridge auf diesem Computer ({url}).',
   'connection.setUpLocal': 'Einrichten',
-  'connection.otherRelay': 'Anderes Relay verwenden',
 
   'setup.title': 'Profil einrichten',
   'setup.displayName': 'Anzeigename',
@@ -86,9 +100,6 @@ export const de: Record<keyof typeof en, string> = {
     'Nur für eine Adresse, die noch kein Gerät nutzt. Nutzt du sie schon in Delta Chat, wähle „Ich nutze Delta Chat schon“.',
   'setup.email': 'E-Mail-Adresse',
   'setup.password': 'Passwort',
-  'setup.advanced': 'Erweitert',
-  'setup.bridge': 'Bridge-URL',
-  'setup.bridgeHint': 'WebSocket-Bridge, die den Ende-zu-Ende-TLS-Strom weiterleitet.',
   'setup.create': 'Profil erstellen',
 
   'import.file': 'Backup importieren…',
@@ -118,9 +129,9 @@ export const de: Record<keyof typeof en, string> = {
     'Dieses Profil gibt es bisher nur in diesem Browser. Exportiere ein Backup oder richte dein Handy ein, damit deine Chats nicht verloren gehen, wenn die Browserdaten gelöscht werden.',
   'way.new': 'Neues Profil erstellen',
   'way.newInviteLocal':
-    'Eine neue Adresse auf diesem Server braucht einen Einladungslink; frag die Person, die ihn betreibt. Ohne Einladung wird dein Profil auf einem anderen Relay angelegt, über eine Bridge auf diesem Computer.',
+    'Eine neue Adresse @{host} gibt’s nur mit Einladungslink; frag die Person, die diesen Server betreibt. Ohne Einladung bekommst du eine Adresse auf einem anderen Chatmail-Server.',
   'way.newInvite':
-    'Für ein neues Profil auf diesem Server brauchst du einen Einladungslink. Frag die Person, die ihn betreibt.',
+    'Eine neue Adresse @{host} gibt’s nur mit Einladungslink. Frag die Person, die diesen Server betreibt.',
   'way.newShort': 'Du bekommst eine neue, eigene Adresse. Sie wird für dich angelegt, du gibst nur einen Namen ein.',
   'way.deltaChatShort':
     'Nutze dein Profil aus Delta Chat auf dem Handy oder Computer auch hier, mit allen Chats und Kontakten.',
@@ -214,7 +225,6 @@ export const de: Record<keyof typeof en, string> = {
   'phone.replaceDetail':
     'Damit wird das Profil {addr} mit seinen Chats und Schlüsseln aus diesem Browser gelöscht. Danach richtest du diesen Browser mit einem Backup deines Handys ein: Wähle in Delta Chat „Einstellungen → Chats und Medien → Backup exportieren“.',
   'phone.replaceButton': 'Profil löschen',
-  'phone.stepOf': 'Schritt {n} von {total}: {title}',
   'phone.installTitle': 'Delta Chat installieren',
   'phone.installText':
     'Scanne diesen Code mit der Kamera deines Handys und installiere Delta Chat aus deinem App Store. Alle Versionen findest du auf get.delta.chat.',
@@ -603,7 +613,6 @@ export const de: Record<keyof typeof en, string> = {
   'localBridge.notReachable':
     'Die Bridge antwortet nicht unter {url}. Läuft sie, und wurde sie mit der Adresse dieser Seite gestartet?',
   'localBridge.more': 'Mehr über die Bridge auf deinem Computer',
-  'localBridge.inUse': 'Andere Relays laufen über die Bridge auf diesem Computer ({url}).',
   'localBridge.required': 'Richte zuerst die Bridge auf diesem Computer ein.',
   'localBridge.waiting': 'Warte, bis die Bridge läuft …',
   'localBridge.found': 'Bridge gefunden.',

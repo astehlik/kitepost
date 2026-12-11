@@ -17,7 +17,15 @@ import { Field } from '../components/Field';
 import { StepActions } from '../components/StepActions';
 import { RelayChoice } from '../components/RelayChoice';
 import { LocalBridgeRequired, localBridgeOffer, needsLocalBridge } from './local-bridge-offer';
-import { connectionLink, forgetConnection, renderConnection, setupConnection } from './connection';
+import {
+  connectionLink,
+  forgetConnection,
+  connectionChoiceOffered,
+  renderConnection,
+  setupConnection,
+  setupLegend,
+  supportedList,
+} from './connection';
 import { leaveSetupUrl, setupStep, showStepInUrl } from './route';
 
 type Way = keyof typeof WAY_ICONS;
@@ -46,7 +54,7 @@ export function renderAccountSetup(store: Store) {
   if (onboarding.transfer) return renderWay(store, 'otherBrowser');
   const chosen = wayFromUrl();
   if (chosen) return renderWay(store, chosen);
-  screen({ title: () => t('setup.title'), wide: true, focus: '.way-go' }, () => (
+  screen({ title: () => t('setup.title'), legend: () => setupLegend('profile'), wide: true, focus: '.way-go' }, () => (
     <nav class="ways" aria-label={t('way.legend')}>
       <p class="legend">{t('way.legend')}</p>
       <div class="way-grid">
@@ -60,19 +68,28 @@ export function renderAccountSetup(store: Store) {
         ))}
       </div>
       {setupConnection.value.newAddressRelays()?.length === 0 ? (
-        <p class="hint">{t(runtime.localBridge ? 'way.newInviteLocal' : 'way.newInvite')}</p>
+        <p class="hint">
+          {t(setupConnection.value.newAddressViaLocalBridge() ? 'way.newInviteLocal' : 'way.newInvite', {
+            host: runtime.defaultRelay,
+          })}
+        </p>
       ) : null}
-      <p class="hint connection-summary">
-        {connectionSummary()} {connectionLink(store, t('connection.change'))}
-      </p>
+      {connectionChoiceOffered() ? (
+        <p class="hint connection-summary">
+          {connectionSummary()} {connectionLink(store, t('connection.change'))}
+        </p>
+      ) : null}
     </nav>
   ));
 }
 
 function connectionSummary() {
-  const { server: url, local } = setupConnection.value.bridges;
-  const server = url === runtime.bridgeUrl ? t('connection.thisServer') : url;
-  return local ? t('connection.summaryLocal', { server, url: local }) : t('connection.summary', { server });
+  const c = setupConnection.value;
+  const url = c.bridges.local ?? '';
+  if (c.scope === 'all') return t('connection.summaryAll', { url });
+  if (c.scope === 'other') return t('connection.summaryOther', { url });
+  const hosts = c.scopeRelays ?? [];
+  return hosts.length === 1 ? t('connection.summary', { domain: `@${hosts[0]}` }) : t('connection.summarySupported');
 }
 
 /** Second step: what the chosen way needs. */
@@ -89,6 +106,7 @@ function renderWay(store: Store, way: Way) {
   screen(
     {
       title: () => t(`way.${way}`),
+      legend: () => setupLegend('profile'),
       badge: WAY_ICONS[way],
       focus:
         '.card > :is(form, .way) :is(input:not([type=hidden], [hidden], [readonly]), .step-forward button):not(details:not([open]) *)',
@@ -180,12 +198,22 @@ function profileForm(store: Store, way: 'new' | 'login', back?: () => void) {
         </small>
       </label>
     );
-    const otherRelay = (text?: string, label = t('connection.otherRelay')) => (
-      <p class="hint">
-        {text ? `${text} ` : null}
-        {connectionLink(store, label)}
-      </p>
-    );
+    const otherRelay = (text?: string, label = t('connection.useOtherAddress')) =>
+      text || connectionChoiceOffered() ? (
+        <p class="hint">
+          {text ? `${text} ` : null}
+          {connectionChoiceOffered() ? connectionLink(store, label) : null}
+        </p>
+      ) : null;
+    const loginHint = (hosts: string[]) =>
+      hosts.length === 1 ? (
+        otherRelay(t('connection.onlyAddress', { domain: `@${hosts[0]}` }))
+      ) : (
+        <div class="hint">
+          {otherRelay(t('connection.onlyAddresses'))}
+          {supportedList(hosts)}
+        </div>
+      );
     const newRelay = viaLocal
       ? [otherRelay(t('setup.newViaLocal'), t('connection.setUpLocal')), relayField]
       : fixedRelays?.length === 1
@@ -218,9 +246,7 @@ function profileForm(store: Store, way: 'new' | 'login', back?: () => void) {
                   {...bind(addr)}
                 />
               </Field>,
-              !fromInvite && !connection.reachesAnyRelay()
-                ? otherRelay(t('setup.allowedRelays', { hosts: (connection.policy?.hosts ?? []).join(', ') }))
-                : null,
+              !fromInvite && !connection.reachesAnyRelay() ? loginHint(connection.policy?.hosts ?? []) : null,
               <Field label={t('setup.password')}>
                 <input type="password" autocomplete="current-password" required {...bind(password)} />
               </Field>,
