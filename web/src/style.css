@@ -1699,28 +1699,62 @@ small {
   margin: 0 0 0.3rem;
 }
 .way-option {
+  position: relative;
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 0.8rem;
-  text-align: start;
   padding: 0.75rem 0.9rem;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  white-space: normal;
 }
-.way-option:hover,
-.way-option:focus-visible {
+.way-option:has(> .way-go:hover, > .way-go:focus-visible) {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.way-option:has(> .way-go:focus-visible) {
+  outline: auto;
+}
+.way-go {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.way-go:focus-visible {
+  outline: none;
+}
+/* A filter would make the button the containing block of its ::after. */
+.way-go:hover {
+  filter: none;
+}
+/* Makes the whole card the button's click target. */
+.way-go::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
 }
 .way-text {
   display: grid;
   gap: 0.2rem;
+}
+.way-more {
+  position: relative;
+  z-index: 1;
+  margin-top: 0.4rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.way-more summary {
+  cursor: pointer;
+}
+.way-more ul {
+  margin: 0.3rem 0 0;
+  padding-left: 1.2rem;
 }
 .way-grid {
   display: grid;
@@ -1755,7 +1789,7 @@ small {
     width: 26px;
     height: 26px;
   }
-  .wide .way-grid .way-option > svg {
+  .wide .way-grid .way-option > .way-go {
     grid-area: 1 / 2;
     align-self: center;
   }
@@ -1772,7 +1806,7 @@ small {
   font-size: 0.85rem;
   line-height: 1.35;
 }
-.way-option > svg {
+.way-go svg {
   width: 18px;
   height: 18px;
   fill: none;
@@ -1782,8 +1816,7 @@ small {
   stroke-linejoin: round;
   transition: transform 0.15s;
 }
-.way-option:hover > svg,
-.way-option:focus-visible > svg {
+.way-go:is(:hover, :focus-visible) svg {
   stroke: var(--accent);
   transform: translateX(2px);
 }

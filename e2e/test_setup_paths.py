@@ -16,7 +16,7 @@ def test_start_page_explains_the_ways_before_asking(page):
         ("My profile is in another browser", "both browsers use it"),
         ("Log in with address and password", "no device uses yet"),
     ]:
-        expect(page.get_by_role("button", name=name)).to_contain_text(text)
+        expect(page.get_by_role("button", name=name)).to_have_accessible_description(re.compile(text))
     expect(page.locator("input")).to_have_count(0)
 
 

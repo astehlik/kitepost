@@ -1,17 +1,42 @@
+import type { VNodeChild } from 'vue';
 import { Icon } from './Icon';
 
-/** A large button with an icon and a short explanation, as on the setup page. */
-export function ActionCard(props: { icon: string; title: string; text: string; onClick: () => void }) {
+let cards = 0;
+
+/**
+ * A card with an icon and a short explanation, as on the setup page. Its only button is the arrow,
+ * stretched over the whole card in CSS; `more` lies above it and can hold controls of its own.
+ */
+export function ActionCard(props: {
+  icon: string;
+  title: string;
+  text: string;
+  onClick: () => void;
+  more?: VNodeChild;
+}) {
+  const id = `action-card-${++cards}`;
   return (
-    <button type="button" class="way-option" onClick={props.onClick}>
+    <div class="way-option">
       <span class="way-icon">
         <Icon d={props.icon} />
       </span>
       <span class="way-text">
-        <strong>{props.title}</strong>
-        <small>{props.text}</small>
+        <strong id={`${id}-title`}>{props.title}</strong>
+        <small id={`${id}-text`}>{props.text}</small>
+        {props.more ? <span class="way-more">{props.more}</span> : null}
       </span>
-      <Icon d="m9 6 6 6-6 6" />
-    </button>
+      <button
+        type="button"
+        class="way-go"
+        aria-labelledby={`${id}-title`}
+        aria-describedby={`${id}-text`}
+        onClick={props.onClick}
+      >
+        <Icon d="m9 6 6 6-6 6" />
+      </button>
+    </div>
   );
 }
+
+// Declared, so that Vue does not also put `onClick` on the card around `more`.
+ActionCard.props = ['icon', 'title', 'text', 'onClick', 'more'];

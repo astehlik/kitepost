@@ -87,7 +87,7 @@ export const PhoneWizard = defineComponent({
       path,
       () =>
         void nextTick(() =>
-          root.value?.querySelector<HTMLElement>('.way-option, .step-forward button, .step-back')?.focus(),
+          root.value?.querySelector<HTMLElement>('.way-go, .step-forward button, .step-back')?.focus(),
         ),
     );
 

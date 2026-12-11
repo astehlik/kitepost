@@ -10,7 +10,7 @@ import { StepActions } from '../components/StepActions';
 /** After setup: asks how the phone fits in, or lets the user skip it. */
 export function renderPhoneSetup(client: DcClient, canHandoff: boolean) {
   const next = () => (client.config.secured ? startMain(client) : renderBackupReminder(client));
-  screen({ title: () => t('phone.title'), focus: '.way-option' }, () => [
+  screen({ title: () => t('phone.title'), focus: '.way-go' }, () => [
     <PhoneWizard client={client} canHandoff={canHandoff} finish={next} connected={() => startMain(client)} />,
   ]);
 }

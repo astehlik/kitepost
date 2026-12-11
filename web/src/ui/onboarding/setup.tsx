@@ -46,7 +46,7 @@ export function renderAccountSetup(store: Store) {
   if (onboarding.transfer) return renderWay(store, 'otherBrowser');
   const chosen = wayFromUrl();
   if (chosen) return renderWay(store, chosen);
-  screen({ title: () => t('setup.title'), wide: true, focus: '.way-option' }, () => (
+  screen({ title: () => t('setup.title'), wide: true, focus: '.way-go' }, () => (
     <nav class="ways" aria-label={t('way.legend')}>
       <p class="legend">{t('way.legend')}</p>
       <div class="way-grid">
