@@ -36,7 +36,6 @@ export const de: Record<keyof typeof en, string> = {
   'integrity.hint':
     'Das kann an einem Proxy liegen, der Dateien verändert, oder an einem manipulierten Server. Lade die Seite neu; wenn es wieder passiert, sag dem Betreiber dieses Servers Bescheid.',
 
-  'welcome.title': 'Willkommen beim Postmännche',
   'welcome.text':
     'Deine Chats werden verschlüsselt in diesem Browser gespeichert, damit niemand sonst sie lesen kann, der ihn benutzt. Wähle dafür eine Passphrase: ein Passwort, das nur dieser Browser kennt. Du brauchst sie, um deine Chats zu öffnen. Sie verlässt dieses Gerät nie und lässt sich nicht zurücksetzen.',
   'passphrase.label': 'Passphrase',

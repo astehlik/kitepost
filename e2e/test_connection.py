@@ -19,7 +19,7 @@ def invite_url(addr):
 
 def test_nothing_to_choose_starts_with_the_passphrase(page):
     page.goto(URL)
-    expect(page.get_by_role("heading", name="Welcome to Postmännche")).to_be_visible()
+    expect(page.get_by_role("heading", name="Your mailbox key")).to_be_visible()
     expect(page.get_by_label("Repeat passphrase")).to_be_visible()
     expect(page.get_by_role("button", name="Back", exact=True)).to_have_count(0)
 
@@ -47,7 +47,7 @@ def test_invite_skips_the_connection_when_its_relay_is_reached(page):
     restrict(page, [RELAY], localBridge=True)
     page.goto(invite_url(f"abcdefghi@{RELAY}"))
     expect(page.get_by_label("Repeat passphrase")).to_be_visible()
-    expect(page.get_by_role("heading", name="Welcome to Postmännche")).to_be_visible()
+    expect(page.get_by_role("heading", name="Your mailbox key")).to_be_visible()
 
 
 def test_invite_for_a_refused_relay_asks_for_the_local_bridge(page):

@@ -84,7 +84,7 @@ export function renderPassphraseSetup() {
         renderConnection();
       }
     : undefined;
-  screen({ title: () => t(afterConnection ? 'passphrase.title' : 'welcome.title') }, () => (
+  screen({ title: () => t('passphrase.title') }, () => (
     <form
       class={form.busy.value ? 'busy' : ''}
       onSubmit={form.submit(async () => {

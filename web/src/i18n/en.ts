@@ -31,7 +31,6 @@ export const en = {
   'integrity.hint':
     'A proxy that changes files or a manipulated server can cause this. Reload the page; if it happens again, tell the operator of this server.',
 
-  'welcome.title': 'Welcome to Postmännche',
   'welcome.text':
     'Your chats are stored encrypted in this browser, so that nobody else who uses it can read them. Choose a passphrase for this: a password that only this browser knows. You need it to open your chats. It never leaves this device and cannot be reset.',
   'passphrase.label': 'Passphrase',
