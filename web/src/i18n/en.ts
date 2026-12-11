@@ -38,7 +38,7 @@ export const en = {
   'passphrase.hint': 'At least 10 characters.',
   'passphrase.repeat': 'Repeat passphrase',
   'passphrase.mismatch': 'Passphrases do not match',
-  'passphrase.title': 'Choose a passphrase',
+  'passphrase.title': 'Your mailbox key',
   'connection.title': 'Show the postman the way …',
   'connection.intro':
     'Postmännche reaches your chatmail relay through a bridge on this server. It only forwards the encrypted connection and cannot read it.',

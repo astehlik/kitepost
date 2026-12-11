@@ -34,10 +34,10 @@ def test_connection_comes_before_the_passphrase(page):
     expect(connection.get_by_role("button", name="Use a bridge on this computer")).to_be_visible()
 
     connection.get_by_role("button", name="Continue").click()
-    expect(page.get_by_role("heading", name="Choose a passphrase")).to_be_visible()
+    expect(page.get_by_role("heading", name="Your mailbox key")).to_be_visible()
     expect(page).to_have_url(re.compile("#setup=passphrase$"))
     page.reload()
-    expect(page.get_by_role("heading", name="Choose a passphrase")).to_be_visible()
+    expect(page.get_by_role("heading", name="Your mailbox key")).to_be_visible()
     page.get_by_role("button", name="Back", exact=True).click()
     expect(connection).to_be_visible()
     expect(page).not_to_have_url(re.compile("#"))

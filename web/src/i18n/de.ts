@@ -43,7 +43,7 @@ export const de: Record<keyof typeof en, string> = {
   'passphrase.hint': 'Mindestens 10 Zeichen.',
   'passphrase.repeat': 'Passphrase wiederholen',
   'passphrase.mismatch': 'Die Passphrasen stimmen nicht überein',
-  'passphrase.title': 'Passphrase wählen',
+  'passphrase.title': 'Dein Briefkasteschlüssl',
   'connection.title': 'Sach em Postmännche, wo’s hin muss …',
   'connection.intro':
     'Postmännche erreicht dein Chatmail-Relay über eine Bridge auf diesem Server. Sie leitet die verschlüsselte Verbindung nur weiter und kann sie nicht lesen.',
