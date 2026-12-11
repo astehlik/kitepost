@@ -7,12 +7,12 @@ import { lookup } from 'node:dns/promises';
 import { isIP, BlockList } from 'node:net';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
-import { WebSocketServer } from 'ws';
+import { WebSocket, WebSocketServer } from 'ws';
 // Before the settings below: reads the arguments of a bridge on the user's computer into the environment.
 import { LOCAL, fail } from './local.mjs';
 
 /** Raised when clients need something an older bridge lacks; they ask for a newer one then. */
-const API = 1;
+const API = 2;
 
 const PORT = Number(process.env.PORT ?? 8080);
 const HOST = process.env.HOST ?? '127.0.0.1';
@@ -83,7 +83,7 @@ for (const [net, prefix] of [
   blocked.addSubnet(net, prefix, 'ipv6');
 
 function hostAllowed(host) {
-  if (!/^[a-z0-9._-]{1,253}$/.test(host) || isIP(host)) return false;
+  if (!/^[a-z0-9._-]{1,253}$/.test(host) || (isIP(host) && !HOST_MAP.has(host))) return false;
   if (ALLOWED_HOSTS.length === 0) return true;
   return ALLOWED_HOSTS.some(a => (a.startsWith('*.') ? host.endsWith(a.slice(1)) : host === a));
 }
@@ -103,6 +103,36 @@ async function resolvePublic(host) {
   const ok = addrs.filter(a => !isBlocked(a.address, a.family)).map(a => a.address);
   if (!ok.length) throw new Error('no public address');
   return ok;
+}
+
+/** `lookup` for sockets that Node opens itself: only the addresses `resolvePublic()` allows. */
+function publicLookup(hostname, options, callback) {
+  resolvePublic(hostname.toLowerCase()).then(
+    addrs => {
+      const list = addrs.map(address => ({ address, family: isIP(address) }));
+      if (options.all) callback(null, list);
+      else callback(null, list[0].address, list[0].family);
+    },
+    e => callback(e),
+  );
+}
+
+/**
+ * The WebSocket of the iroh relay at `relayUrl` that a local bridge forwards to: port 443 only,
+ * except for hosts in HOST_MAP. Undefined if the relay is not allowed.
+ */
+function irohRelayUrl(relayUrl) {
+  let url;
+  try {
+    url = new URL(relayUrl);
+  } catch {
+    return undefined;
+  }
+  const host = url.hostname.toLowerCase();
+  if (!hostAllowed(host)) return undefined;
+  const fixed = url.protocol === 'https:' && url.port === '';
+  if (!fixed && !(HOST_MAP.has(host) && url.protocol === 'http:')) return undefined;
+  return `${url.protocol === 'https:' ? 'wss' : 'ws'}://${url.host}/relay`;
 }
 
 // Tries each address in turn, e.g. falling back to IPv4 where IPv6 is unreachable.
@@ -252,10 +282,14 @@ server.on('upgrade', (req, socket, head) => {
     socket.destroy();
     return;
   }
-  wss.handleUpgrade(req, socket, head, ws => relay(ws, req, url));
+  wss.handleUpgrade(req, socket, head, ws =>
+    // Only a bridge on the user's computer forwards to iroh relays; on a server the CSP's CONNECT_SRC allows them.
+    LOCAL && url.pathname.endsWith('/relay') ? iroh(ws, req, url) : relay(ws, req, url),
+  );
 });
 
-async function relay(ws, req, url) {
+/** Counts the connection against the client's limit; undefined once it is reached. */
+function admit(req) {
   // The proxy appends the address it saw, so the rightmost entry is the trustworthy one.
   const forwarded = TRUST_PROXY
     ? String(req.headers['x-forwarded-for'] ?? '')
@@ -265,22 +299,72 @@ async function relay(ws, req, url) {
     : '';
   const ip = forwarded || req.socket.remoteAddress;
   const count = perIp.get(ip) ?? 0;
+  if (count >= MAX_CONNECTIONS_PER_IP) return undefined;
+  perIp.set(ip, count + 1);
+  return () => {
+    const n = (perIp.get(ip) ?? 1) - 1;
+    if (n > 0) perIp.set(ip, n);
+    else perIp.delete(ip);
+  };
+}
+
+/** Forwards the messages of an iroh relay connection, for relays the page's CSP refuses. */
+function iroh(ws, req, url) {
+  const target = irohRelayUrl(url.searchParams.get('url') ?? '');
+  if (!target) return ws.close(1008, 'not allowed');
+  const release = admit(req);
+  if (!release) return ws.close(1013, 'too many connections');
+  const upstream = new WebSocket(target, { lookup: publicLookup, maxPayload: 1024 * 1024, perMessageDeflate: false });
+  const pending = [];
+  let pendingBytes = 0;
+  const pipe = (from, to) =>
+    from.on('message', (data, isBinary) => {
+      if (to.bufferedAmount > MAX_BUFFERED) from.pause();
+      to.send(data, { binary: isBinary }, () => {
+        if (to.bufferedAmount < MAX_BUFFERED) from.resume();
+      });
+    });
+  ws.on('message', (data, isBinary) => {
+    if (upstream.readyState !== WebSocket.CONNECTING) return;
+    pendingBytes += data.length;
+    if (pendingBytes > MAX_BUFFERED) return ws.close(1009, 'too much data before connect');
+    pending.push([data, isBinary]);
+  });
+  upstream.on('open', () => {
+    for (const [data, binary] of pending) upstream.send(data, { binary });
+    pending.length = 0;
+    pipe(ws, upstream);
+    pipe(upstream, ws);
+  });
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    release();
+    upstream.terminate();
+    ws.close();
+  };
+  upstream.on('close', close);
+  upstream.on('error', () => {
+    ws.close(1011, 'relay error');
+    close();
+  });
+  ws.on('close', close);
+  ws.on('error', close);
+}
+
+async function relay(ws, req, url) {
   const host = (url.searchParams.get('host') ?? '').toLowerCase();
   const port = Number(url.searchParams.get('port'));
   if (!ALLOWED_PORTS.has(port) || !hostAllowed(host)) {
     ws.close(1008, 'not allowed');
     return;
   }
-  if (count >= MAX_CONNECTIONS_PER_IP) {
+  const release = admit(req);
+  if (!release) {
     ws.close(1013, 'too many connections');
     return;
   }
-  perIp.set(ip, count + 1);
-  const release = () => {
-    const n = (perIp.get(ip) ?? 1) - 1;
-    if (n > 0) perIp.set(ip, n);
-    else perIp.delete(ip);
-  };
 
   // Handlers must exist before the first await, or data sent right after the
   // WebSocket opens (the TLS ClientHello) is dropped while DNS resolves.

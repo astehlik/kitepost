@@ -18,7 +18,7 @@ def restrict(page, hosts, **config):
 
 def test_bridge_publishes_its_allowed_hosts():
     with urllib.request.urlopen(f"{URL}bridge/policy") as res:
-        assert json.load(res) == {"hosts": [], "api": 1}
+        assert json.load(res) == {"hosts": [], "api": 2}
 
 
 def test_invite_only_relay_offers_no_new_profile(page):

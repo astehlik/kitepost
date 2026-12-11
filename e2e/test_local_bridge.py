@@ -48,7 +48,7 @@ def test_local_bridge_serves_only_its_origin(local_bridge):
         return urllib.request.urlopen(req)
 
     with get("/policy", URL.rstrip("/")) as res:
-        assert json.load(res) == {"hosts": [], "api": 1}
+        assert json.load(res) == {"hosts": [], "api": 2}
         assert res.headers["Access-Control-Allow-Origin"] == URL.rstrip("/")
     with get("/policy", "https://evil.example") as res:
         assert res.headers["Access-Control-Allow-Origin"] is None
@@ -283,3 +283,15 @@ def test_too_old_local_bridge_is_refused(page, local_bridge):
     expect(page.get_by_role("heading", name="Your mailbox key")).to_be_visible()
     page.get_by_role("button", name="Back", exact=True).click()
     expect(connection_card(page, "A completely different address")).to_be_visible()
+
+
+def test_local_bridge_forwards_only_to_iroh_relays_on_port_443(page, local_bridge):
+    page.goto(URL)
+    close_code = """async ([port, url]) => await new Promise(resolve => {
+        const ws = new WebSocket(`ws://127.0.0.1:${port}/relay?url=${encodeURIComponent(url)}`);
+        ws.onclose = ev => resolve(ev.code);
+    })"""
+    for url in ["https://example.org:8443/", "http://example.org/", "https://10.0.0.1/"]:
+        assert page.evaluate(close_code, [LOCAL_BRIDGE_PORT, url]) == 1008, url
+    # Resolves to a private address, which the bridge refuses after the lookup.
+    assert page.evaluate(close_code, [LOCAL_BRIDGE_PORT, "https://localhost/"]) == 1011
