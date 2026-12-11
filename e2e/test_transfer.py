@@ -208,6 +208,22 @@ def test_transfer_link_in_a_browser_with_a_profile(page):
 
 
 @pytest.mark.local_relay
+def test_transfer_link_opened_in_a_tab_in_the_setup(page, browser):
+    dialog = offer_transfer(page)
+    link = dialog.get_by_label("Transfer link").input_value()
+
+    other = browser.new_context().new_page()
+    set_passphrase(other)
+    expect(other.get_by_role("button", name="My profile is in another browser")).to_be_visible()
+    # Only the fragment changes, so the browser does not load the page again by itself.
+    other.goto(link)
+    other.locator('input[type="password"]').fill(PASSPHRASE)
+    other.get_by_role("button", name="Unlock").click()
+    expect(other.locator(".chatlist")).to_be_visible()
+    expect(dialog.locator(".ok")).to_have_text("✓ The other device has your profile.")
+
+
+@pytest.mark.local_relay
 def test_sender_explains_an_iroh_relay_outside_the_csp(page):
     def without_iroh_relay(route):
         if route.request.resource_type != "document":

@@ -41,6 +41,10 @@ function takeTransferFromUrl(): string | undefined {
 }
 
 export async function boot() {
+  // A link opened in a tab that already shows Postmännche only changes the fragment; boot() reads it.
+  addEventListener('hashchange', () => {
+    if (/[#&](login|transfer)=/.test(location.hash)) location.reload();
+  });
   applyTheme();
   onboarding.login = takeLoginFromUrl();
   onboarding.transfer = takeTransferFromUrl();
