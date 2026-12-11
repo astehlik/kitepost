@@ -14,7 +14,7 @@ export const de: Record<keyof typeof en, string> = {
   block: 'Blockieren',
   me: 'Ich',
 
-  'unlock.title': 'Es Postmännche entsperren',
+  'unlock.title': 'Des Postmännche entsperren',
   'unlock.button': 'Entsperren',
   'loading.title': 'Deine Chats werden geöffnet',
   'loading.hint': 'Große Profile brauchen einige Sekunden.',
@@ -45,7 +45,7 @@ export const de: Record<keyof typeof en, string> = {
   'passphrase.title': 'Dein Briefkasteschlüssl',
   'connection.title': 'Sach em Postmännche, wo’s hin muss …',
   'connection.intro':
-    'Es Postmännche erreicht dein Chatmail-Relay über eine Bridge auf diesem Server. Sie leitet die verschlüsselte Verbindung nur weiter und kann sie nicht lesen.',
+    'Des Postmännche erreicht dein Chatmail-Relay über eine Bridge auf diesem Server. Sie leitet die verschlüsselte Verbindung nur weiter und kann sie nicht lesen.',
   'connection.anyRelay': 'Dieser Server verbindet sich mit jedem Chatmail-Relay.',
   'connection.onlyRelays': 'Dieser Server verbindet sich nur mit diesen Relays:',
   'connection.invite':
@@ -314,7 +314,7 @@ export const de: Record<keyof typeof en, string> = {
   'attach.file': 'Datei',
   'webxdc.poll': 'Umfrage',
   'webxdc.open': 'App öffnen',
-  'webxdc.unsupported': 'Es Postmännche führt nur ausgewählte Apps aus. Öffne diese in Delta Chat.',
+  'webxdc.unsupported': 'Des Postmännche führt nur ausgewählte Apps aus. Öffne diese in Delta Chat.',
   'chat.send': 'Senden',
   'chat.tooLargeTitle': 'Datei zu groß',
   'chat.tooLargeText': 'Es können Dateien bis 10 MB gesendet werden.',
@@ -584,7 +584,7 @@ export const de: Record<keyof typeof en, string> = {
   'localBridge.title': 'Bridge auf diesem Computer',
   'localBridge.use': 'Bridge auf diesem Computer verwenden',
   'localBridge.intro':
-    'Dieser Server verbindet sich nur mit bestimmten Relays. Ein kleines Programm auf deinem Computer kann es Postmännche mit den anderen verbinden: Die Verbindung läuft dann über deinen eigenen Internetzugang. Das Programm reicht nur verschlüsselte Daten weiter.',
+    'Dieser Server verbindet sich nur mit bestimmten Relays. Ein kleines Programm auf deinem Computer kann des Postmännche mit den anderen verbinden: Die Verbindung läuft dann über deinen eigenen Internetzugang. Das Programm reicht nur verschlüsselte Daten weiter.',
   'localBridge.system': 'Dein System',
   'localBridge.download': 'Lade die Bridge herunter:',
   'localBridge.runTerminal': 'Öffne ein Terminal und starte sie:',
@@ -594,7 +594,7 @@ export const de: Record<keyof typeof en, string> = {
   'localBridge.windowsWarning':
     'Windows warnt vielleicht, dass das Programm unbekannt ist. Wähle „Weitere Informationen“ und dann „Trotzdem ausführen“.',
   'localBridge.keepOpen':
-    'Lass das Fenster offen, solange du es Postmännche nutzt. Wenn dein Browser fragt, ob diese Seite auf Geräte in deinem lokalen Netzwerk zugreifen darf, erlaube es.',
+    'Lass das Fenster offen, solange du des Postmännche nutzt. Wenn dein Browser fragt, ob diese Seite auf Geräte in deinem lokalen Netzwerk zugreifen darf, erlaube es.',
   'localBridge.autostart': 'Mit diesem Computer starten',
   'localBridge.runsInBackground':
     'Die Bridge läuft dann im Hintergrund und startet ab jetzt mit deinem Computer. Wenn dein Browser fragt, ob diese Seite auf Geräte in deinem lokalen Netzwerk zugreifen darf, erlaube es.',
