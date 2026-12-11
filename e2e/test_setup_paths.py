@@ -24,11 +24,10 @@ def test_new_profile_picks_a_relay_automatically(page):
     set_passphrase(page)
     page.get_by_role("button", name="Create a new profile").click()
     expect(page.get_by_role("heading", name="Create a new profile")).to_be_visible()
-    expect(page.locator("form")).to_contain_text("server for your address is picked automatically")
-    expect(page.locator(".field", has_text="Chatmail relay")).to_be_hidden()
-    page.locator("summary", has_text="Advanced").click()
     relay = page.locator(".field", has_text="Chatmail relay")
     expect(relay.locator("input")).to_have_value("")
+    expect(relay.locator("input")).to_have_attribute("placeholder", "chosen automatically")
+    expect(page.locator("form button.link")).to_have_count(0)
     expect(relay.get_by_role("link", name="List of chatmail relays")).to_have_attribute(
         "href", "https://chatmail.at/relays"
     )
@@ -40,8 +39,9 @@ def test_configured_relay_is_shown_without_automatic_choice(page):
     page.route("**/config.json", lambda route: route.fulfill(json={"defaultRelay": "chat.example.org"}))
     set_passphrase(page)
     page.get_by_role("button", name="Create a new profile").click()
-    expect(page.locator(".field", has_text="Chatmail relay").locator("input")).to_have_value("chat.example.org")
-    expect(page.locator("form")).not_to_contain_text("server for your address is picked automatically")
+    relay = page.locator(".field", has_text="Chatmail relay").locator("input")
+    expect(relay).to_have_value("chat.example.org")
+    expect(relay).to_have_attribute("placeholder", "")
 
 
 def test_existing_profile_ways_explain_the_backup(page):

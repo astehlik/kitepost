@@ -29,7 +29,6 @@ def test_web_client_in_german(german, make_account):
     page.get_by_role("button", name="Weiter").click()
     page.get_by_role("button", name="Neues Profil erstellen").click()
     page.locator(".field", has_text="Anzeigename").locator("input").fill("Webby")
-    page.locator("summary", has_text="Erweitert").click()
     page.locator(".field", has_text="Chatmail-Relay").locator("input").fill(RELAY)
     page.get_by_role("button", name="Profil erstellen").click()
     expect(page.get_by_role("heading", name="Auch auf dem Handy nutzen")).to_be_visible()

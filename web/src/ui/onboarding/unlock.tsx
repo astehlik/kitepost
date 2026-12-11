@@ -6,6 +6,9 @@ import { screen } from './screen';
 import { formJob, passwordManagerUsername, bind, rememberField, message } from './form';
 import { openStore } from './boot';
 import { renderAccountSetup } from './setup';
+import { connectionStepNeeded, renderConnection } from './connection';
+import { leaveSetupUrl, setupStep } from './route';
+import { StepActions } from '../components/StepActions';
 import { onboarding } from './state';
 import { initCore } from '../../wasm';
 import { Field } from '../components/Field';
@@ -74,7 +77,14 @@ export function renderPassphraseSetup() {
   const pass2 = ref('');
   const remember = ref(false);
   const form = formJob();
-  screen({ title: () => t('welcome.title') }, () => (
+  const afterConnection = connectionStepNeeded();
+  const back = afterConnection
+    ? () => {
+        if (setupStep() === 'passphrase') leaveSetupUrl();
+        renderConnection();
+      }
+    : undefined;
+  screen({ title: () => t(afterConnection ? 'passphrase.title' : 'welcome.title') }, () => (
     <form
       class={form.busy.value ? 'busy' : ''}
       onSubmit={form.submit(async () => {
@@ -82,6 +92,7 @@ export function renderPassphraseSetup() {
         const store = await Store.create(pass.value);
         if (remember.value) await store.remember();
         await initCore();
+        if (setupStep() === 'passphrase') leaveSetupUrl();
         renderAccountSetup(store);
       })}
     >
@@ -112,9 +123,11 @@ export function renderPassphraseSetup() {
       </Field>
       {rememberField(remember)}
       {form.errorLine()}
-      <button class="primary" type="submit">
-        {t('continue')}
-      </button>
+      <StepActions back={back}>
+        <button class="primary" type="submit">
+          {t('continue')}
+        </button>
+      </StepActions>
     </form>
   ));
 }

@@ -43,6 +43,26 @@ export const de: Record<keyof typeof en, string> = {
   'passphrase.hint': 'Mindestens 10 Zeichen.',
   'passphrase.repeat': 'Passphrase wiederholen',
   'passphrase.mismatch': 'Die Passphrasen stimmen nicht überein',
+  'passphrase.title': 'Passphrase wählen',
+  'connection.title': 'Verbindung',
+  'connection.intro':
+    'Postmännche erreicht dein Chatmail-Relay über eine Bridge auf diesem Server. Sie leitet die verschlüsselte Verbindung nur weiter und kann sie nicht lesen.',
+  'connection.anyRelay': 'Dieser Server verbindet sich mit jedem Chatmail-Relay.',
+  'connection.onlyRelays': 'Dieser Server verbindet sich nur mit diesen Relays:',
+  'connection.invite':
+    'Für eine neue Adresse auf {host} brauchst du einen Einladungslink. Frag die Person, die diesen Server betreibt.',
+  'connection.inviteRelay':
+    'Deine Einladung gilt für {host}, und damit verbindet sich dieser Server nicht. Richte dafür die Bridge auf diesem Computer ein.',
+  'connection.local':
+    'Andere Relays erreichst du über eine Bridge auf diesem Computer: ein kleines Programm, das du selbst startest.',
+  'connection.done': 'Fertig',
+  'connection.change': 'Ändern',
+  'connection.thisServer': 'dieses Servers',
+  'connection.summary': 'Verbunden über die Bridge {server}.',
+  'connection.summaryLocal':
+    'Verbunden über die Bridge {server}, andere Relays über die Bridge auf diesem Computer ({url}).',
+  'connection.setUpLocal': 'Einrichten',
+  'connection.otherRelay': 'Anderes Relay verwenden',
 
   'setup.title': 'Profil einrichten',
   'setup.displayName': 'Anzeigename',
@@ -56,14 +76,11 @@ export const de: Record<keyof typeof en, string> = {
   'setup.relayList': 'Liste der Chatmail-Relays',
   'setup.newViaLocal':
     'Dieser Server legt neue Adressen nur mit Einladung an. Deine Adresse wird auf einem anderen Chatmail-Relay angelegt, verbunden über eine Bridge auf diesem Computer.',
-  'setup.relayAuto':
-    'Der Server für deine Adresse wird automatisch gewählt. Um selbst einen zu wählen, öffne „Erweitert“.',
   'setup.newText':
     'Gib den Namen ein, den deine Kontakte sehen sollen. Deine Adresse wird für dich angelegt, ein Passwort brauchst du nicht.',
   'setup.searchingRelay': 'Suche ein Chatmail-Relay…',
   'setup.creatingOn': 'Lege deine Adresse auf {host} an…',
-  'setup.noRelay':
-    'Kein Chatmail-Relay war erreichbar. Prüfe deine Verbindung oder wähle unter „Erweitert“ selbst ein Relay.',
+  'setup.noRelay': 'Kein Chatmail-Relay war erreichbar. Prüfe deine Verbindung oder gib selbst ein Relay ein.',
   'setup.back': 'Zurück',
   'setup.login': 'Anmelden',
   'setup.existingHint':
@@ -587,8 +604,6 @@ export const de: Record<keyof typeof en, string> = {
   'localBridge.notReachable':
     'Die Bridge antwortet nicht unter {url}. Läuft sie, und wurde sie mit der Adresse dieser Seite gestartet?',
   'localBridge.more': 'Mehr über die Bridge auf deinem Computer',
-  'localBridge.otherRelays': 'Adresse auf einem anderen Relay? Das geht über eine Bridge auf diesem Computer.',
-  'localBridge.setUp': 'Einrichten',
   'localBridge.inUse': 'Andere Relays laufen über die Bridge auf diesem Computer ({url}).',
   'localBridge.required': 'Richte zuerst die Bridge auf diesem Computer ein.',
   'localBridge.waiting': 'Warte, bis die Bridge läuft …',

@@ -7,21 +7,15 @@ import { t } from '../../i18n';
 import { blockedByCsp, whenBlockedByCsp } from '../../net/csp';
 import { BridgeBlocked, RelayNotAllowed } from '../../net/tlssocket';
 import { LocalBridgeDown } from '../../net/route';
-import {
-  askLocalBridge,
-  localBridgeNote,
-  localBridgeOffer,
-  needsLocalBridge,
-  setupLocalBridge,
-} from './local-bridge-offer';
-import { bridgePolicy, relayAllowed } from '../../net/policy';
+import { askLocalBridge, localBridgeOffer, needsLocalBridge } from './local-bridge-offer';
 import { runtime } from '../lib/config';
 import { Store } from '../../store';
 import { importKeypair, publicKeyInfo } from '../../wasm';
 import { startMain } from '../main/MainView';
 import { whileBusy } from '../lib/dom';
 import { scanQr } from '../overlays/scanner';
-import { bridgeSettings, leaveSetupUrl } from './setup';
+import { forgetConnection, setupConnection } from './connection';
+import { leaveSetupUrl } from './route';
 import { message, bind } from './form';
 import { onboarding } from './state';
 import { Field } from '../components/Field';
@@ -29,7 +23,6 @@ import { pageOverlays } from '../overlays/host';
 import { StepActions } from '../components/StepActions';
 
 export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back?: () => void) {
-  const advanced = bridgeSettings();
   const status = ref<string>();
   const error = ref<string>();
   const busy = ref(false);
@@ -46,15 +39,13 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
       status.value = text;
     });
     // Asked before signing in: a transfer cannot be repeated once the other device stopped offering it.
-    if (runtime.localBridge && !setupLocalBridge.value) {
-      const policy = await bridgePolicy(advanced.url());
+    if (runtime.localBridge && !setupConnection.value.bridges.local) {
       const hosts = [profile.host, ...profile.extraRelays.map(r => r.host)];
-      const refused = [...new Set(hosts.filter(h => !relayAllowed(policy, h)))];
+      const refused = [...new Set(hosts.filter(h => !setupConnection.value.reaches(h)))];
       if (refused.length) await askLocalBridge(refused);
     }
     status.value = t('import.signingIn', { addr: profile.addr });
-    const bridges = { server: advanced.url(), local: setupLocalBridge.value };
-    return DcClient.importBackup(store, profile, bridges).catch(e => {
+    return DcClient.importBackup(store, profile, setupConnection.value.bridges).catch(e => {
       if (e instanceof RelayNotAllowed || e instanceof BridgeBlocked || e instanceof LocalBridgeDown) throw e;
       throw new Error(t('import.loginFailed', { host: profile.host, error: message(e) }));
     });
@@ -96,6 +87,7 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
       if (client) {
         onboarding.transfer = undefined;
         onboarding.setupStore = undefined;
+        forgetConnection();
         leaveSetupUrl();
         await startMain(client);
       }
@@ -193,7 +185,6 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
             <p class="hint">{t('import.scanNote')}</p>
             <div class="row">{scanButton}</div>
           </details>
-          {advanced.render(localBridgeNote())}
           <StepActions back={back}>{importButtonEl}</StepActions>
         </div>
       );
@@ -224,7 +215,6 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
           <div class="row">{importButtonEl}</div>
           {fileInput}
         </details>
-        {advanced.render(localBridgeNote())}
         <StepActions back={back}>
           <button type="button" class="primary" ref={takeButton} onClick={() => void take()}>
             {t('transfer.take')}

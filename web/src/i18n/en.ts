@@ -38,6 +38,24 @@ export const en = {
   'passphrase.hint': 'At least 10 characters.',
   'passphrase.repeat': 'Repeat passphrase',
   'passphrase.mismatch': 'Passphrases do not match',
+  'passphrase.title': 'Choose a passphrase',
+  'connection.title': 'Connection',
+  'connection.intro':
+    'Postmännche reaches your chatmail relay through a bridge on this server. It only forwards the encrypted connection and cannot read it.',
+  'connection.anyRelay': 'This server connects to every chatmail relay.',
+  'connection.onlyRelays': 'This server connects only to these relays:',
+  'connection.invite': 'A new address on {host} needs an invite link. Ask the person who runs this server.',
+  'connection.inviteRelay':
+    'Your invite is for {host}, which this server does not connect to. Set up the bridge on this computer to use it.',
+  'connection.local': 'Other relays work through a bridge on this computer: a small program that you start yourself.',
+  'connection.done': 'Done',
+  'connection.change': 'Change',
+  'connection.thisServer': 'of this server',
+  'connection.summary': 'Connected through the bridge {server}.',
+  'connection.summaryLocal':
+    'Connected through the bridge {server}, other relays through the bridge on this computer ({url}).',
+  'connection.setUpLocal': 'Set it up',
+  'connection.otherRelay': 'Use another relay',
 
   'setup.title': 'Set up your profile',
   'setup.displayName': 'Display name',
@@ -51,13 +69,11 @@ export const en = {
   'setup.relayList': 'List of chatmail relays',
   'setup.newViaLocal':
     'This server creates new addresses only with an invite. Your address is created on another chatmail relay, connected through a bridge on this computer.',
-  'setup.relayAuto': 'The server for your address is picked automatically. To choose one yourself, open “Advanced”.',
   'setup.newText':
     'Enter the name your contacts should see. Your address is created for you; you do not need a password.',
   'setup.searchingRelay': 'Looking for a chatmail relay…',
   'setup.creatingOn': 'Creating your address on {host}…',
-  'setup.noRelay':
-    'No chatmail relay could be reached. Check your connection, or choose a relay yourself under “Advanced”.',
+  'setup.noRelay': 'No chatmail relay could be reached. Check your connection, or enter a relay yourself.',
   'setup.back': 'Back',
   'setup.login': 'Log in',
   'setup.existingHint':
@@ -560,8 +576,6 @@ export const en = {
   'localBridge.notReachable':
     'The bridge does not answer at {url}. Is it running, and was it started with the address of this page?',
   'localBridge.more': 'More about the bridge on your computer',
-  'localBridge.otherRelays': 'Address on another relay? That works through a bridge on this computer.',
-  'localBridge.setUp': 'Set it up',
   'localBridge.inUse': 'Other relays go through the bridge on this computer ({url}).',
   'localBridge.required': 'Set up the bridge on this computer first.',
   'localBridge.waiting': 'Waiting for the bridge to start …',

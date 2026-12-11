@@ -60,7 +60,7 @@ def test_local_bridge_serves_only_its_origin(local_bridge):
 def test_login_through_the_local_bridge(page, local_bridge):
     refuse_test_relay(page)
     local_sockets = sockets_to_local_bridge(page)
-    set_passphrase(page)
+    set_passphrase(page, connection=True)
     page.get_by_role("button", name="Log in with address and password").click()
     form = page.locator("form")
     addr = "".join(secrets.choice("abcdefghijklmnopqrstuvwxyz0123456789") for _ in range(9)) + f"@{RELAY}"
@@ -109,7 +109,7 @@ def test_backup_import_through_the_local_bridge(page, local_bridge, make_account
     phone.start_io()
     refuse_test_relay(page)
     local_sockets = sockets_to_local_bridge(page)
-    set_passphrase(page)
+    set_passphrase(page, connection=True)
     import_backup(page, str(next(tmp_path.glob("*.tar"))))
     dialog = page.locator("dialog", has_text="Bridge on this computer")
     expect(dialog).to_contain_text(f"Your profile uses relays that this server does not connect to: {RELAY}.")
@@ -125,7 +125,7 @@ def test_backup_import_without_the_local_bridge(page, local_bridge, make_account
     phone.export_backup(str(tmp_path), "")
     phone.start_io()
     refuse_test_relay(page)
-    set_passphrase(page)
+    set_passphrase(page, connection=True)
     import_backup(page, str(next(tmp_path.glob("*.tar"))))
     page.locator("dialog", has_text="Bridge on this computer").get_by_role("button", name="Cancel").click()
     expect(page.locator(".way .error")).to_contain_text(f"This server does not connect to {RELAY}.")
@@ -136,7 +136,10 @@ def test_backup_import_without_the_local_bridge(page, local_bridge, make_account
 
 def test_without_local_bridges_nothing_is_offered(page):
     refuse_test_relay(page, local_bridge=False)
-    set_passphrase(page)
+    page.goto(URL)
+    expect(page.locator("form.connection")).to_contain_text("This server connects only to these relays:")
+    expect(page.locator("form.connection")).not_to_contain_text("bridge on this computer")
+    set_passphrase(page, connection=True)
     page.get_by_role("button", name="Log in with address and password").click()
     form = page.locator("form")
     form.locator(".field", has_text="E-mail address").locator("input").fill(f"someone@{RELAY}")
@@ -144,16 +147,14 @@ def test_without_local_bridges_nothing_is_offered(page):
     page.get_by_role("button", name="Log in").click()
     expect(form.locator(".error")).to_contain_text(f"This server does not connect to {RELAY}.")
     expect(page.get_by_role("button", name="Use a bridge on this computer")).to_have_count(0)
-    expect(page.locator(".local-bridge-note")).to_have_count(0)
 
 
 def test_setup_dialog_explains_each_system(page):
     refuse_test_relay(page)
-    set_passphrase(page)
-    page.get_by_role("button", name="Log in with address and password").click()
-    note = page.locator(".local-bridge-note")
-    expect(note).to_contain_text("Address on another relay? That works through a bridge on this computer.")
-    note.get_by_role("button", name="Set it up").click()
+    page.goto(URL)
+    connection = page.locator("form.connection")
+    expect(connection).to_contain_text("Other relays work through a bridge on this computer")
+    connection.get_by_role("button", name="Use a bridge on this computer").click()
     dialog = page.locator("dialog", has_text="Bridge on this computer")
     system = dialog.get_by_label("Your system")
     command = dialog.locator("code.command")
@@ -206,12 +207,13 @@ def test_new_profile_on_another_relay_when_signup_needs_an_invite(page, local_br
         ),
     )
     local_sockets = sockets_to_local_bridge(page)
-    set_passphrase(page)
+    page.goto(URL)
+    expect(page.locator("form.connection")).to_contain_text("A new address on other.example.org needs an invite link.")
+    set_passphrase(page, connection=True)
     expect(page.locator(".ways")).to_contain_text("A new address on this server needs an invite link")
     page.get_by_role("button", name="Create a new profile").click()
     form = page.locator("form")
     expect(form).to_contain_text("Your address is created on another chatmail relay")
-    form.locator("details summary").click()
     form.locator(".field", has_text="Chatmail relay").locator("input").fill(RELAY)
     page.get_by_role("button", name="Create profile").click()
     expect(form.locator(".error")).to_contain_text("Set up the bridge on this computer first.")
@@ -229,7 +231,7 @@ def test_notice_while_the_local_bridge_is_down(page):
     proc = start_local_bridge(port)
     try:
         refuse_test_relay(page)
-        set_passphrase(page)
+        set_passphrase(page, connection=True)
         page.get_by_role("button", name="Log in with address and password").click()
         form = page.locator("form")
         addr = "".join(secrets.choice("abcdefghijklmnopqrstuvwxyz0123456789") for _ in range(9)) + f"@{RELAY}"
@@ -260,9 +262,9 @@ def test_too_old_local_bridge_is_refused(page, local_bridge):
     refuse_test_relay(page)
     old = f"http://127.0.0.1:{LOCAL_BRIDGE_PORT}/policy"
     page.route(old, lambda route: route.fulfill(json={"hosts": []}, headers={"Access-Control-Allow-Origin": "*"}))
-    set_passphrase(page)
-    page.get_by_role("button", name="Log in with address and password").click()
-    page.locator(".local-bridge-note").get_by_role("button", name="Set it up").click()
+    page.goto(URL)
+    connection = page.locator("form.connection")
+    connection.get_by_role("button", name="Use a bridge on this computer").click()
     dialog = page.locator("dialog", has_text="Bridge on this computer")
     dialog.get_by_label("Address of the bridge").fill(local_bridge)
     expect(dialog.locator(".local-bridge-watch")).to_have_text(
@@ -273,4 +275,4 @@ def test_too_old_local_bridge_is_refused(page, local_bridge):
     expect(dialog.locator(".error").last).to_contain_text("is too old")
     page.unroute(old)
     expect(dialog).to_be_hidden()
-    expect(page.locator(".local-bridge-note")).to_contain_text(f"bridge on this computer ({local_bridge})")
+    expect(connection).to_contain_text(f"Other relays go through the bridge on this computer ({local_bridge}).")

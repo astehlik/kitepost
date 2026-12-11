@@ -9,6 +9,8 @@ import { applyTheme } from '../lib/theme';
 import { textDialog } from '../overlays/dialog';
 import { renderPassphraseSetup, renderUnlock } from './unlock';
 import { renderAccountSetup } from './setup';
+import { connectionStepNeeded, loadConnection, renderConnection } from './connection';
+import { setupStep } from './route';
 import { onboarding, type Login } from './state';
 import { initCore } from '../../wasm';
 import { renderLoading } from './loading';
@@ -43,7 +45,9 @@ export async function boot() {
   onboarding.login = takeLoginFromUrl();
   onboarding.transfer = takeTransferFromUrl();
   await loadRuntimeConfig();
-  if (!(await Store.exists())) return renderPassphraseSetup();
+  await loadConnection();
+  if (!(await Store.exists()))
+    return setupStep() === 'passphrase' || !connectionStepNeeded() ? renderPassphraseSetup() : renderConnection();
   const remembered = await Store.unlockRemembered();
   if (remembered) await openStore(remembered);
   else renderUnlock();

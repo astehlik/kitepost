@@ -6,8 +6,9 @@ the bridge on your own computer: Postmännche then connects to those relays over
 access. The bridge only passes on encrypted data; TLS ends in the browser.
 
 In Postmännche, "Use a bridge on this computer" shows the steps for your system with the command for
-the server you use. Once the bridge runs, "Check and use" connects your profile to it. You can change
-or remove it under Settings → Relays.
+the server you use. The button sits on the first screen of the setup, which lists the relays the
+server's bridge connects to, and appears again where a relay is refused. Once the bridge runs, "Check
+and use" connects your profile to it. You can change or remove it under Settings → Relays.
 
 The server must allow this (`LOCAL_BRIDGE=1`, see [deployment](deployment.md)).
 

@@ -2453,8 +2453,24 @@ button.emoji.more {
 .local-bridge-status p {
   margin: 0.5rem 0;
 }
-.local-bridge-note {
-  margin: -0.4rem 0 0;
+.connection > :is(p, ul) {
+  margin: 0;
+}
+.connection > .relay-list {
+  margin-top: -0.5rem;
+  padding-left: 1.2rem;
+}
+.local-bridge-choice {
+  display: grid;
+  gap: 0.5rem;
+}
+.local-bridge-choice p {
+  margin: 0;
+}
+.ways .connection-summary {
+  margin: 0.6rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
 }
 .local-bridge-watch.ok {
   color: var(--ok);

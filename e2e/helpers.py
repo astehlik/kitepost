@@ -195,8 +195,11 @@ def relay_exec(*cmd):
     subprocess.run(["docker", "exec", "postmaennche-test-chatmail", *cmd], check=True)
 
 
-def set_passphrase(page: Page, url=URL, continue_label="Continue"):
+def set_passphrase(page: Page, url=URL, continue_label="Continue", connection=False):
+    """Sets the passphrase of a new profile, after the connection step when the server shows one."""
     page.goto(url)
+    if connection:
+        page.locator("form.connection").get_by_role("button", name=continue_label).click()
     page.locator('input[type="password"]').nth(0).fill(PASSPHRASE)
     page.locator('input[type="password"]').nth(1).fill(PASSPHRASE)
     page.get_by_role("button", name=continue_label).click()
@@ -222,7 +225,6 @@ def submit_new_profile(page: Page, name="Webby"):
     """Creates a new profile on the test relay from the start page."""
     page.get_by_role("button", name="Create a new profile").click()
     page.locator(".field", has_text="Display name").locator("input").fill(name)
-    page.locator("summary", has_text="Advanced").click()
     page.locator(".field", has_text="Chatmail relay").locator("input").fill(RELAY)
     page.get_by_role("button", name="Create profile").click()
 

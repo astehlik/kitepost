@@ -33,12 +33,26 @@ export const LOCAL_BRIDGE_DEFAULT = 'ws://127.0.0.1:8793/';
 export class Connection {
   constructor(
     readonly bridges: Bridges,
-    /** With a bridge on this computer every relay is reachable, so its hosts are empty. */
-    readonly policy: BridgePolicy | undefined,
+    /** The relays `bridges.server` connects to. */
+    readonly serverPolicy: BridgePolicy | undefined,
   ) {}
 
   static async of(bridges: Bridges) {
-    return new Connection(bridges, bridges.local ? { hosts: [] } : await bridgePolicy(bridges.server));
+    return new Connection(bridges, await bridgePolicy(bridges.server));
+  }
+
+  /** The same server bridge with another bridge on this computer, or none. */
+  withLocal(local: string | undefined) {
+    return new Connection({ server: this.bridges.server, local }, this.serverPolicy);
+  }
+
+  /** With a bridge on this computer every relay is reachable, so its hosts are empty. */
+  get policy(): BridgePolicy | undefined {
+    return this.bridges.local ? { hosts: [] } : this.serverPolicy;
+  }
+
+  reachesAnyRelay() {
+    return !this.policy?.hosts.length;
   }
 
   reaches(host: string) {

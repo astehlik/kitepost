@@ -21,13 +21,15 @@ landing page lives in its own repository,
 
 Restrict the bridge to your relays with `BRIDGE_ALLOWED_HOSTS`. List every relay your users add in
 Delta Chat: a profile with several relays connects to each of them. The bridge publishes the list at
-`<bridge>/policy`; the client offers only those relays for new addresses, names them on the login
-form and marks the profile's other relays in the settings.
+`<bridge>/policy`; the client lists those relays on the first screen of its setup, before the
+passphrase, offers only them for new addresses, names them on the login form and marks the profile's
+other relays in the settings. Without a restriction and without `LOCAL_BRIDGE=1` that screen is left
+out, and so is it for an invite link whose relay the bridge connects to.
 
 With `LOCAL_BRIDGE=1`, users reach the other relays through a bridge on their own computer
 ([local bridge](local-bridge.md)): their traffic to those relays leaves from their own address, not
 from your server's. The setting adds `127.0.0.1` and `localhost` to the CSP's `connect-src`, and the
-client then offers the setup where a relay is refused.
+client then offers the setup on that first screen and wherever a relay is refused.
 
 ### Images
 

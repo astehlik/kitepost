@@ -3,7 +3,7 @@ import { DcClient } from '../../dc/client';
 import { handoffAvailable } from '../../dc/handoff';
 import { t } from '../../i18n';
 import { Store } from '../../store';
-import { handoffBase, runtime, serverConnection } from '../lib/config';
+import { handoffBase, runtime } from '../lib/config';
 import { createOnAnyRelay } from '../dialogs/relays';
 import { WAY_ICONS } from '../icons';
 import { screen } from './screen';
@@ -16,31 +16,22 @@ import { ActionCard } from '../components/ActionCard';
 import { Field } from '../components/Field';
 import { StepActions } from '../components/StepActions';
 import { RelayChoice } from '../components/RelayChoice';
-import {
-  LocalBridgeRequired,
-  localBridgeNote,
-  localBridgeOffer,
-  needsLocalBridge,
-  setupLocalBridge,
-} from './local-bridge-offer';
+import { LocalBridgeRequired, localBridgeOffer, needsLocalBridge } from './local-bridge-offer';
+import { connectionLink, forgetConnection, renderConnection, setupConnection } from './connection';
+import { leaveSetupUrl, setupStep, showStepInUrl } from './route';
 
 type Way = keyof typeof WAY_ICONS;
 
 const ALL_WAYS: Way[] = ['new', 'deltaChat', 'otherBrowser', 'login'];
-const ways = () => (serverConnection.canCreateAddress() ? ALL_WAYS : ALL_WAYS.filter(w => w !== 'new'));
+const ways = () => (setupConnection.value.canCreateAddress() ? ALL_WAYS : ALL_WAYS.filter(w => w !== 'new'));
 
-/** The chosen way lives in the URL, so a reload or the browser's back button keeps the step. */
 function wayFromUrl(): Way | undefined {
-  const m = /^#setup=(\w+)$/.exec(location.hash);
-  return m && (ways() as string[]).includes(m[1]) ? (m[1] as Way) : undefined;
+  const step = setupStep();
+  return step && (ways() as string[]).includes(step) ? (step as Way) : undefined;
 }
 
-function showWayInUrl(way?: Way) {
-  if (wayFromUrl() === way) return;
-  history.pushState(null, '', location.pathname + location.search + (way ? `#setup=${way}` : ''));
-}
-
-export const leaveSetupUrl = () => history.replaceState(null, '', location.pathname + location.search);
+/** What the profile forms keep while the connection is changed. */
+const draft = { name: ref(''), addr: ref(''), password: ref('') };
 
 addEventListener('popstate', () => {
   if (onboarding.setupStore && document.querySelector('.onboarding')) renderAccountSetup(onboarding.setupStore);
@@ -49,6 +40,7 @@ addEventListener('popstate', () => {
 /** First step: the ways to start, each explained, before anything is asked. */
 export function renderAccountSetup(store: Store) {
   onboarding.setupStore = store;
+  if (setupStep() === 'connection') return renderConnection(store);
   // An invite or transfer link already decides the way.
   if (onboarding.login) return renderWay(store, 'login');
   if (onboarding.transfer) return renderWay(store, 'otherBrowser');
@@ -67,38 +59,30 @@ export function renderAccountSetup(store: Store) {
           />
         ))}
       </div>
-      {serverConnection.newAddressRelays()?.length === 0 ? (
+      {setupConnection.value.newAddressRelays()?.length === 0 ? (
         <p class="hint">{t(runtime.localBridge ? 'way.newInviteLocal' : 'way.newInvite')}</p>
       ) : null}
+      <p class="hint connection-summary">
+        {connectionSummary()} {connectionLink(store, t('connection.change'))}
+      </p>
     </nav>
   ));
 }
 
-/** The bridge address under "Advanced", with `extra` fields before it. */
-export function bridgeSettings() {
-  const bridge = ref(runtime.bridgeUrl);
-  return {
-    url: () => bridge.value.trim() || runtime.bridgeUrl,
-    render: (...extra: unknown[]) => (
-      <details>
-        <summary>{t('setup.advanced')}</summary>
-        {extra}
-        <Field label={t('setup.bridge')} hint={t('setup.bridgeHint')}>
-          <input type="text" spellcheck="false" {...bind(bridge)} />
-        </Field>
-      </details>
-    ),
-  };
+function connectionSummary() {
+  const { server: url, local } = setupConnection.value.bridges;
+  const server = url === runtime.bridgeUrl ? t('connection.thisServer') : url;
+  return local ? t('connection.summaryLocal', { server, url: local }) : t('connection.summary', { server });
 }
 
 /** Second step: what the chosen way needs. */
 function renderWay(store: Store, way: Way) {
   const fromInvite = !!onboarding.login;
-  if (!fromInvite) showWayInUrl(way);
+  if (!fromInvite) showStepInUrl(way);
   const back = fromInvite
     ? undefined
     : () => {
-        showWayInUrl();
+        showStepInUrl();
         renderAccountSetup(store);
       };
   const content = way === 'new' || way === 'login' ? profileForm(store, way, back) : importView(store, way, back);
@@ -116,29 +100,31 @@ function renderWay(store: Store, way: Way) {
 async function finishSetup(client: DcClient) {
   onboarding.login = undefined;
   onboarding.setupStore = undefined;
+  draft.name.value = draft.addr.value = draft.password.value = '';
+  forgetConnection();
   leaveSetupUrl();
   renderPhoneSetup(client, await handoffAvailable(handoffBase(), client.config.addr));
 }
 
 function profileForm(store: Store, way: 'new' | 'login', back?: () => void) {
   const fromInvite = !!onboarding.login;
-  const name = ref('');
-  const addr = ref(onboarding.login?.addr ?? '');
-  const password = ref(onboarding.login?.password ?? '');
-  const connection = serverConnection;
+  const { name, addr, password } = draft;
+  if (onboarding.login) {
+    addr.value = onboarding.login.addr;
+    password.value = onboarding.login.password;
+  }
+  const connection = setupConnection.value;
   const viaLocal = way === 'new' && connection.newAddressViaLocalBridge();
   const fixedRelays = viaLocal ? undefined : connection.newAddressRelays();
   const relay = ref(connection.newAddressDefault());
   const autoRelay = !fixedRelays && !relay.value && connection.autoRelayCandidates().length > 0;
   const status = ref<string>();
-  const advanced = bridgeSettings();
-  const bridges = () => ({ server: advanced.url(), local: setupLocalBridge.value });
   const form = formJob();
   const setup = (params: { addr: string; password: string }) =>
     DcClient.setup(store, {
       ...params,
       displayName: name.value,
-      bridges: bridges(),
+      bridges: setupConnection.value.bridges,
     });
   const createOn = (host: string) => {
     status.value = t('setup.creatingOn', { host });
@@ -146,14 +132,14 @@ function profileForm(store: Store, way: 'new' | 'login', back?: () => void) {
   };
   const createAutomatically = () => {
     status.value = t('setup.searchingRelay');
-    return createOnAnyRelay(bridges(), connection.autoRelayCandidates(), createOn);
+    return createOnAnyRelay(setupConnection.value.bridges, connection.autoRelayCandidates(), createOn);
   };
   const formEl = ref<HTMLFormElement>();
   const localBridge = ref(false);
   const submit = form.submit(async () => {
     localBridge.value = false;
     try {
-      if (viaLocal && !setupLocalBridge.value) throw new LocalBridgeRequired();
+      if (viaLocal && !setupConnection.value.bridges.local) throw new LocalBridgeRequired();
       const host = relay.value.trim().toLowerCase();
       const client =
         way === 'login'
@@ -194,19 +180,34 @@ function profileForm(store: Store, way: 'new' | 'login', back?: () => void) {
         </small>
       </label>
     );
+    const otherRelay = (text?: string, label = t('connection.otherRelay')) => (
+      <p class="hint">
+        {text ? `${text} ` : null}
+        {connectionLink(store, label)}
+      </p>
+    );
+    const newRelay = viaLocal
+      ? [otherRelay(t('setup.newViaLocal'), t('connection.setUpLocal')), relayField]
+      : fixedRelays?.length === 1
+        ? otherRelay(t('setup.relayFixed', { host: fixedRelays[0] }))
+        : fixedRelays
+          ? [
+              <RelayChoice
+                hosts={fixedRelays}
+                value={relay.value}
+                onChange={h => {
+                  relay.value = h;
+                }}
+              />,
+              otherRelay(),
+            ]
+          : relayField;
     return (
       <form class={form.busy.value ? 'busy' : ''} onSubmit={submit} ref={formEl}>
         {way === 'new' ? <p>{t('setup.newText')}</p> : fromInvite ? null : <p>{t('setup.existingHint')}</p>}
         {way === 'login'
           ? [
-              <Field
-                label={t('setup.email')}
-                hint={
-                  !fromInvite && connection.policy?.hosts.length
-                    ? t('setup.allowedRelays', { hosts: connection.policy.hosts.join(', ') })
-                    : undefined
-                }
-              >
+              <Field label={t('setup.email')}>
                 <input
                   type="text"
                   inputmode="email"
@@ -217,31 +218,15 @@ function profileForm(store: Store, way: 'new' | 'login', back?: () => void) {
                   {...bind(addr)}
                 />
               </Field>,
-              !fromInvite && connection.policy?.hosts.length ? localBridgeNote() : null,
+              !fromInvite && !connection.reachesAnyRelay()
+                ? otherRelay(t('setup.allowedRelays', { hosts: (connection.policy?.hosts ?? []).join(', ') }))
+                : null,
               <Field label={t('setup.password')}>
                 <input type="password" autocomplete="current-password" required {...bind(password)} />
               </Field>,
               nameField,
             ]
-          : [
-              nameField,
-              fixedRelays ? (
-                <RelayChoice
-                  hosts={fixedRelays}
-                  value={relay.value}
-                  onChange={h => {
-                    relay.value = h;
-                  }}
-                />
-              ) : viaLocal ? (
-                localBridgeNote(t('setup.newViaLocal'))
-              ) : autoRelay ? (
-                <p class="hint">{t('setup.relayAuto')}</p>
-              ) : (
-                relayField
-              ),
-            ]}
-        {advanced.render(way === 'new' && autoRelay ? relayField : null)}
+          : [nameField, newRelay]}
         <p class="hint" hidden={!status.value}>
           {status.value}
         </p>
