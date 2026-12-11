@@ -14,7 +14,7 @@ export const de: Record<keyof typeof en, string> = {
   block: 'Blockieren',
   me: 'Ich',
 
-  'unlock.title': 'Postmännche entsperren',
+  'unlock.title': 'Es Postmännche entsperren',
   'unlock.button': 'Entsperren',
   'loading.title': 'Deine Chats werden geöffnet',
   'loading.hint': 'Große Profile brauchen einige Sekunden.',
@@ -28,11 +28,11 @@ export const de: Record<keyof typeof en, string> = {
   'remember.label': 'In diesem Browser entsperrt bleiben',
   'remember.hint':
     'Dieser Browser öffnet deine Chats dann ohne Passphrase. Wer dieses Browserprofil benutzen kann, kann sie lesen. Nutze das nur auf deinem eigenen Gerät.',
-  'update.available': 'Eine neue Version von Postmännche ist verfügbar.',
+  'update.available': 'Eine neue Version vom Postmännche ist verfügbar.',
   'update.hint': 'Ohne „In diesem Browser entsperrt bleiben“ brauchst du danach wieder deine Passphrase.',
   'update.reload': 'Neu laden',
   'integrity.blocked':
-    'Der Server hat eine Datei geliefert, die von dieser Postmännche-Version abweicht. Sie wurde blockiert.',
+    'Der Server hat eine Datei geliefert, die von dieser Version vom Postmännche abweicht. Sie wurde blockiert.',
   'integrity.hint':
     'Das kann an einem Proxy liegen, der Dateien verändert, oder an einem manipulierten Server. Lade die Seite neu; wenn es wieder passiert, sag dem Betreiber dieses Servers Bescheid.',
 
@@ -45,7 +45,7 @@ export const de: Record<keyof typeof en, string> = {
   'passphrase.title': 'Dein Briefkasteschlüssl',
   'connection.title': 'Sach em Postmännche, wo’s hin muss …',
   'connection.intro':
-    'Postmännche erreicht dein Chatmail-Relay über eine Bridge auf diesem Server. Sie leitet die verschlüsselte Verbindung nur weiter und kann sie nicht lesen.',
+    'Es Postmännche erreicht dein Chatmail-Relay über eine Bridge auf diesem Server. Sie leitet die verschlüsselte Verbindung nur weiter und kann sie nicht lesen.',
   'connection.anyRelay': 'Dieser Server verbindet sich mit jedem Chatmail-Relay.',
   'connection.onlyRelays': 'Dieser Server verbindet sich nur mit diesen Relays:',
   'connection.invite':
@@ -314,7 +314,7 @@ export const de: Record<keyof typeof en, string> = {
   'attach.file': 'Datei',
   'webxdc.poll': 'Umfrage',
   'webxdc.open': 'App öffnen',
-  'webxdc.unsupported': 'Postmännche führt nur ausgewählte Apps aus. Öffne diese in Delta Chat.',
+  'webxdc.unsupported': 'Es Postmännche führt nur ausgewählte Apps aus. Öffne diese in Delta Chat.',
   'chat.send': 'Senden',
   'chat.tooLargeTitle': 'Datei zu groß',
   'chat.tooLargeText': 'Es können Dateien bis 10 MB gesendet werden.',
@@ -345,7 +345,7 @@ export const de: Record<keyof typeof en, string> = {
   'call.unmute': 'Stummschaltung aufheben',
   'call.cameraOn': 'Kamera einschalten',
   'call.cameraOff': 'Kamera ausschalten',
-  'call.noMicrophone': 'Das Mikrofon ist nicht verfügbar. Erlaube Postmännche im Browser, es zu verwenden.',
+  'call.noMicrophone': 'Das Mikrofon ist nicht verfügbar. Erlaube em Postmännche im Browser, es zu verwenden.',
   'call.noCamera': 'Die Kamera ist nicht verfügbar.',
   'call.unsupported': 'Dieser Browser kann keine Anrufe führen.',
   'notify.reacted': '{name} hat mit {reaction} auf deine Nachricht reagiert',
@@ -584,7 +584,7 @@ export const de: Record<keyof typeof en, string> = {
   'localBridge.title': 'Bridge auf diesem Computer',
   'localBridge.use': 'Bridge auf diesem Computer verwenden',
   'localBridge.intro':
-    'Dieser Server verbindet sich nur mit bestimmten Relays. Ein kleines Programm auf deinem Computer kann Postmännche mit den anderen verbinden: Die Verbindung läuft dann über deinen eigenen Internetzugang. Das Programm reicht nur verschlüsselte Daten weiter.',
+    'Dieser Server verbindet sich nur mit bestimmten Relays. Ein kleines Programm auf deinem Computer kann es Postmännche mit den anderen verbinden: Die Verbindung läuft dann über deinen eigenen Internetzugang. Das Programm reicht nur verschlüsselte Daten weiter.',
   'localBridge.system': 'Dein System',
   'localBridge.download': 'Lade die Bridge herunter:',
   'localBridge.runTerminal': 'Öffne ein Terminal und starte sie:',
@@ -594,7 +594,7 @@ export const de: Record<keyof typeof en, string> = {
   'localBridge.windowsWarning':
     'Windows warnt vielleicht, dass das Programm unbekannt ist. Wähle „Weitere Informationen“ und dann „Trotzdem ausführen“.',
   'localBridge.keepOpen':
-    'Lass das Fenster offen, solange du Postmännche nutzt. Wenn dein Browser fragt, ob diese Seite auf Geräte in deinem lokalen Netzwerk zugreifen darf, erlaube es.',
+    'Lass das Fenster offen, solange du es Postmännche nutzt. Wenn dein Browser fragt, ob diese Seite auf Geräte in deinem lokalen Netzwerk zugreifen darf, erlaube es.',
   'localBridge.autostart': 'Mit diesem Computer starten',
   'localBridge.runsInBackground':
     'Die Bridge läuft dann im Hintergrund und startet ab jetzt mit deinem Computer. Wenn dein Browser fragt, ob diese Seite auf Geräte in deinem lokalen Netzwerk zugreifen darf, erlaube es.',
@@ -611,7 +611,7 @@ export const de: Record<keyof typeof en, string> = {
     'Die Bridge auf diesem Computer läuft nicht. Nachrichten an {addrs} kommen erst an, wenn sie wieder läuft.',
   'localBridge.howToStart': 'Bridge starten',
   'localBridge.tooOld':
-    'Die Bridge unter {url} ist zu alt für diese Version von Postmännche. Lade sie neu herunter und starte die neue.',
+    'Die Bridge unter {url} ist zu alt für diese Version vom Postmännche. Lade sie neu herunter und starte die neue.',
   'localBridge.forRelays': 'Dein Profil nutzt Relays, mit denen sich dieser Server nicht verbindet: {hosts}.',
   'localBridge.current':
     'Relays, mit denen sich dieser Server nicht verbindet, laufen über die Bridge auf diesem Computer ({url}).',

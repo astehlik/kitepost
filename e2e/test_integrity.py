@@ -83,7 +83,7 @@ def test_start_error_without_the_script_names_the_connection(page):
     page.context.add_cookies([{"name": "postmaennche_lang", "value": "de", "url": URL}])
     page.route("**/assets/index-*.js", lambda route: route.abort())
     page.goto(URL)
-    expect(page.get_by_role("alert").get_by_role("heading")).to_have_text("Postmännche konnte nicht geladen werden.")
+    expect(page.get_by_role("alert").get_by_role("heading")).to_have_text("Es Postmännche konnte nicht geladen werden.")
 
 
 def test_app_starts_below_the_error_when_only_a_style_is_altered(page):
