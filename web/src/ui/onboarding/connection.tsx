@@ -94,7 +94,7 @@ export function renderConnection(store?: Store) {
     renderPassphraseSetup();
   });
 
-  screen({ title: () => t(store ? 'connection.title' : 'welcome.title'), focus: '.step-forward button' }, () => {
+  screen({ title: () => t('connection.title'), focus: '.step-forward button' }, () => {
     const c = setupConnection.value;
     const hosts = c.serverPolicy?.hosts ?? [];
     const local = c.bridges.local;

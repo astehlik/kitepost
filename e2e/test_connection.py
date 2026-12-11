@@ -28,7 +28,7 @@ def test_connection_comes_before_the_passphrase(page):
     restrict(page, [RELAY, "b.example.org"], defaultRelay=RELAY, signup="invite", localBridge=True)
     page.goto(URL)
     connection = page.locator("form.connection")
-    expect(page.get_by_role("heading", name="Welcome to Postmännche")).to_be_visible()
+    expect(page.get_by_role("heading", name="Show the postman the way …")).to_be_visible()
     expect(connection.locator(".relay-list li")).to_have_text([RELAY, "b.example.org"])
     expect(connection).to_contain_text(f"A new address on {RELAY} needs an invite link.")
     expect(connection.get_by_role("button", name="Use a bridge on this computer")).to_be_visible()
@@ -69,7 +69,7 @@ def test_changing_the_connection_keeps_what_was_typed(page):
     form.get_by_role("button", name="Use another relay").click()
 
     connection = page.locator("form.connection")
-    expect(page.get_by_role("heading", name="Connection")).to_be_visible()
+    expect(page.get_by_role("heading", name="Show the postman the way …")).to_be_visible()
     expect(page).to_have_url(re.compile("#setup=connection$"))
     connection.get_by_role("button", name="Done").click()
     expect(page.get_by_role("heading", name="Create a new profile")).to_be_visible()

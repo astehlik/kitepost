@@ -39,7 +39,7 @@ export const en = {
   'passphrase.repeat': 'Repeat passphrase',
   'passphrase.mismatch': 'Passphrases do not match',
   'passphrase.title': 'Choose a passphrase',
-  'connection.title': 'Connection',
+  'connection.title': 'Show the postman the way …',
   'connection.intro':
     'Postmännche reaches your chatmail relay through a bridge on this server. It only forwards the encrypted connection and cannot read it.',
   'connection.anyRelay': 'This server connects to every chatmail relay.',

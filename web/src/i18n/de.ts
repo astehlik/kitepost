@@ -44,7 +44,7 @@ export const de: Record<keyof typeof en, string> = {
   'passphrase.repeat': 'Passphrase wiederholen',
   'passphrase.mismatch': 'Die Passphrasen stimmen nicht überein',
   'passphrase.title': 'Passphrase wählen',
-  'connection.title': 'Verbindung',
+  'connection.title': 'Sach em Postmännche, wo’s hin muss …',
   'connection.intro':
     'Postmännche erreicht dein Chatmail-Relay über eine Bridge auf diesem Server. Sie leitet die verschlüsselte Verbindung nur weiter und kann sie nicht lesen.',
   'connection.anyRelay': 'Dieser Server verbindet sich mit jedem Chatmail-Relay.',
