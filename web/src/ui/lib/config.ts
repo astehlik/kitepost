@@ -1,62 +1,109 @@
 import { RELAY_CANDIDATES } from '../../dc/autorelay';
 import { bridgePolicy, fixedRelays, relayAllowed, type BridgePolicy } from '../../net/policy';
+import type { Bridges } from '../../net/route';
 
-// Relative so the client works under any subdirectory, e.g. /app/ -> /bridge.
-export let DEFAULT_RELAY = '';
-export let DEFAULT_BRIDGE = '../bridge';
-export let HANDOFF_URL = '../join/';
-/** "invite": the default relay creates no addresses without an invite (`chatmail-nocreate`). */
-export let SIGNUP: 'open' | 'invite' = 'open';
-/** The server lets users connect further relays through a bridge on their own computer. */
-export let LOCAL_BRIDGE = false;
+/** The server's settings from `config.json`. */
+export interface RuntimeConfig {
+  bridgeUrl: string;
+  /** Suggested for new addresses. */
+  defaultRelay: string;
+  /** Empty when the server offers no handoff. */
+  handoffUrl: string;
+  /** "invite": the default relay creates no addresses without an invite (`chatmail-nocreate`). */
+  signup: 'open' | 'invite';
+  /** The server lets users connect further relays through a bridge on their own computer. */
+  localBridge: boolean;
+}
+
+const DEFAULTS: RuntimeConfig = {
+  // Relative so the client works under any subdirectory, e.g. /app/ -> /bridge.
+  bridgeUrl: '../bridge',
+  defaultRelay: '',
+  handoffUrl: '../join/',
+  signup: 'open',
+  localBridge: false,
+};
+
+export let runtime: Readonly<RuntimeConfig> = Object.freeze({ ...DEFAULTS });
+
 /** Where `postmaennche-bridge --origin <url>` listens unless told otherwise. */
 export const LOCAL_BRIDGE_DEFAULT = 'ws://127.0.0.1:8793/';
-/** The relays the default bridge connects to, if it says so. */
-export let BRIDGE_POLICY: BridgePolicy | undefined;
+
+/** The bridges a profile goes through and the relays they reach. */
+export class Connection {
+  constructor(
+    readonly bridges: Bridges,
+    /** With a bridge on this computer every relay is reachable, so its hosts are empty. */
+    readonly policy: BridgePolicy | undefined,
+  ) {}
+
+  static async of(bridges: Bridges) {
+    return new Connection(bridges, bridges.local ? { hosts: [] } : await bridgePolicy(bridges.server));
+  }
+
+  reaches(host: string) {
+    return relayAllowed(this.policy, host);
+  }
+
+  private openForNew(host: string) {
+    return this.reaches(host) && !(runtime.signup === 'invite' && host === runtime.defaultRelay);
+  }
+
+  /** The relays a new address can be chosen from, or undefined when any host can be typed in. */
+  newAddressRelays() {
+    return fixedRelays(this.policy)?.filter(h => this.openForNew(h));
+  }
+
+  /** No relay of the server's bridge takes new addresses, so they go to others through the local bridge. */
+  newAddressViaLocalBridge() {
+    return runtime.localBridge && this.newAddressRelays()?.length === 0;
+  }
+
+  /** The relay suggested for a new address; empty picks one automatically. */
+  newAddressDefault() {
+    if (this.newAddressViaLocalBridge()) return '';
+    const fixed = this.newAddressRelays();
+    const relay = runtime.defaultRelay;
+    if (fixed) return fixed.includes(relay) ? relay : (fixed[0] ?? '');
+    return this.openForNew(relay) ? relay : '';
+  }
+
+  autoRelayCandidates() {
+    return this.newAddressViaLocalBridge()
+      ? RELAY_CANDIDATES.filter(h => !(runtime.signup === 'invite' && h === runtime.defaultRelay))
+      : RELAY_CANDIDATES.filter(h => this.openForNew(h));
+  }
+
+  canCreateAddress() {
+    return this.newAddressRelays()?.length !== 0 || runtime.localBridge;
+  }
+}
+
+/** The server's own bridge, without a bridge on this computer. */
+export let serverConnection = new Connection({ server: DEFAULTS.bridgeUrl }, undefined);
 
 export async function loadRuntimeConfig() {
   try {
     const res = await fetch('./config.json', { cache: 'no-store' });
-    if (res.ok) {
-      const cfg = await res.json();
-      if (typeof cfg.bridgeUrl === 'string' && cfg.bridgeUrl) DEFAULT_BRIDGE = cfg.bridgeUrl;
-      if (typeof cfg.defaultRelay === 'string' && cfg.defaultRelay) DEFAULT_RELAY = cfg.defaultRelay;
-      if (typeof cfg.handoffUrl === 'string') HANDOFF_URL = cfg.handoffUrl;
-      if (cfg.signup === 'invite') SIGNUP = 'invite';
-      LOCAL_BRIDGE = cfg.localBridge === true;
-    }
+    if (res.ok) runtime = Object.freeze(parse((await res.json()) as Record<string, unknown>));
   } catch {
     // Optional file.
   }
-  BRIDGE_POLICY = await bridgePolicy(DEFAULT_BRIDGE);
+  serverConnection = await Connection.of({ server: runtime.bridgeUrl });
 }
 
-const openForNew = (policy: BridgePolicy | undefined, host: string) =>
-  relayAllowed(policy, host) && !(SIGNUP === 'invite' && host === DEFAULT_RELAY);
-
-/** The relays a new address can be chosen from, or undefined when any host can be typed in. */
-export const newAddressRelays = (policy = BRIDGE_POLICY) => fixedRelays(policy)?.filter(h => openForNew(policy, h));
-
-/** No relay of the server's bridge takes new addresses, so they go to others through the local bridge. */
-export const newAddressViaLocalBridge = (policy = BRIDGE_POLICY) =>
-  LOCAL_BRIDGE && newAddressRelays(policy)?.length === 0;
-
-/** The relay suggested for a new address; empty picks one automatically. */
-export function newAddressDefault(policy = BRIDGE_POLICY) {
-  if (newAddressViaLocalBridge(policy)) return '';
-  const fixed = newAddressRelays(policy);
-  if (fixed) return fixed.includes(DEFAULT_RELAY) ? DEFAULT_RELAY : (fixed[0] ?? '');
-  return openForNew(policy, DEFAULT_RELAY) ? DEFAULT_RELAY : '';
+function parse(cfg: Record<string, unknown>): RuntimeConfig {
+  const text = (v: unknown) => (typeof v === 'string' ? v : undefined);
+  return {
+    bridgeUrl: text(cfg.bridgeUrl) || DEFAULTS.bridgeUrl,
+    defaultRelay: text(cfg.defaultRelay) || DEFAULTS.defaultRelay,
+    handoffUrl: text(cfg.handoffUrl) ?? DEFAULTS.handoffUrl,
+    signup: cfg.signup === 'invite' ? 'invite' : 'open',
+    localBridge: cfg.localBridge === true,
+  };
 }
 
-export const autoRelayCandidates = (policy = BRIDGE_POLICY) =>
-  newAddressViaLocalBridge(policy)
-    ? RELAY_CANDIDATES.filter(h => !(SIGNUP === 'invite' && h === DEFAULT_RELAY))
-    : RELAY_CANDIDATES.filter(h => openForNew(policy, h));
-
-export const canCreateAddress = () => newAddressRelays()?.length !== 0 || LOCAL_BRIDGE;
-
-export const handoffBase = () => (HANDOFF_URL ? new URL(HANDOFF_URL, location.href).href : '');
+export const handoffBase = () => (runtime.handoffUrl ? new URL(runtime.handoffUrl, location.href).href : '');
 
 export let canHandoff = false;
 export const setCanHandoff = (v: boolean) => {

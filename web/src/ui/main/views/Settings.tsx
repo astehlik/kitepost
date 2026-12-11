@@ -1,7 +1,7 @@
 import { defineComponent, ref, watch } from 'vue';
 import { MAX_RELAYS } from '../../../dc/client';
 import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../../../i18n';
-import { canHandoff, LOCAL_BRIDGE } from '../../lib/config';
+import { canHandoff, runtime } from '../../lib/config';
 import { localBridgeDialog } from '../../dialogs/local-bridge';
 import { bridgePolicy, relayAllowed, type BridgePolicy } from '../../../net/policy';
 import { addRelayDialog, editRelayDialog } from '../../dialogs/relays';
@@ -145,7 +145,7 @@ export const SettingsView = defineComponent({
               </li>
             ))}
           </ul>
-          {LOCAL_BRIDGE && local && addrs.every(viaServer) ? (
+          {runtime.localBridge && local && addrs.every(viaServer) ? (
             <div class="local-bridge-status">
               <p>{t('localBridge.unused', { url: local })}</p>
               <div class="row">
@@ -154,7 +154,7 @@ export const SettingsView = defineComponent({
                 </button>
               </div>
             </div>
-          ) : LOCAL_BRIDGE && local ? (
+          ) : runtime.localBridge && local ? (
             <div class="local-bridge-status">
               <p>{t('localBridge.current', { url: local })}</p>
               <div class="row">
@@ -163,7 +163,7 @@ export const SettingsView = defineComponent({
                 </button>
               </div>
             </div>
-          ) : LOCAL_BRIDGE && !addrs.every(viaServer) ? (
+          ) : runtime.localBridge && !addrs.every(viaServer) ? (
             <div class="row">
               <button type="button" onClick={setUpLocal}>
                 {t('localBridge.use')}

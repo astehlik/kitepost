@@ -3,9 +3,8 @@ import { NoRelayReachable, onFirstWorkingRelay } from '../../dc/autorelay';
 import type { DcClient } from '../../dc/client';
 import { t } from '../../i18n';
 import { ImapClient } from '../../net/imap';
-import { bridgePolicy } from '../../net/policy';
 import { viaBridge, type Bridges } from '../../net/route';
-import { autoRelayCandidates, newAddressDefault, newAddressRelays } from '../lib/config';
+import { Connection } from '../lib/config';
 import { dialog } from '../overlays/dialog';
 import { randomAlnum } from '../lib/encoding';
 import { inputValue } from '../lib/dom';
@@ -56,12 +55,12 @@ export function editRelayDialog(ov: Overlays, client: DcClient, addr: string) {
 
 /** Like the setup: a new random address on a chatmail relay, or the login of an existing address. */
 export async function addRelayDialog(ov: Overlays, client: DcClient) {
-  // With a bridge on this computer, every relay can be reached.
-  const policy = client.config.bridges.local ? { hosts: [] } : await bridgePolicy(client.config.bridges.server);
+  const connection = await Connection.of(client.config.bridges);
+  const policy = connection.policy;
   const used = new Set(client.selfAddrs().map(a => a.split('@')[1]));
-  const fixed = newAddressRelays(policy)?.filter(h => !used.has(h));
-  const suggested = fixed ? '' : newAddressDefault(policy);
-  const candidates = autoRelayCandidates(policy).filter(c => !used.has(c));
+  const fixed = connection.newAddressRelays()?.filter(h => !used.has(h));
+  const suggested = fixed ? '' : connection.newAddressDefault();
+  const candidates = connection.autoRelayCandidates().filter(c => !used.has(c));
   const onlyExisting = fixed?.length === 0;
   const form = reactive({ relay: fixed?.[0] ?? '', existing: onlyExisting, addr: '', password: '' });
   const bind = (key: 'relay' | 'addr' | 'password') => ({

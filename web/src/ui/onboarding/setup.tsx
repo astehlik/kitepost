@@ -3,17 +3,7 @@ import { DcClient } from '../../dc/client';
 import { handoffAvailable } from '../../dc/handoff';
 import { t } from '../../i18n';
 import { Store } from '../../store';
-import {
-  autoRelayCandidates,
-  BRIDGE_POLICY,
-  canCreateAddress,
-  LOCAL_BRIDGE,
-  newAddressViaLocalBridge,
-  DEFAULT_BRIDGE,
-  handoffBase,
-  newAddressDefault,
-  newAddressRelays,
-} from '../lib/config';
+import { handoffBase, runtime, serverConnection } from '../lib/config';
 import { createOnAnyRelay } from '../dialogs/relays';
 import { WAY_ICONS } from '../icons';
 import { screen } from './screen';
@@ -37,7 +27,7 @@ import {
 type Way = keyof typeof WAY_ICONS;
 
 const ALL_WAYS: Way[] = ['new', 'deltaChat', 'otherBrowser', 'login'];
-const ways = () => (canCreateAddress() ? ALL_WAYS : ALL_WAYS.filter(w => w !== 'new'));
+const ways = () => (serverConnection.canCreateAddress() ? ALL_WAYS : ALL_WAYS.filter(w => w !== 'new'));
 
 /** The chosen way lives in the URL, so a reload or the browser's back button keeps the step. */
 function wayFromUrl(): Way | undefined {
@@ -77,8 +67,8 @@ export function renderAccountSetup(store: Store) {
           />
         ))}
       </div>
-      {newAddressRelays()?.length === 0 ? (
-        <p class="hint">{t(LOCAL_BRIDGE ? 'way.newInviteLocal' : 'way.newInvite')}</p>
+      {serverConnection.newAddressRelays()?.length === 0 ? (
+        <p class="hint">{t(runtime.localBridge ? 'way.newInviteLocal' : 'way.newInvite')}</p>
       ) : null}
     </nav>
   ));
@@ -86,9 +76,9 @@ export function renderAccountSetup(store: Store) {
 
 /** The bridge address under "Advanced", with `extra` fields before it. */
 export function bridgeSettings() {
-  const bridge = ref(DEFAULT_BRIDGE);
+  const bridge = ref(runtime.bridgeUrl);
   return {
-    url: () => bridge.value.trim() || DEFAULT_BRIDGE,
+    url: () => bridge.value.trim() || runtime.bridgeUrl,
     render: (...extra: unknown[]) => (
       <details>
         <summary>{t('setup.advanced')}</summary>
@@ -135,10 +125,11 @@ function profileForm(store: Store, way: 'new' | 'login', back?: () => void) {
   const name = ref('');
   const addr = ref(onboarding.login?.addr ?? '');
   const password = ref(onboarding.login?.password ?? '');
-  const viaLocal = way === 'new' && newAddressViaLocalBridge();
-  const fixedRelays = viaLocal ? undefined : newAddressRelays();
-  const relay = ref(newAddressDefault());
-  const autoRelay = !fixedRelays && !relay.value && autoRelayCandidates().length > 0;
+  const connection = serverConnection;
+  const viaLocal = way === 'new' && connection.newAddressViaLocalBridge();
+  const fixedRelays = viaLocal ? undefined : connection.newAddressRelays();
+  const relay = ref(connection.newAddressDefault());
+  const autoRelay = !fixedRelays && !relay.value && connection.autoRelayCandidates().length > 0;
   const status = ref<string>();
   const advanced = bridgeSettings();
   const bridges = () => ({ server: advanced.url(), local: setupLocalBridge.value });
@@ -155,7 +146,7 @@ function profileForm(store: Store, way: 'new' | 'login', back?: () => void) {
   };
   const createAutomatically = () => {
     status.value = t('setup.searchingRelay');
-    return createOnAnyRelay(bridges(), autoRelayCandidates(), createOn);
+    return createOnAnyRelay(bridges(), connection.autoRelayCandidates(), createOn);
   };
   const formEl = ref<HTMLFormElement>();
   const localBridge = ref(false);
@@ -211,8 +202,8 @@ function profileForm(store: Store, way: 'new' | 'login', back?: () => void) {
               <Field
                 label={t('setup.email')}
                 hint={
-                  !fromInvite && BRIDGE_POLICY?.hosts.length
-                    ? t('setup.allowedRelays', { hosts: BRIDGE_POLICY.hosts.join(', ') })
+                  !fromInvite && connection.policy?.hosts.length
+                    ? t('setup.allowedRelays', { hosts: connection.policy.hosts.join(', ') })
                     : undefined
                 }
               >
@@ -226,7 +217,7 @@ function profileForm(store: Store, way: 'new' | 'login', back?: () => void) {
                   {...bind(addr)}
                 />
               </Field>,
-              !fromInvite && BRIDGE_POLICY?.hosts.length ? localBridgeNote() : null,
+              !fromInvite && connection.policy?.hosts.length ? localBridgeNote() : null,
               <Field label={t('setup.password')}>
                 <input type="password" autocomplete="current-password" required {...bind(password)} />
               </Field>,

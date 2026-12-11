@@ -15,7 +15,7 @@ import {
   setupLocalBridge,
 } from './local-bridge-offer';
 import { bridgePolicy, relayAllowed } from '../../net/policy';
-import { LOCAL_BRIDGE } from '../lib/config';
+import { runtime } from '../lib/config';
 import { Store } from '../../store';
 import { importKeypair, publicKeyInfo } from '../../wasm';
 import { startMain } from '../main/MainView';
@@ -46,7 +46,7 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
       status.value = text;
     });
     // Asked before signing in: a transfer cannot be repeated once the other device stopped offering it.
-    if (LOCAL_BRIDGE && !setupLocalBridge.value) {
+    if (runtime.localBridge && !setupLocalBridge.value) {
       const policy = await bridgePolicy(advanced.url());
       const hosts = [profile.host, ...profile.extraRelays.map(r => r.host)];
       const refused = [...new Set(hosts.filter(h => !relayAllowed(policy, h)))];

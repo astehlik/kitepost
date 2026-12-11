@@ -2,7 +2,7 @@ import { ref } from 'vue';
 import { t } from '../../i18n';
 import { RelayNotAllowed } from '../../net/tlssocket';
 import { localBridgeDialog } from '../dialogs/local-bridge';
-import { LOCAL_BRIDGE } from '../lib/config';
+import { runtime } from '../lib/config';
 import { pageOverlays } from '../overlays/host';
 
 /** The bridge on this computer, once set up during the setup; the new profile keeps it. */
@@ -17,7 +17,7 @@ export class LocalBridgeRequired extends Error {
 
 /** Whether a failed setup can be repaired with a bridge on this computer. */
 export const needsLocalBridge = (e: unknown) =>
-  LOCAL_BRIDGE && (e instanceof RelayNotAllowed || e instanceof LocalBridgeRequired);
+  runtime.localBridge && (e instanceof RelayNotAllowed || e instanceof LocalBridgeRequired);
 
 const setUp = (then?: () => unknown) =>
   localBridgeDialog(pageOverlays(), setupLocalBridge.value, url => {
@@ -55,7 +55,7 @@ export function localBridgeOffer(retry: () => unknown) {
 
 /** Points out before anything fails that other relays work through a bridge on this computer. */
 export function localBridgeNote(intro = t('localBridge.otherRelays')) {
-  if (!LOCAL_BRIDGE) return null;
+  if (!runtime.localBridge) return null;
   const url = setupLocalBridge.value;
   return (
     <p class="hint local-bridge-note">
