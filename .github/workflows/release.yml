@@ -17,16 +17,42 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
+      contents: read
       packages: write # add tags to the images on ghcr.io
+    outputs:
+      commit: ${{ steps.find.outputs.commit }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # CI builds no images for commits that change only the docs; such a tag gets the images of the commit before.
+      - id: find
+        name: Find the tested images
+        run: |
+          for commit in $(git rev-list --first-parent --max-count=100 "$GITHUB_SHA"); do
+            if docker buildx imagetools inspect "ghcr.io/${GITHUB_REPOSITORY,,}-app:sha-$commit" >/dev/null 2>&1; then
+              if ! scripts/docs-only.sh "$commit" "$GITHUB_SHA"; then
+                echo "::error::$GITHUB_SHA has no tested images yet, and the newest ones ($commit) lack code changes"
+                exit 1
+              fi
+              echo "commit=$commit" | tee -a "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "::error::no tested images found for $GITHUB_SHA"
+          exit 1
+
       - name: Tag the tested images
         env:
+          COMMIT: ${{ steps.find.outputs.commit }}
           TAG: ${{ github.ref_name }}
         run: |
           version=${TAG#v}
@@ -40,7 +66,7 @@ jobs:
           fi
           for image in app bridge invite; do
             ref="ghcr.io/${GITHUB_REPOSITORY,,}-$image"
-            docker buildx imagetools create "${tags[@]/#/--tag=$ref:}" "$ref:sha-$GITHUB_SHA"
+            docker buildx imagetools create "${tags[@]/#/--tag=$ref:}" "$ref:sha-$COMMIT"
           done
 
   # The bridge for users' computers (docs/local-bridge.md), as a single executable per platform.
@@ -108,12 +134,14 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Read the web client from the app image
+        env:
+          COMMIT: ${{ needs.images.outputs.commit }}
         run: |
           mkdir -p work
-          id=$(docker create "ghcr.io/${GITHUB_REPOSITORY,,}-app:sha-$GITHUB_SHA")
+          id=$(docker create "ghcr.io/${GITHUB_REPOSITORY,,}-app:sha-$COMMIT")
           docker cp "$id:/usr/share/nginx/html" work/html
           docker rm "$id"
-          test "$(jq -r .commit work/html/build.json)" = "$GITHUB_SHA"
+          test "$(jq -r .commit work/html/build.json)" = "$COMMIT"
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -123,6 +151,7 @@ jobs:
 
       - name: Create the release
         env:
+          COMMIT: ${{ needs.images.outputs.commit }}
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
@@ -132,6 +161,10 @@ jobs:
           {
             echo "Build digest of the web client: \`$digest\`"
             echo
+            if [ "$COMMIT" != "$GITHUB_SHA" ]; then
+              echo "The images and the web client were built from commit $COMMIT; the commits after it change only the docs."
+              echo
+            fi
             echo "Postmännche shows it under Settings → Version. To check what a server delivers, run"
             echo "\`python3 scripts/verify-build.py https://<server>/<path of the app>/\`; it must print this digest."
             echo

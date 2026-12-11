@@ -39,6 +39,10 @@ CI publishes `ghcr.io/<owner>/postmaennche-{app,bridge,invite}` after all jobs o
 - `sha-<commit>`: every tested commit
 - `1.2.3`, `1.2`, `latest`: added when the tag `v1.2.3` is pushed on a tested commit
 
+Pushes that change only the docs (`docs/`, Markdown files in the root, `LICENSE`) skip the build
+and tests and publish nothing. A tag on such a commit gets the images of the last tested commit
+before it; the release notes then name that commit.
+
 ## Caddy on the host
 
 ```caddyfile
