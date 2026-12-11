@@ -27,6 +27,7 @@ const aborted = (signal: AbortSignal) =>
  */
 export async function receiveBackup(
   qr: string,
+  dialUrl: string | undefined,
   progress: (received: number, total: number) => void,
   importBackup: (backup: Blob) => Promise<void>,
   signal: AbortSignal,
@@ -37,6 +38,7 @@ export async function receiveBackup(
   let failure: unknown;
   await m.receive_backup(
     qr,
+    dialUrl,
     (chunk: Uint8Array, received: number, total: number) => {
       chunks.push(chunk);
       progress(received, total);
@@ -56,11 +58,13 @@ export async function receiveBackup(
 }
 
 /**
- * Offers `backup` to Delta Chat's "Add as second device" through the iroh relay at `relayUrl`.
+ * Offers `backup` to Delta Chat's "Add as second device" through the iroh relay at `relayUrl`,
+ * dialed at `dialUrl` if given.
  * `onQr` gets the code for the other device; resolves once it confirmed the transfer.
  */
 export async function provideBackup(
   relayUrl: string,
+  dialUrl: string | undefined,
   backup: Blob,
   onQr: (qr: string) => void,
   progress: (sent: number, total: number) => void,
@@ -70,6 +74,7 @@ export async function provideBackup(
   const cancel = aborted(signal);
   await m.provide_backup(
     relayUrl,
+    dialUrl,
     BACKUP_VERSION,
     backup.size,
     onQr,

@@ -45,6 +45,8 @@ export const en = {
   'connection.invite': 'A new address @{host} needs an invite link. Ask the person who runs this server.',
   'connection.inviteRelay':
     'Your invite is for {host}, which this server does not connect to. Set up the bridge on this computer to use it.',
+  'connection.transferRelay':
+    'The profile you are taking over uses {host}, which this server does not connect to. Set up the bridge on this computer for the transfer.',
   'setup.step.connection': 'Connection',
   'setup.step.passphrase': 'Passphrase',
   'setup.step.profile': 'Profile',
@@ -175,6 +177,10 @@ export const en = {
   'transfer.unreachable': 'The other device could not be reached through {host}. Is it still showing the code?',
   'transfer.blocked':
     'This server does not allow connections to {host}, which the other device uses for the transfer. Use a backup file instead.',
+  'transfer.sendBlocked':
+    'This server does not allow connections to {host}, which the transfer goes through. Export a backup instead and import it on the other device.',
+  'transfer.blockedLocal':
+    'This server does not connect to {host}, which the other device uses for the transfer. Set up the bridge on this computer to use it.',
   'transfer.hasProfile':
     'This browser already has a profile, so the transfer link was not used. To replace the profile, delete it here first.',
   'transfer.welcome': 'Choose a passphrase first. Then your profile is taken over from the other device.',

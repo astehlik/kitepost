@@ -106,7 +106,22 @@ fn without_trailing_dot(relay_url: &RelayUrl) -> Result<RelayUrl> {
     ))?)
 }
 
-async fn receive(qr: &str, on_data: &Function, confirm: &Function, cancel: Promise) -> Result<()> {
+/// The URL the endpoint connects to for `relay_url`: `dial_url` forwards to it, e.g. a bridge on
+/// the user's computer for a relay the page's CSP refuses.
+fn dial(relay_url: &RelayUrl, dial_url: Option<&str>) -> Result<RelayUrl> {
+    match dial_url {
+        Some(url) => without_trailing_dot(&url.parse().context("invalid relay dial URL")?),
+        None => Ok(relay_url.clone()),
+    }
+}
+
+async fn receive(
+    qr: &str,
+    dial_url: Option<&str>,
+    on_data: &Function,
+    confirm: &Function,
+    cancel: Promise,
+) -> Result<()> {
     let BackupQr {
         auth_token,
         node_addr,
@@ -114,7 +129,7 @@ async fn receive(qr: &str, on_data: &Function, confirm: &Function, cancel: Promi
     let Some(relay_url) = &node_addr.relay_url else {
         bail!("the other device offers no relay, which a browser needs to connect");
     };
-    let relay_url = without_trailing_dot(relay_url)?;
+    let relay_url = dial(&without_trailing_dot(relay_url)?, dial_url)?;
     let endpoint = Endpoint::builder()
         .tls_x509()
         .relay_mode(RelayMode::Custom(relay_url.clone().into()))
@@ -211,15 +226,16 @@ async fn sleep(ms: i32) {
 
 /// Receives the tar stream, passing chunks to `on_data(chunk, received, total)`. Once complete,
 /// awaits `confirm()` and only acknowledges to the other device if it resolves to `true`. Rejects
-/// if `cancel` resolves before the other device answered.
+/// if `cancel` resolves before the other device answered. `dial_url` forwards to the relay in `qr`.
 #[wasm_bindgen]
 pub async fn receive_backup(
     qr: String,
+    dial_url: Option<String>,
     on_data: Function,
     confirm: Function,
     cancel: Promise,
 ) -> Result<(), JsError> {
-    receive(&qr, &on_data, &confirm, cancel)
+    receive(&qr, dial_url.as_deref(), &on_data, &confirm, cancel)
         .await
         .map_err(|e| JsError::new(&format!("{e:#}")))
 }
@@ -279,8 +295,10 @@ async fn serve(
     Ok(true)
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn provide(
     relay_url: &str,
+    dial_url: Option<&str>,
     version: u32,
     size: f64,
     on_qr: &Function,
@@ -292,7 +310,7 @@ async fn provide(
     let endpoint = Endpoint::builder()
         .tls_x509()
         .alpns(vec![BACKUP_ALPN.to_vec()])
-        .relay_mode(RelayMode::Custom(relay_url.into()))
+        .relay_mode(RelayMode::Custom(dial(&relay_url, dial_url)?.into()))
         .bind()
         .await?;
     let cancelled = async {
@@ -302,6 +320,8 @@ async fn provide(
     let result = async {
         // In browsers this waits for the home relay, the only way to reach this endpoint.
         let node_addr = endpoint.node_addr().await?;
+        // The other device reaches the relay itself, not through this device's dial URL.
+        let node_addr = NodeAddr::new(node_addr.node_id).with_relay_url(relay_url.clone());
         let auth_token = auth_token()?;
         let qr = format!(
             "DCBACKUP{version}:{auth_token}&{}",
@@ -324,13 +344,16 @@ async fn provide(
     result
 }
 
-/// Offers a backup of `size` bytes to Delta Chat's "Add as second device" through `relay_url`.
+/// Offers a backup of `size` bytes to Delta Chat's "Add as second device" through `relay_url`;
+/// `dial_url` forwards to it.
 /// Calls `on_qr(qr)` once reachable and `read(offset, length)` for the archive's bytes, which
 /// returns a promise of a `Uint8Array`, and `progress(sent, total)`. Resolves after the other
 /// device confirmed the transfer, rejects once `cancel` resolves.
 #[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
 pub async fn provide_backup(
     relay_url: String,
+    dial_url: Option<String>,
     version: u32,
     size: f64,
     on_qr: Function,
@@ -338,9 +361,18 @@ pub async fn provide_backup(
     progress: Function,
     cancel: Promise,
 ) -> Result<(), JsError> {
-    provide(&relay_url, version, size, &on_qr, &read, &progress, cancel)
-        .await
-        .map_err(|e| JsError::new(&format!("{e:#}")))
+    provide(
+        &relay_url,
+        dial_url.as_deref(),
+        version,
+        size,
+        &on_qr,
+        &read,
+        &progress,
+        cancel,
+    )
+    .await
+    .map_err(|e| JsError::new(&format!("{e:#}")))
 }
 
 #[wasm_bindgen]

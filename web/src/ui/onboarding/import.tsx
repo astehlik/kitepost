@@ -2,12 +2,12 @@ import { ref } from 'vue';
 import { fileReader, readBackup } from '../../dc/backup';
 import { DcClient } from '../../dc/client';
 import { receiveBackup } from '../../dc/transfer';
-import { parseTransfer, transferRelayHost } from '../../dc/transfer-link';
+import { parseTransfer, transferRelayUrl } from '../../dc/transfer-link';
 import { t } from '../../i18n';
 import { blockedByCsp, whenBlockedByCsp } from '../../net/csp';
 import { BridgeBlocked, RelayNotAllowed } from '../../net/tlssocket';
-import { LocalBridgeDown } from '../../net/route';
-import { askLocalBridge, localBridgeOffer, needsLocalBridge } from './local-bridge-offer';
+import { irohDialUrl, LocalBridgeDown } from '../../net/route';
+import { askLocalBridge, LocalBridgeRequired, localBridgeOffer, needsLocalBridge } from './local-bridge-offer';
 import { runtime } from '../lib/config';
 import { Store } from '../../store';
 import { importKeypair, publicKeyInfo } from '../../wasm';
@@ -53,14 +53,25 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
   const receiveFrom = async (transfer: string) => {
     let client: DcClient | undefined;
     let received = false;
-    const host = transferRelayHost(transfer) ?? '?';
+    const relayUrl = transferRelayUrl(transfer);
+    const host = relayUrl?.host ?? '?';
+    const relayHost = relayUrl?.hostname.replace(/\.$/, '');
+    if (
+      relayHost &&
+      runtime.localBridge &&
+      !setupConnection.value.bridges.local &&
+      !setupConnection.value.reaches(relayHost)
+    )
+      await askLocalBridge([relayHost]);
+    const dialUrl = relayUrl ? await irohDialUrl(setupConnection.value.bridges, relayUrl.href) : undefined;
     // iroh retries a relay the CSP refuses until the user gives up.
     const blocked = new AbortController();
-    void whenBlockedByCsp(host).then(() => blocked.abort());
+    if (!dialUrl) void whenBlockedByCsp(host).then(() => blocked.abort());
     status.value = t(way === 'deltaChat' ? 'import.connecting' : 'transfer.connecting');
     try {
       await receiveBackup(
         transfer,
+        dialUrl,
         (got, total) => {
           received = true;
           status.value = t('import.receiving', { percent: total ? Math.min(100, Math.round((got / total) * 100)) : 0 });
@@ -73,7 +84,9 @@ export function importView(store: Store, way: 'deltaChat' | 'otherBrowser', back
     } catch (e) {
       if (received) throw e;
       console.warn('transfer failed', e);
-      throw new Error(t((await blockedByCsp(host)) ? 'transfer.blocked' : 'transfer.unreachable', { host }));
+      if (!(await blockedByCsp(host))) throw new Error(t('transfer.unreachable', { host }));
+      if (runtime.localBridge) throw new LocalBridgeRequired(t('transfer.blockedLocal', { host }));
+      throw new Error(t('transfer.blocked', { host }));
     }
     return client;
   };

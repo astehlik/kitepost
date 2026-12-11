@@ -29,15 +29,18 @@ export function parseTransfer(input: string): string | undefined {
   return /^DCBACKUP\d+:/i.test(code) ? code : undefined;
 }
 
-/** The host of the iroh relay a transfer code connects to. */
-export function transferRelayHost(code: string): string | undefined {
+/** The URL of the iroh relay a transfer code connects to. */
+export function transferRelayUrl(code: string): URL | undefined {
   try {
     const json = JSON.parse(code.slice(code.indexOf('{')));
-    return typeof json.relay_url === 'string' ? new URL(json.relay_url).host : undefined;
+    return typeof json.relay_url === 'string' ? new URL(json.relay_url) : undefined;
   } catch {
     return undefined;
   }
 }
+
+/** The host of the iroh relay a transfer code connects to, with the port like the CSP. */
+export const transferRelayHost = (code: string) => transferRelayUrl(code)?.host;
 
 /** The Postmännche instance a link was built for, normalized for comparison. */
 export function instanceOf(base: string): string | undefined {

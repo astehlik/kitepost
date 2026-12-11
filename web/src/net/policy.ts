@@ -23,7 +23,7 @@ export function policyUrl(bridgeUrl: string, base: string) {
 }
 
 /** The `api` of `bridge/server.mjs` that this client needs from a bridge on the user's computer. */
-export const LOCAL_BRIDGE_API = 1;
+export const LOCAL_BRIDGE_API = 2;
 
 /** Whether a bridge answers right now and is new enough, without the cache of `bridgePolicy()`. */
 export function bridgeAnswers(bridgeUrl: string, base = location.href): Promise<'ok' | 'old' | 'down'> {

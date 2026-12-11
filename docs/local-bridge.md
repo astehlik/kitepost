@@ -10,6 +10,11 @@ first screen of the setup, and "Use a bridge on this computer" where a relay is 
 steps for your system with the command for the server you use. Once the bridge runs, "Check and
 use" connects your profile to it. You can change or remove it under Settings → Relays.
 
+The transfer to another browser also goes through the bridge for these relays: it forwards the
+connection to the relay's iroh relay (`wss://<relay>/relay`, port 443 only), which the server's CSP
+does not allow. The transfer stays end-to-end encrypted between the two browsers. A browser that
+opens a transfer link for such a relay asks for the bridge before the passphrase.
+
 The server must allow this (`LOCAL_BRIDGE=1`, see [deployment](deployment.md)).
 
 ## Download

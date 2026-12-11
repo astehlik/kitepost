@@ -1,5 +1,6 @@
 import { shallowRef, watch, type VNodeChild } from 'vue';
 import { RELAY_CANDIDATES } from '../../dc/autorelay';
+import { transferRelayUrl } from '../../dc/transfer-link';
 import { t } from '../../i18n';
 import { relayAllowed } from '../../net/policy';
 import type { Store } from '../../store';
@@ -56,6 +57,8 @@ export function forgetConnection() {
 }
 
 const inviteHost = () => onboarding.login?.addr.split('@')[1];
+const transferHost = () =>
+  onboarding.transfer ? transferRelayUrl(onboarding.transfer)?.hostname.replace(/\.$/, '') : undefined;
 
 /** The kinds of address the connection step offers; with only one there is nothing to choose. */
 export function connectionChoices(): AddressScope[] {
@@ -70,10 +73,13 @@ export function connectionChoices(): AddressScope[] {
 
 export const connectionChoiceOffered = () => connectionChoices().length > 1;
 
-/** Asked only when the server's bridge limits the relays; with an invite only when its relay needs the local bridge. */
+/**
+ * Asked only when the server's bridge limits the relays; with an invite or a transfer link only when
+ * its relay needs the local bridge.
+ */
 export function connectionStepNeeded() {
-  if (onboarding.transfer) return false;
-  const host = inviteHost();
+  const host = onboarding.transfer ? transferHost() : inviteHost();
+  if (onboarding.transfer && !host) return false;
   if (host) return runtime.localBridge && !relayAllowed(setupConnection.value.serverPolicy, host);
   return !!setupConnection.value.serverPolicy?.hosts.length;
 }
@@ -131,6 +137,7 @@ export function renderConnection(store?: Store) {
       const hosts = c.serverPolicy?.hosts ?? [];
       const others = c.otherServerRelays;
       const host = inviteHost();
+      const transfer = transferHost();
       const own = runtime.defaultRelay;
       const example = RELAY_CANDIDATES.find(h => !hosts.includes(h));
       const inviteOnly = runtime.signup === 'invite' && hosts.includes(own);
@@ -180,6 +187,9 @@ export function renderConnection(store?: Store) {
       };
       return (
         <div class="connection">
+          {transfer && !c.reaches(transfer) ? (
+            <p class="notice">{t('connection.transferRelay', { host: transfer })}</p>
+          ) : null}
           {choices.length > 1
             ? [<p>{t('connection.question')}</p>, <div class="way-grid">{choices.map(k => cards[k]())}</div>]
             : [

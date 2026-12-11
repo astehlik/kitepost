@@ -3,6 +3,8 @@ import type { DcClient } from '../../dc/client';
 import { createHandoff, handoffState, HandoffTooLarge } from '../../dc/handoff';
 import { provideBackup } from '../../dc/transfer';
 import { instanceOf, transferLink } from '../../dc/transfer-link';
+import { whenBlockedByCsp } from '../../net/csp';
+import { irohDialUrl, LocalBridgeDown, LocalBridgeTooOld } from '../../net/route';
 import { t } from '../../i18n';
 import { handoffBase } from '../lib/config';
 import { dialog } from '../overlays/dialog';
@@ -22,8 +24,24 @@ type Handoff =
 type SecondDevice =
   | { step: 'none' }
   | { step: 'done' }
-  | { step: 'offer'; relayUrl: string; failed?: boolean }
+  | { step: 'offer'; relayUrl: string; failed?: boolean; error?: string }
   | { step: 'running'; relayUrl: string; stop: AbortController; status: string; qr?: string };
+
+/**
+ * Aborts `stop` once the CSP refuses the iroh relay that the transfer connects to directly; iroh
+ * would retry it and show a code that nobody can reach. Returns whether it did.
+ */
+function abortWhenBlocked(relayUrl: string, dialUrl: string | undefined, stop: AbortController) {
+  let blocked = false;
+  if (!dialUrl)
+    void whenBlockedByCsp(new URL(relayUrl).host).then(() => {
+      blocked = true;
+      stop.abort();
+    });
+  return () => blocked;
+}
+
+const blockedText = (relayUrl: string) => t('transfer.sendBlocked', { host: new URL(relayUrl).host });
 
 /** A QR code that moves this profile to Delta Chat on a phone; polling stops when it is unmounted. */
 export const PhoneSetup = defineComponent({
@@ -87,10 +105,14 @@ export const PhoneSetup = defineComponent({
         qr: undefined as string | undefined,
       });
       second.value = running;
+      let blocked: (() => boolean) | undefined;
       try {
+        const dialUrl = await irohDialUrl(client.config.bridges, relayUrl);
+        blocked = abortWhenBlocked(relayUrl, dialUrl, stop);
         const { blob } = await client.exportBackup();
         await provideBackup(
           relayUrl,
+          dialUrl,
           blob,
           qr => {
             running.qr = qr;
@@ -105,6 +127,10 @@ export const PhoneSetup = defineComponent({
         second.value = { step: 'done' };
         props.transferred();
       } catch (e) {
+        if (blocked?.()) {
+          second.value = { step: 'offer', relayUrl, failed: true, error: blockedText(relayUrl) };
+          return;
+        }
         if (stop.signal.aborted) return;
         console.warn('second device transfer failed', e);
         second.value = { step: 'offer', relayUrl, failed: true };
@@ -163,7 +189,7 @@ export const PhoneSetup = defineComponent({
       if (s.step === 'done') return <p class="ok">{t('phone.transferred')}</p>;
       if (s.step === 'offer')
         return [
-          s.failed ? <p class="error">{t('phone.transferFailed')}</p> : null,
+          s.failed ? <p class="error">{s.error ?? t('phone.transferFailed')}</p> : null,
           <details class="fallback">
             <summary>{t('phone.secondDeviceMore')}</summary>
             <p class="hint">{t('phone.secondDeviceNote')}</p>
@@ -245,15 +271,20 @@ const Transfer = defineComponent({
     async function start() {
       stop = new AbortController();
       status.value = { class: 'hint', text: t('phone.preparing') };
+      let relayUrl: string | undefined;
+      let blocked: (() => boolean) | undefined;
       try {
-        const relayUrl = await client.irohRelay().catch(() => undefined);
+        relayUrl = await client.irohRelay().catch(() => undefined);
         if (!relayUrl) {
           status.value = { class: 'hint', text: t('transfer.unsupported') };
           return;
         }
+        const dialUrl = await irohDialUrl(client.config.bridges, relayUrl);
+        blocked = abortWhenBlocked(relayUrl, dialUrl, stop);
         const { blob } = await client.exportBackup();
         await provideBackup(
           relayUrl,
+          dialUrl,
           blob,
           c => {
             code.value = c;
@@ -271,10 +302,16 @@ const Transfer = defineComponent({
         code.value = '';
         status.value = { class: 'ok', text: t('transfer.done') };
       } catch (e) {
+        if (relayUrl && blocked?.()) {
+          code.value = '';
+          status.value = { class: 'error', text: blockedText(relayUrl) };
+          return;
+        }
         if (stop.signal.aborted) return;
         console.warn('transfer failed', e);
         code.value = '';
-        status.value = { class: 'error', text: t('transfer.failed'), retry: true };
+        const bridge = e instanceof LocalBridgeDown || e instanceof LocalBridgeTooOld;
+        status.value = { class: 'error', text: bridge ? e.message : t('transfer.failed'), retry: true };
       }
     }
     void start();

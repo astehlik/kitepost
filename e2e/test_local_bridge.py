@@ -1,10 +1,12 @@
 """Relays that the server's bridge refuses, reached through a bridge on the user's computer."""
 
 import json
+import re
 import secrets
 import urllib.error
 import urllib.request
 
+import pytest
 from playwright.sync_api import expect
 
 from helpers import (
@@ -200,7 +202,7 @@ def test_setup_dialog_explains_each_system(page):
     expect(dialog).to_contain_text("The bridge then runs in the background and starts with your computer from now on.")
 
 
-def test_new_profile_on_another_relay_when_signup_needs_an_invite(page, local_bridge):
+def refuse_test_relay_with_invite_signup(page):
     page.route("**/bridge/policy", lambda route: route.fulfill(json={"hosts": ["other.example.org"]}))
     page.route(
         "**/config.json",
@@ -208,6 +210,10 @@ def test_new_profile_on_another_relay_when_signup_needs_an_invite(page, local_br
             json={"defaultRelay": "other.example.org", "signup": "invite", "localBridge": True}
         ),
     )
+
+
+def test_new_profile_on_another_relay_when_signup_needs_an_invite(page, local_bridge):
+    refuse_test_relay_with_invite_signup(page)
     local_sockets = sockets_to_local_bridge(page)
     page.goto(URL)
     own = connection_card(page, "An address @other.example.org")
@@ -283,6 +289,41 @@ def test_too_old_local_bridge_is_refused(page, local_bridge):
     expect(page.get_by_role("heading", name="Your mailbox key")).to_be_visible()
     page.get_by_role("button", name="Back", exact=True).click()
     expect(connection_card(page, "A completely different address")).to_be_visible()
+
+
+def iroh_sockets_to_local_bridge(page):
+    urls = []
+    page.on("websocket", lambda ws: urls.append(ws.url))
+    return lambda: [u for u in urls if u.startswith(f"ws://127.0.0.1:{LOCAL_BRIDGE_PORT}/relay?url=")]
+
+
+@pytest.mark.local_relay
+def test_transfer_by_link_through_the_local_bridge(page, browser, local_bridge):
+    sent_through_bridge = iroh_sockets_to_local_bridge(page)
+    test_new_profile_on_another_relay_when_signup_needs_an_invite(page, local_bridge)
+    page.get_by_role("button", name="Settings").first.click()
+    page.get_by_role("button", name="Transfer to another device").click()
+    dialog = page.locator("dialog")
+    link = dialog.get_by_label("Transfer link")
+    expect(link).to_have_value(re.compile(r"#transfer=DCBACKUP.*127\.0\.0\.1%3A3340"))
+    assert sent_through_bridge()
+
+    other = browser.new_context().new_page()
+    refuse_test_relay_with_invite_signup(other)
+    received_through_bridge = iroh_sockets_to_local_bridge(other)
+    other.goto(link.input_value())
+    expect(other.locator(".connection .notice")).to_have_text(
+        "The profile you are taking over uses 127.0.0.1, which this server does not connect to."
+        " Set up the bridge on this computer for the transfer."
+    )
+    connection_card(other, "A completely different address").click()
+    other.locator("dialog", has_text="Bridge on this computer").get_by_label("Address of the bridge").fill(local_bridge)
+    other.locator('input[type="password"]').nth(0).fill(PASSPHRASE)
+    other.locator('input[type="password"]').nth(1).fill(PASSPHRASE)
+    other.get_by_role("button", name="Continue").click()
+    expect(other.locator(".chatlist")).to_be_visible()
+    expect(dialog.locator(".ok")).to_have_text("✓ The other device has your profile.")
+    assert received_through_bridge()
 
 
 def test_local_bridge_forwards_only_to_iroh_relays_on_port_443(page, local_bridge):

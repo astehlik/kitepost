@@ -205,3 +205,27 @@ def test_transfer_link_in_a_browser_with_a_profile(page):
     page.get_by_role("button", name="Unlock").click()
     expect(page.locator("dialog")).to_contain_text("already has a profile")
     expect(page.locator(".chatlist")).to_be_visible()
+
+
+@pytest.mark.local_relay
+def test_sender_explains_an_iroh_relay_outside_the_csp(page):
+    def without_iroh_relay(route):
+        if route.request.resource_type != "document":
+            return route.fallback()
+        res = route.fetch()
+        csp = re.sub(r"connect-src [^;]*", "connect-src 'self'", res.headers["content-security-policy"])
+        route.fulfill(response=res, headers={**res.headers, "content-security-policy": csp})
+
+    page.route("**/*", without_iroh_relay)
+    # Chromium treats a fulfilled document as public and blocks its connections to 127.0.0.1 otherwise.
+    page.context.grant_permissions(["local-network-access"])
+    set_passphrase(page)
+    submit_new_profile(page)
+    skip_phone(page)
+    page.get_by_role("button", name="Settings").first.click()
+    page.get_by_role("button", name="Transfer to another device").click()
+    expect(page.locator(".transfer > .error")).to_have_text(
+        "This server does not allow connections to 127.0.0.1:3340, which the transfer goes through."
+        " Export a backup instead and import it on the other device."
+    )
+    expect(page.get_by_label("Transfer link")).to_be_hidden()

@@ -332,7 +332,8 @@ def capture_clipboard(page: Page):
 
 def start_local_bridge(port):
     """Starts a bridge like on a user's computer, for this worker's web client, and waits until it answers."""
-    env = {**os.environ, "HOST_MAP": f"{RELAY}={RELAY_IP}" if RELAY_IP else ""}
+    # 127.0.0.1 is the iroh relay of e2e/relay, for the transfer.
+    env = {**os.environ, "HOST_MAP": f"{RELAY}={RELAY_IP},127.0.0.1=127.0.0.1" if RELAY_IP else ""}
     proc = subprocess.Popen(["node", str(ROOT / "bridge/server.mjs"), "--origin", URL, "--port", str(port)], env=env)
     deadline = time.time() + 20
     while True:

@@ -51,6 +51,8 @@ export const de: Record<keyof typeof en, string> = {
     'Für eine neue Adresse @{host} brauchst du einen Einladungslink. Frag die Person, die diesen Server betreibt.',
   'connection.inviteRelay':
     'Deine Einladung gilt für {host}, und damit verbindet sich dieser Server nicht. Richte dafür die Bridge auf diesem Computer ein.',
+  'connection.transferRelay':
+    'Das Profil, das du übernimmst, nutzt {host}, und damit verbindet sich dieser Server nicht. Richte für die Übertragung die Bridge auf diesem Computer ein.',
   'setup.step.connection': 'Verbindung',
   'setup.step.passphrase': 'Passphrase',
   'setup.step.profile': 'Profil',
@@ -186,6 +188,10 @@ export const de: Record<keyof typeof en, string> = {
   'transfer.unreachable': 'Das andere Gerät war über {host} nicht erreichbar. Zeigt es den Code noch?',
   'transfer.blocked':
     'Dieser Server erlaubt keine Verbindung zu {host}, worüber das andere Gerät überträgt. Verwende stattdessen eine Backup-Datei.',
+  'transfer.sendBlocked':
+    'Dieser Server erlaubt keine Verbindung zu {host}, worüber die Übertragung läuft. Exportiere stattdessen ein Backup und importiere es auf dem anderen Gerät.',
+  'transfer.blockedLocal':
+    'Mit {host}, worüber das andere Gerät überträgt, verbindet sich dieser Server nicht. Richte dafür die Bridge auf diesem Computer ein.',
   'transfer.hasProfile':
     'Dieser Browser hat schon ein Profil, deshalb wurde der Übertragungslink nicht verwendet. Um das Profil zu ersetzen, lösche es hier zuerst.',
   'transfer.welcome': 'Wähle zuerst eine Passphrase. Danach wird dein Profil vom anderen Gerät übernommen.',

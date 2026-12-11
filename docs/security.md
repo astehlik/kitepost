@@ -12,10 +12,12 @@
   resolution, which blocks DNS rebinding. It also checks the Origin, limits connections per IP and
   can be restricted to your relays with `BRIDGE_ALLOWED_HOSTS`. A bridge on the user's computer
   (`--origin`) listens on 127.0.0.1, accepts only the given origins and never its own Host header,
-  so a website cannot reach it through DNS rebinding.
+  so a website cannot reach it through DNS rebinding. For the device transfer it also forwards
+  WebSockets to iroh relays, only `wss://<host>/relay` on port 443 of public IP addresses; it ends
+  that TLS connection itself, but the transfer inside stays end-to-end encrypted.
 - **Device transfer** runs end-to-end encrypted over iroh (QUIC). The QR code carries the key; the
   iroh relay forwards only ciphertext. An iroh relay on another origin must be listed in
-  `CONNECT_SRC`.
+  `CONNECT_SRC`; relays that only the bridge on the user's computer reaches are dialed through it.
 - **Calls** are WebRTC like in the Delta Chat apps: the offer and answer travel in end-to-end
   encrypted messages, and the media go peer to peer with DTLS-SRTP, whose keys the signed SDP
   carries. If no direct path works, the media go through the TURN server that the relay announces

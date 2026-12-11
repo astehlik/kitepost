@@ -7,8 +7,8 @@ import { pageOverlays } from '../overlays/host';
 
 /** A new address on another relay, before the bridge on this computer is set up. */
 export class LocalBridgeRequired extends Error {
-  constructor() {
-    super(t('localBridge.required'));
+  constructor(message = t('localBridge.required')) {
+    super(message);
   }
 }
 
