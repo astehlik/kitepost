@@ -7,8 +7,8 @@ access. The bridge only passes on encrypted data; TLS ends in the browser.
 
 In Postmännche, "A completely different address" and "Everything through this computer" on the
 first screen of the setup, and "Use a bridge on this computer" where a relay is refused, show the
-steps for your system with the command for the server you use. Once the bridge runs, "Check and use" connects your profile to it.
-You can change or remove it under Settings → Relays.
+steps for your system with the command for the server you use. Once the bridge runs, "Check and
+use" connects your profile to it. You can change or remove it under Settings → Relays.
 
 The server must allow this (`LOCAL_BRIDGE=1`, see [deployment](deployment.md)).
 
